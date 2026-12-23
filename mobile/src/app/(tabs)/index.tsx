@@ -182,8 +182,17 @@ export default function Today() {
       <StatusBar style={room.ink === '#FFFFFF' ? 'light' : 'dark'} />
       <Backdrop width={width} height={height} color={room.bg} floor={stage.y + stage.h} />
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-        <SkyLine today={sky} ink={room.ink} />
-        <RoundButton testID="ambient" icon="paint" label={t('changeRoom')} size={42} bg={room.soft} color={room.ink} onPress={() => setPainting((p) => !p)} />
+        {fit ? (
+          <View style={styles.fitting}>
+            <Txt kind="title" color={room.ink} numberOfLines={1} adjustsFontSizeToFit>{t('fitTitle', { name: fit.name })}</Txt>
+            <Txt kind="small" color={room.ink}>{t('fitHelp')}</Txt>
+          </View>
+        ) : (
+          <>
+            <SkyLine today={sky} ink={room.ink} />
+            <RoundButton testID="ambient" icon="paint" label={t('changeRoom')} size={42} bg={room.soft} color={room.ink} onPress={() => setPainting((p) => !p)} />
+          </>
+        )}
       </View>
       {painting && (
         <Animated.View entering={FadeInUp.duration(180)} exiting={FadeOut.duration(100)} style={styles.strip}>
@@ -273,7 +282,8 @@ function Invite({ title, text, label, onPress, testID }: { title: string; text: 
 
 const styles = StyleSheet.create({
   screen: { flex: 1, overflow: 'hidden' },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 20, paddingBottom: 6 },
+  fitting: { flex: 1, gap: 4 },
+  header: { minHeight: 92, flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 20, paddingBottom: 6 },
   strip: { height: 58, justifyContent: 'center' },
   stage: { flex: 1 },
   tools: { position: 'absolute', left: 14, top: 6, gap: 10 },

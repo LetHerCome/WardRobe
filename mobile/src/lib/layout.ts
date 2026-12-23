@@ -1,3 +1,4 @@
+import { spotOf, type Body } from './body';
 import { CATEGORIES, type Category, type Outfit, type Wardrobe } from './types';
 
 /** Centre, width and height in a frame that is 1 wide and `FRAME_RATIO` tall. */
@@ -34,10 +35,28 @@ export function contain(ratio: number, box: { w: number; h: number }): { w: numb
   return ratio > box.w / box.h ? { w: box.w, h: box.w / ratio } : { w: box.h * ratio, h: box.h };
 }
 
-export type Placed = Box & { slot: Category; id: string };
+export type Placed = Box & { slot: Category | 'person'; id: string };
 
-/** Where every garment of an outfit goes, back to front. */
-export function compose(outfit: Outfit, wardrobe: Wardrobe): Placed[] {
+/** Somebody wearing the clothes, instead of clothes laid side by side. */
+export type Person = { ratio: number; body: Body };
+/** Stands for the person wherever a picture is asked for by garment. */
+export const PERSON = 'person';
+/** The person's share of the frame's height. */
+const TALL = FRAME_RATIO * 0.97;
+
+/** Where a garment goes on a person who stands in the middle of the frame. */
+export function onPerson(garment: Wardrobe[string], { body }: Person): Box {
+  const spot = spotOf(garment, body);
+  return { x: 0.5 + spot.x * TALL, y: spot.y * TALL, w: spot.w * TALL, h: spot.h * TALL, rot: 0 };
+}
+
+/** Where the person, if there is one, and every garment of an outfit go, back to front. */
+export function compose(outfit: Outfit, wardrobe: Wardrobe, person?: Person): Placed[] {
+  if (person) {
+    const { ratio, body } = person;
+    const worn = DRAW_ORDER.flatMap((slot): Placed[] => (outfit[slot] && wardrobe[outfit[slot]] ? [{ ...onPerson(wardrobe[outfit[slot]]!, person), slot, id: outfit[slot] }] : []));
+    return [{ x: 0.5 + (ratio / 2 - body.axis) * TALL, y: TALL / 2, w: ratio * TALL, h: TALL, rot: 0, slot: PERSON, id: PERSON }, ...worn];
+  }
   return DRAW_ORDER.flatMap((slot) => {
     const id = outfit[slot];
     const g = id ? wardrobe[id] : undefined;

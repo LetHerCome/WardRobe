@@ -8,6 +8,7 @@ import { AMBIENTS } from '@/lib/ambients';
 import { useWords } from '@/lib/i18n';
 import { TERMS } from '@/lib/links';
 import { buy, DEMO, loadPlans, restorePurchases, usePremium, type Plan } from '@/lib/premium';
+import { PERSON } from '@/lib/layout';
 import { buildReel, HEIGHT, WIDTH } from '@/lib/reel';
 import { useStore } from '@/lib/store';
 import { seeded, shuffle } from '@/lib/style';
@@ -63,7 +64,7 @@ export default function Premium() {
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={[styles.body, { paddingTop: Platform.OS === 'ios' ? 20 : insets.top + 12 }]}>
         <View style={styles.hero}>
-          {show && <ReelPlayer scene={show.scene} wardrobe={show.wardrobe} width={small} style={styles.phone} />}
+          {show && <ReelPlayer scene={show.scene} cast={show.cast} width={small} style={styles.phone} />}
           <View style={styles.pitch}>
             <Txt kind="title" color="#FFFFFF" style={styles.big}>{t('premiumTitle')}</Txt>
           </View>
@@ -119,11 +120,12 @@ export default function Premium() {
 
 const GOLD = '#D9B98A';
 
-/** Their own clothes on a runway: what Premium makes, not a stock picture of it. */
+/** Themselves on a runway, in their own clothes: what Premium makes, not a stock picture of it. */
 function useShow() {
   const { t } = useWords();
   const garments = useStore((s) => s.garments);
   const looks = useStore((s) => s.looks);
+  const avatar = useStore((s) => s.avatar);
   return useMemo(() => {
     const outfits: Outfit[] = looks.slice(0, 5).map((l) => l.outfit);
     const items = Object.values(garments);
@@ -137,12 +139,14 @@ function useShow() {
       style: 'runway',
       looks: outfits.map((outfit, i) => ({ outfit, ambient: rooms[(i * 2 + 1) % rooms.length]! })),
       wardrobe: garments,
+      person: avatar?.cut ? avatar : undefined,
       hook: t('hookRunway', { n: outfits.length }),
       bpm: 120,
       watermark: null,
     });
-    return { scene, wardrobe: garments };
-  }, [garments, looks, t]);
+    const cast: Record<string, { image: string }> = avatar ? { ...garments, [PERSON]: avatar } : garments;
+    return { scene, cast };
+  }, [garments, looks, avatar, t]);
 }
 
 function PlanCard({ plan, on, onPress }: { plan: Plan; on: boolean; onPress: () => void }) {

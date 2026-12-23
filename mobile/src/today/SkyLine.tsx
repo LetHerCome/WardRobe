@@ -6,7 +6,7 @@ import { findCities, type City } from '@/lib/cities';
 import { useWords } from '@/lib/i18n';
 import { locate } from '@/lib/locate';
 import { hasServer } from '@/lib/server';
-import { readToday, type Today } from '@/lib/sky';
+import { readToday, type Sky, type Today } from '@/lib/sky';
 import { useStore } from '@/lib/store';
 import { madeUp, refreshForecast, useForecast } from '@/lib/weather';
 import { Button } from '@/ui/Button';
@@ -41,6 +41,8 @@ export function useSky(): Today | null {
   return useMemo(() => readToday(hours, now), [hours, now]);
 }
 
+const signOf = (sky: Sky, hour: number) => (sky === 'clear' && (hour < 7 || hour >= 20) ? 'moon' : sky);
+
 /** The day and its sky, in two lines at the top of the home. */
 export function SkyLine({ today, ink }: { today: Today | null; ink: string }) {
   const words = useWords();
@@ -60,7 +62,7 @@ export function SkyLine({ today, ink }: { today: Today | null; ink: string }) {
             <Txt kind="small" color={ink}>{date}</Txt>
             <View style={styles.title}>
               <Txt kind="title" color={ink} numberOfLines={1} adjustsFontSizeToFit style={styles.shrink}>{says.title}</Txt>
-              <Icon name={today.sky} size={26} color={ink} weight={1.5} />
+              <Icon name={signOf(today.sky, new Date().getHours())} size={26} color={ink} weight={1.5} />
             </View>
             <Txt kind="small" color={ink} numberOfLines={2}>{says.detail} {says.wear}</Txt>
           </Animated.View>
@@ -96,7 +98,7 @@ function SkySheet({ open, onClose, today }: { open: boolean; onClose: () => void
             {today.hours.map((h, i) => (
               <View key={i} style={styles.hour}>
                 <Txt kind="small" color={C.muted}>{h.hour}:00</Txt>
-                <Icon name={h.sky} size={26} color={C.ink} weight={1.5} />
+                <Icon name={signOf(h.sky, h.hour)} size={26} color={C.ink} weight={1.5} />
                 <Txt kind="heading">{h.temp}°</Txt>
               </View>
             ))}

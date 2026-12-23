@@ -4,12 +4,18 @@ import { FilesetResolver, ImageSegmenter, InteractiveSegmenter } from './vision_
 
 const here = (file) => new URL(file, import.meta.url).href;
 const files = { wasmLoaderPath: here('vision_wasm_internal.js'), wasmBinaryPath: here('vision_wasm_internal.wasm') };
-const options = (model) => ({ baseOptions: { modelAssetPath: here(model), delegate: 'CPU' }, outputConfidenceMasks: true, outputCategoryMask: false });
+/** Models are served as base64 text: see build.sh. */
+async function options(model) {
+  const answer = await fetch(here(`${model}.txt`));
+  if (!answer.ok) throw new Error(`${model}: ${answer.status}`);
+  const modelAssetBuffer = Uint8Array.from(atob(await answer.text()), (c) => c.charCodeAt(0));
+  return { baseOptions: { modelAssetBuffer, delegate: 'CPU' }, outputConfidenceMasks: true, outputCategoryMask: false };
+}
 void FilesetResolver;
 
 let people, things;
-const seePeople = () => (people ??= ImageSegmenter.createFromOptions(files, { ...options('selfie_segmenter.tflite'), runningMode: 'IMAGE' }));
-const seeThings = () => (things ??= InteractiveSegmenter.createFromOptions(files, options('magic_touch.tflite')));
+const seePeople = () => (people ??= options('selfie_segmenter').then((o) => ImageSegmenter.createFromOptions(files, { ...o, runningMode: 'IMAGE' })));
+const seeThings = () => (things ??= options('magic_touch').then((o) => InteractiveSegmenter.createFromOptions(files, o)));
 
 const last = (r) => {
   const masks = r.confidenceMasks;

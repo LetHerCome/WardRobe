@@ -22,7 +22,9 @@ if [ ! -f "$eyes/magic_touch.tflite" ]; then
   curl -fsS -o "$eyes/magic_touch.tflite" $models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite
 fi
 mkdir "$out/eyes"
-cp "$here/eyes.js" "$eyes"/*.tflite "$eyes/package/vision_bundle.mjs" "$eyes"/package/wasm/vision_wasm_internal.* "$out/eyes/"
+# Pages like artifacts serve only common web files: the models travel as base64 text.
+for m in "$eyes"/*.tflite; do base64 -w0 "$m" > "$out/eyes/$(basename "$m" .tflite).txt"; done
+cp "$here/eyes.js" "$eyes/package/vision_bundle.mjs" "$eyes"/package/wasm/vision_wasm_internal.* "$out/eyes/"
 
 cd "$out"
 # Folder names with brackets or node_modules are not served everywhere.

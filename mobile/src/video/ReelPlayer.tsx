@@ -3,7 +3,6 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 import Animated, { useAnimatedStyle, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 
 import { FPS, HEIGHT, STRIDE, WIDTH, type Scene } from '@/lib/reel';
-import type { Wardrobe } from '@/lib/types';
 import { GarmentImage } from '@/ui/Garment';
 import { F } from '@/ui/theme';
 
@@ -11,7 +10,7 @@ import { F } from '@/ui/theme';
 const REST = 0.7;
 
 /** Plays a scene straight from its numbers: no file is made, so every change shows at once. */
-export function ReelPlayer({ scene, wardrobe, width, playing = true, style }: { scene: Scene; wardrobe: Wardrobe; width: number; playing?: boolean; style?: StyleProp<ViewStyle> }) {
+export function ReelPlayer({ scene, cast, width, playing = true, style }: { scene: Scene; cast: Record<string, { image: string }>; width: number; playing?: boolean; style?: StyleProp<ViewStyle> }) {
   const k = width / WIDTH;
   const clock = useSharedValue(0);
   const frame = useSharedValue(0);
@@ -37,7 +36,7 @@ export function ReelPlayer({ scene, wardrobe, width, playing = true, style }: { 
     <Animated.View style={[styles.screen, { width, height: (width * HEIGHT) / WIDTH }, wall, style]} accessible={false} importantForAccessibility="no-hide-descendants">
       <View key={key} style={StyleSheet.absoluteFill}>
         {scene.sprites.map((s, i) => (
-          <Layer key={i} sprite={s} image={s.kind === 'image' ? wardrobe[s.garment]?.image : undefined} k={k} frame={frame} />
+          <Layer key={i} sprite={s} image={s.kind === 'image' ? cast[s.garment]?.image : undefined} k={k} frame={frame} />
         ))}
       </View>
     </Animated.View>

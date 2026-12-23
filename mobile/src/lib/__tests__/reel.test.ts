@@ -1,4 +1,6 @@
 import { AMBIENTS } from '../ambients';
+import { plainBody } from '../body';
+import { PERSON } from '../layout';
 import { buildReel, FPS, HEIGHT, LOOKS_NEEDED, REEL_STYLES, STRIDE, WIDTH, wrap, type Scene } from '../reel';
 import { sampleGarments, sampleLooks } from '../samples';
 import { seeded, shuffle } from '../style';
@@ -20,6 +22,29 @@ const shown = (s: Scene, frame: number) =>
     const [w, h] = [sp.w * k, sp.h * k];
     return x + w / 2 < 0 || x - w / 2 > WIDTH || y + h / 2 < 0 || y - h / 2 > HEIGHT ? [] : [{ id: sp.garment, x, y, w, h }];
   });
+
+describe.each(REEL_STYLES)('%s, with the person in it', (style) => {
+  const person = { ratio: 0.42, body: plainBody(0.42) };
+  const scene = make(style, { person });
+
+  test('ends on the person wearing the whole look, clear of the TikTok buttons', () => {
+    const last = shown(scene, scene.frames - 1);
+    expect(last.map((g) => g.id)).toEqual(expect.arrayContaining([PERSON, ...Object.values(looks[0]!.outfit)]));
+    for (const g of last) {
+      expect(g.x - g.w / 2).toBeGreaterThan(-10);
+      expect(g.x + g.w / 2).toBeLessThan(WIDTH + 10);
+      expect(g.y + g.h / 2).toBeLessThan(1620);
+    }
+  });
+
+  test('draws the person behind the clothes', () => {
+    const first = scene.sprites.findIndex((s) => s.kind === 'image' && s.garment === PERSON);
+    const top = scene.sprites.findIndex((s) => s.kind === 'image' && s.garment === looks[0]!.outfit.top);
+    expect(first).toBeGreaterThanOrEqual(0);
+    // The closet recap rains clothes long before the person comes in.
+    if (style !== 'recap') expect(first).toBeLessThan(top);
+  });
+});
 
 describe.each(REEL_STYLES)('%s', (style) => {
   const scene = make(style);

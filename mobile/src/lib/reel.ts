@@ -1,6 +1,6 @@
 import { AMBIENTS, type Ambient } from './ambients';
 import { inkOn, toLch } from './color';
-import { compose, DRAW_ORDER, FRAME_RATIO, type Placed } from './layout';
+import { compose, DRAW_ORDER, FRAME_RATIO, onPerson, PERSON, type Person, type Placed } from './layout';
 import { seeded } from './style';
 import type { Category, Garment, Outfit, Wardrobe } from './types';
 
@@ -36,6 +36,8 @@ export type ReelInput = {
   style: ReelStyle;
   looks: ReelLook[];
   wardrobe: Wardrobe;
+  /** Wears the clothes, when people choose to appear in the video. */
+  person?: Person;
   hook: string;
   bpm: number;
   watermark: string | null;
@@ -114,13 +116,18 @@ function title(stage: Stage, text: string, color: (t: number) => [string, boolea
   });
 }
 
-const place = (p: Placed, cx = CX, top = OUTFIT_TOP, w = OUTFIT_W) => ({
+const place = (p: Omit<Placed, 'slot' | 'id'>, cx = CX, top = OUTFIT_TOP, w = OUTFIT_W) => ({
   x: cx + (p.x - 0.5) * w,
   y: top + p.y * w,
   w: p.w * w,
   h: p.h * w,
   rot: p.rot,
 });
+
+/** The person, who is there all the time, and the clothes, which come and go. */
+function apartFrom(parts: Placed[]): [Placed | undefined, (Placed & { slot: Category })[]] {
+  return [parts.find((p) => p.slot === PERSON), parts.filter((p): p is Placed & { slot: Category } => p.slot !== PERSON)];
+}
 
 const image = (id: string, box: { w: number; h: number }): Sprite => ({ kind: 'image', garment: id, w: Math.round(box.w), h: Math.round(box.h) });
 
@@ -155,15 +162,15 @@ function dance(t: number, from: number, beat: number, box: { x: number; y: numbe
   return [CX + dx * cos - dy * sin, FLOOR + dx * sin + dy * cos, grow, box.rot + lean, 1];
 }
 
-const PARTS_LAST: Category[] = ['outer', 'bag', 'accessory'];
+const PARTS_LAST: Placed['slot'][] = ['outer', 'bag', 'accessory'];
 
 /** The wardrobe spins like a fruit machine and stops on the outfit, one row per beat. */
-function slot({ looks, wardrobe, hook, bpm, watermark: mark, seed = 1 }: ReelInput): Scene {
+function slot({ looks, wardrobe, person, hook, bpm, watermark: mark, seed = 1 }: ReelInput): Scene {
   const stage = new Stage();
   const beat = 60 / bpm;
   const look = looks[0]!;
   const { ambient: amb } = look;
-  const placed = compose(look.outfit, wardrobe);
+  const [wearer, placed] = apartFrom(compose(look.outfit, wardrobe, person));
   const rnd = seeded(seed);
   const rows = placed.filter((p) => !PARTS_LAST.includes(p.slot)).sort((a, b) => a.y - b.y);
   const extras = placed.filter((p) => PARTS_LAST.includes(p.slot));
@@ -181,6 +188,10 @@ function slot({ looks, wardrobe, hook, bpm, watermark: mark, seed = 1 }: ReelInp
     return k <= 0 ? HIDDEN : [CX, OUTFIT_TOP + 600, lerp(0.1, 1, outBack(k)), 0, 1];
   });
 
+  if (wearer) {
+    const box = place(wearer);
+    stage.add(image(PERSON, box), (t) => [box.x, box.y, 1 + (t > reveal ? pulse((t - reveal) % (2 * beat), 0, beat) * 0.018 : 0), 0, 1]);
+  }
   for (const slotName of DRAW_ORDER) {
     const i = rows.findIndex((r) => r.slot === slotName);
     if (i >= 0) {
@@ -202,14 +213,14 @@ function slot({ looks, wardrobe, hook, bpm, watermark: mark, seed = 1 }: ReelInp
         // Every garment in the strip fills the same space as the one it stops on.
         const area = box.w * box.h;
         const h = Math.sqrt(area / g.ratio) * slotArea.h;
-        const size = isLast ? box : { w: h * g.ratio, h };
+        const size = isLast ? box : person ? place(onPerson(g, person)) : { ...box, w: h * g.ratio, h };
         stage.add(image(g.id, size), (t) => {
           const pos = (steps.length - 1) * outQuint(span(t, -0.4, stop));
           // Once the row has stopped, the garment next to it leaves the stage.
           const d = k - pos - (isLast ? 0 : inCubic(span(t, stop - 0.1, stop + 0.4)));
           if (Math.abs(d) > 1.6) return HIDDEN;
           const settled = isLast ? pulse(t, stop - 0.16) * 0.09 + (t > reveal ? pulse((t - reveal) % (2 * beat), 0, beat) * 0.018 : 0) : 0;
-          return [box.x + d * gap, box.y, 1 + settled - Math.min(0.14, Math.abs(d) * 0.1), box.rot - d * 9, 1];
+          return [size.x + d * gap, size.y, 1 + settled - Math.min(0.14, Math.abs(d) * 0.1), person ? 0 : box.rot - d * 9, 1];
         });
       });
       continue;
@@ -231,7 +242,7 @@ function slot({ looks, wardrobe, hook, bpm, watermark: mark, seed = 1 }: ReelInp
 }
 
 /** Two looks take turns, then stand side by side and ask people to choose. */
-function versus({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Scene {
+function versus({ looks, wardrobe, person, hook, bpm, watermark: mark }: ReelInput): Scene {
   const stage = new Stage();
   const beat = 60 / bpm;
   const [a, b] = [looks[0]!, looks[1] ?? looks[0]!];
@@ -255,7 +266,7 @@ function versus({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Sce
       const k = outBack(span(t, from, from + 0.4));
       return [CX, 960, k, 0, 0.12];
     });
-    const parts = compose(look.outfit, wardrobe);
+    const parts = compose(look.outfit, wardrobe, person);
     parts.forEach((p, i) => {
       const full = place(p);
       const small = place(p, half.cx, half.top, half.w);
@@ -288,7 +299,7 @@ function versus({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Sce
   const inkAt = (t: number) => (t >= turn && t < split ? rooms[1]!.ink : rooms[0]!.ink);
   const inks = [...new Set(rooms.map((r) => r.ink))];
   // While split, the title crosses both colours, so it sits on its own band.
-  stage.add({ kind: 'rect', color: '#14231D', w: 900, h: 300, radius: 36 }, (t) =>
+  stage.add({ kind: 'rect', color: '#17181B', w: 900, h: 300, radius: 36 }, (t) =>
     t < split ? HIDDEN : [WIDTH / 2, 246, outBack(span(t, split + 0.1, split + 0.45)), 0, 1],
   );
   title(stage, hook, (t) => [inkAt(t), t < split], 0, split, inks);
@@ -298,12 +309,12 @@ function versus({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Sce
 }
 
 /** The finished look first, so people know what they are waiting for. Then it falls apart and comes back on the beat, piece by piece. */
-function build({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Scene {
+function build({ looks, wardrobe, person, hook, bpm, watermark: mark }: ReelInput): Scene {
   const stage = new Stage();
   const beat = 60 / bpm;
   const look = looks[0]!;
   const amb = look.ambient;
-  const parts = compose(look.outfit, wardrobe);
+  const [wearer, parts] = apartFrom(compose(look.outfit, wardrobe, person));
   const order = [...parts].sort((p, q) => dropRank(p.slot) - dropRank(q.slot));
   const intro = 2 * beat;
   const landing = (id: string) => intro + (order.findIndex((p) => p.id === id) + 1) * 1.5 * beat;
@@ -316,6 +327,10 @@ function build({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Scen
   stage.bg = (t) => (t < done ? amb.bg : finale);
   const ink = (t: number) => (t < done ? amb.ink : finaleInk);
 
+  if (wearer) {
+    const box = place(wearer);
+    stage.add(image(PERSON, box), (t) => (t >= done ? dance(t, done, beat, box) : [box.x, box.y, 1, 0, 1]));
+  }
   parts.forEach((p) => {
     const box = place(p);
     const at = landing(p.id);
@@ -357,7 +372,7 @@ function build({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Scen
 const dropRank = (c: Category) => ['shoes', 'bottom', 'dress', 'top', 'outer', 'bag', 'accessory'].indexOf(c);
 
 /** Look after look walks through, the room changing colour each time, then all of them together. */
-function runway({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Scene {
+function runway({ looks, wardrobe, person, hook, bpm, watermark: mark }: ReelInput): Scene {
   const stage = new Stage();
   const beat = 60 / bpm;
   const show = looks.slice(0, 7);
@@ -392,7 +407,7 @@ function runway({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Sce
     const inRow = Math.min(cols, show.length - row * cols);
     const cx = CX + (n % cols - (inRow - 1) / 2) * cellW;
     const cy = OUTFIT_TOP + 40 + row * cellH;
-    compose(look.outfit, wardrobe).forEach((p, i) => {
+    compose(look.outfit, wardrobe, person).forEach((p, i) => {
       const box = place(p);
       const mini = place(p, cx, cy, miniW);
       stage.add(image(p.id, box), (t) => {
@@ -423,7 +438,7 @@ function runway({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Sce
 }
 
 /** The whole wardrobe in numbers: how many clothes, how many outfits, which colours. */
-function recap({ looks, wardrobe, hook, bpm, watermark: mark, stats, seed = 1 }: ReelInput): Scene {
+function recap({ looks, wardrobe, person, hook, bpm, watermark: mark, stats, seed = 1 }: ReelInput): Scene {
   const stage = new Stage();
   const beat = 60 / bpm;
   const amb = looks[0]!.ambient;
@@ -483,7 +498,7 @@ function recap({ looks, wardrobe, hook, bpm, watermark: mark, stats, seed = 1 }:
       return [CX - 450 + w * (i + 0.5), 440 + 510 + (1 - k) * 1500 + hop, 1, 0, 1];
     });
   });
-  const favourite = compose(looks[0]!.outfit, wardrobe);
+  const favourite = compose(looks[0]!.outfit, wardrobe, person);
   // The first beat after the last piece has landed.
   const whole = d + Math.ceil((0.36 + favourite.length * 0.1) / beat) * beat;
   favourite.forEach((p, i) => {

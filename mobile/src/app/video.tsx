@@ -12,6 +12,7 @@ import { ambient } from '@/lib/ambients';
 import { useWords } from '@/lib/i18n';
 import { insights } from '@/lib/insights';
 import { usePremium } from '@/lib/premium';
+import { PERSON } from '@/lib/layout';
 import { buildReel, FREE_STYLES, HEIGHT, LOOKS_NEEDED, REEL_STYLES, WIDTH, type ReelStyle } from '@/lib/reel';
 import { useStore } from '@/lib/store';
 import { countLooks, outfitKey } from '@/lib/style';
@@ -54,6 +55,13 @@ export default function VideoStudio() {
   const roomId = useStore((s) => s.ambient);
   const wears = useStore((s) => s.wears);
   const premium = usePremium((s) => s.active);
+  const avatar = useStore((s) => s.avatar);
+  // A photo with its room still around it would cover the scene.
+  const canAppear = !!avatar?.cut;
+  const [appear, setAppear] = useState(canAppear);
+  const person = canAppear && appear ? avatar : undefined;
+  /** Every picture the video needs, by the name the scene knows it by. */
+  const cast = useMemo<Record<string, { image: string }>>(() => (avatar ? { ...garments, [PERSON]: avatar } : garments), [garments, avatar]);
 
   const options = useMemo<Option[]>(() => {
     const key = outfitKey(outfit);
@@ -99,6 +107,7 @@ export default function VideoStudio() {
       style,
       looks: chosen.map((l) => ({ outfit: l.outfit, ambient: ambient((single ? room : null) ?? l.ambient) })),
       wardrobe: garments,
+      person,
       hook,
       bpm,
       watermark: premium ? null : 'WardRobe',
@@ -113,7 +122,7 @@ export default function VideoStudio() {
         number: words.number,
       },
     });
-  }, [enough, garments, wears, style, chosen, single, room, hook, bpm, premium, seed, t, words]);
+  }, [enough, garments, person, wears, style, chosen, single, room, hook, bpm, premium, seed, t, words]);
 
   const progress = useSharedValue(0);
   const bar = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
@@ -132,7 +141,7 @@ export default function VideoStudio() {
     setWork({ state: 'busy' });
     await activateKeepAwakeAsync('reel').catch(() => undefined);
     try {
-      const uri = await exportReel(scene, garments, {
+      const uri = await exportReel(scene, cast, {
         hd: premium,
         stopped: () => stop.current,
         onProgress: (p) => {
@@ -233,7 +242,7 @@ export default function VideoStudio() {
       />
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" scrollEnabled={!busy} contentContainerStyle={styles.body}>
         <Tap testID="preview" silent to={0.98} disabled={busy} accessibilityLabel={t(playing ? 'pause' : 'play')} onPress={() => setPlaying((p) => !p)} style={styles.preview}>
-          {scene && <ReelPlayer scene={scene} wardrobe={garments} width={preview} playing={playing} style={styles.phone} />}
+          {scene && <ReelPlayer scene={scene} cast={cast} width={preview} playing={playing} style={styles.phone} />}
           {!playing && !busy && (
             <Animated.View entering={FadeIn.duration(120)} exiting={FadeOut.duration(120)} style={styles.play}>
               <Icon name="play" size={34} color="#FFFFFF" fill="#FFFFFF" />
@@ -291,6 +300,16 @@ export default function VideoStudio() {
                     return <LookTile testID={`option-${index}`} look={item} wardrobe={garments} width={92} name={false} on={at >= 0} badge={at >= 0 && most > 1 ? String(at + 1) : undefined} onPress={pick} />;
                   }}
                 />
+              </View>
+            )}
+            {canAppear && (
+              <View style={styles.panel}>
+                <Field label={t('whoAppears')}>
+                  <View style={styles.chips}>
+                    <Chip testID="with-you" icon="me" label={t('withYou')} on={appear} bg="#FFFFFF" onPress={() => setAppear(true)} />
+                    <Chip testID="clothes-only" icon="hanger" label={t('clothesOnly')} on={!appear} bg="#FFFFFF" onPress={() => setAppear(false)} />
+                  </View>
+                </Field>
               </View>
             )}
             {single && (

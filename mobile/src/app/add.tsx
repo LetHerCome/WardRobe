@@ -184,6 +184,8 @@ export default function AddClothes() {
           delete outfit.bottom;
         } else if (g.category === 'top' || g.category === 'bottom') delete outfit.dress;
       }
+      // What was just added should not be under yesterday's coat.
+      if (!added.some((g) => g.category === 'outer') && added.some((g) => g.category === 'top' || g.category === 'dress')) delete outfit.outer;
       s.setOutfit(outfit);
       router.dismissTo('/');
     };

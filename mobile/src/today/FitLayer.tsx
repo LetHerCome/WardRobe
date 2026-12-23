@@ -12,7 +12,6 @@ import { Button, Chip } from '@/ui/Button';
 import { Worn } from '@/ui/Garment';
 import { haptic } from '@/ui/haptics';
 import { SPRING } from '@/ui/theme';
-import { Txt } from '@/ui/Txt';
 
 import { figureOf } from './Figure';
 
@@ -68,10 +67,6 @@ export function FitLayer({ width, height, avatar, garment, ink, onDone, onOpen }
           </Animated.View>
         </View>
       </GestureDetector>
-      <View pointerEvents="none" style={styles.help}>
-        <Txt kind="heading" color={ink} style={styles.centered} numberOfLines={1}>{t('fitTitle', { name: garment.name })}</Txt>
-        <Txt kind="small" color={ink} style={styles.centered}>{t('fitHelp')}</Txt>
-      </View>
       <View style={styles.tools}>
         <View style={styles.row}>
           <Chip icon="minus" label={t('smaller')} bg="#FFFFFF" onPress={() => settle({ ...fit, k: fit.k * 0.95 })} />
@@ -99,8 +94,6 @@ export function FitLayer({ width, height, avatar, garment, ink, onDone, onOpen }
 
 const styles = StyleSheet.create({
   piece: { position: 'absolute', left: 0, top: 0, borderWidth: 1, borderStyle: 'dashed', borderRadius: 6 },
-  help: { position: 'absolute', top: 0, left: 20, right: 20, gap: 2 },
-  centered: { textAlign: 'center' },
   tools: { position: 'absolute', left: 16, right: 16, bottom: 12, gap: 10 },
   row: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
   flex: { flex: 1 },

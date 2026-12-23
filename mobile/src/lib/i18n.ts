@@ -91,7 +91,7 @@ const it = {
   // Video
   video: 'Video', styleSlot: 'Slot', styleVersus: 'Questo o quello', styleBuild: 'Un pezzo alla volta', styleRunway: 'Sfilata', styleRecap: 'Il mio armadio',
   aboutSlot: 'L’armadio gira e sceglie per te', aboutVersus: 'Due look, votano gli altri', aboutBuild: 'Ogni capo cade a tempo', aboutRunway: 'Tutti i tuoi look in fila', aboutRecap: 'Quanti look hai davvero?',
-  hook: 'Titolo del video', tempo: 'Tempo', slow: 'Lento', medium: 'Medio', fast: 'Veloce', tempoHelp: 'I tagli cadono a {bpm} battiti al minuto: scegli su TikTok un suono con lo stesso ritmo.',
+  whoAppears: 'Chi si vede', withYou: 'Tu', clothesOnly: 'Solo i capi', hook: 'Titolo del video', tempo: 'Tempo', slow: 'Lento', medium: 'Medio', fast: 'Veloce', tempoHelp: 'I tagli cadono a {bpm} battiti al minuto: scegli su TikTok un suono con lo stesso ritmo.',
   hookSlot: 'Lascio scegliere al mio armadio', hookVersus: 'Quale metto stasera?', hookBuild: 'Vestiti con me', hookRunway: '{n} look, un solo armadio', hookRecap: 'Il mio armadio in numeri', hookChallenge: 'Sfida: {what}',
   clothesInCloset: 'capi nell’armadio', possibleLooks: 'look possibili', closing: 'E tu quanti ne hai?',
   chooseLooks: 'Scegli i look', needLooks: 'Servono almeno {n} look salvati.', needLook: 'Prima salva un look.', export: 'Crea il video', exportPremium: 'Crea con Premium', rendering: 'Creo il video', stop: 'Interrompi',
@@ -190,7 +190,7 @@ const en: Record<Key, string> = {
 
   video: 'Video', styleSlot: 'Slot', styleVersus: 'This or that', styleBuild: 'Piece by piece', styleRunway: 'Runway', styleRecap: 'My closet',
   aboutSlot: 'Your closet spins and picks', aboutVersus: 'Two looks, people vote', aboutBuild: 'Every piece drops on the beat', aboutRunway: 'All your looks in a row', aboutRecap: 'How many looks do you really have?',
-  hook: 'Video title', tempo: 'Tempo', slow: 'Slow', medium: 'Medium', fast: 'Fast', tempoHelp: 'Cuts land at {bpm} beats per minute: pick a TikTok sound with the same rhythm.',
+  whoAppears: 'Who’s in it', withYou: 'You', clothesOnly: 'Clothes only', hook: 'Video title', tempo: 'Tempo', slow: 'Slow', medium: 'Medium', fast: 'Fast', tempoHelp: 'Cuts land at {bpm} beats per minute: pick a TikTok sound with the same rhythm.',
   hookSlot: 'My closet picks my outfit', hookVersus: 'Which one tonight?', hookBuild: 'Get dressed with me', hookRunway: '{n} looks, one closet', hookRecap: 'My closet in numbers', hookChallenge: 'Challenge: {what}',
   clothesInCloset: 'pieces in my closet', possibleLooks: 'possible looks', closing: 'How many do you have?',
   chooseLooks: 'Choose the looks', needLooks: 'You need at least {n} saved looks.', needLook: 'Save a look first.', export: 'Create video', exportPremium: 'Create with Premium', rendering: 'Creating your video', stop: 'Stop',

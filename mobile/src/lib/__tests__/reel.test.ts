@@ -59,6 +59,19 @@ describe.each(REEL_STYLES)('%s', (style) => {
     }
   });
 
+  test.each([100, 120, 140])('never stands still for more than a second and a half at %i beats a minute', (bpm) => {
+    const moving = make(style, { bpm });
+    let still = 0;
+    let longest = 0;
+    for (let f = 1; f < moving.frames; f++) {
+      const same = moving.background[f] === moving.background[f - 1]
+        && moving.sprites.every((_, i) => at(moving, i, f).every((v, k) => v === at(moving, i, f - 1)[k]));
+      still = same ? still + 1 : 0;
+      longest = Math.max(longest, still);
+    }
+    expect(longest / FPS).toBeLessThan(1.5);
+  });
+
   test('the mark is only there when asked for', () => {
     const marks = (s: Scene) => s.sprites.filter((x) => x.kind === 'text' && x.text === 'WardRobe').length;
     expect(marks(scene)).toBeGreaterThan(0);

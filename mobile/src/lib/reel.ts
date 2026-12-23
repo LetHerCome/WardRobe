@@ -99,8 +99,9 @@ export function wrap(text: string, max = 17): string[] {
 
 function title(stage: Stage, text: string, color: (t: number) => [string, boolean], from: number, to: number, colors: string[]) {
   const lines = wrap(text);
-  const size = lines.length > 2 ? 104 : 132;
-  const top = 250 - ((lines.length - 1) * size * 0.88) / 2;
+  // More lines, smaller letters: the last one always ends above the clothes.
+  const size = [132, 116, 92][lines.length - 1] ?? 132;
+  const top = (lines.length > 1 ? 230 : 250) - ((lines.length - 1) * size * 0.88) / 2;
   lines.forEach((line, i) => {
     for (const c of colors) {
       stage.add({ kind: 'text', text: line, size, color: c, font: 'display', anchor: 'center' }, (t) => {
@@ -138,6 +139,20 @@ function apart(bg: string, garment: string | undefined): boolean {
   const [p, q] = [toLch(bg), toLch(garment)];
   const [hp, hq] = [(p.h * Math.PI) / 180, (q.h * Math.PI) / 180];
   return Math.hypot(p.l - q.l, p.c * Math.cos(hp) - q.c * Math.cos(hq), p.c * Math.sin(hp) - q.c * Math.sin(hq)) > 0.15;
+}
+
+/** Where the soles of the shoes touch the ground. */
+const FLOOR = OUTFIT_TOP + OUTFIT_W * FRAME_RATIO;
+
+/** Keeps a finished look alive on the beat: it swells and leans on its feet, to one side and then the other. */
+function dance(t: number, from: number, beat: number, box: { x: number; y: number; rot: number }): State {
+  const since = t - from;
+  const k = since < 0 ? 0 : pulse(since % beat, 0, beat * 0.85);
+  const lean = k * (Math.floor(since / beat) % 2 ? -2.4 : 2.4);
+  const grow = 1 + k * 0.025;
+  const [sin, cos] = [Math.sin((lean * Math.PI) / 180), Math.cos((lean * Math.PI) / 180)];
+  const [dx, dy] = [(box.x - CX) * grow, (box.y - FLOOR) * grow];
+  return [CX + dx * cos - dy * sin, FLOOR + dx * sin + dy * cos, grow, box.rot + lean, 1];
 }
 
 const PARTS_LAST: Category[] = ['outer', 'bag', 'accessory'];
@@ -274,7 +289,7 @@ function versus({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Sce
   const inks = [...new Set(rooms.map((r) => r.ink))];
   // While split, the title crosses both colours, so it sits on its own band.
   stage.add({ kind: 'rect', color: '#14231D', w: 900, h: 300, radius: 36 }, (t) =>
-    t < split ? HIDDEN : [WIDTH / 2, 262, outBack(span(t, split + 0.1, split + 0.45)), 0, 1],
+    t < split ? HIDDEN : [WIDTH / 2, 246, outBack(span(t, split + 0.1, split + 0.45)), 0, 1],
   );
   title(stage, hook, (t) => [inkAt(t), t < split], 0, split, inks);
   title(stage, hook, () => ['#FFFFFF', true], split + 0.15, end + 1, ['#FFFFFF']);
@@ -294,8 +309,12 @@ function build({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Scen
   const landing = (id: string) => intro + (order.findIndex((p) => p.id === id) + 1) * 1.5 * beat;
   const done = intro + (order.length + 1) * 1.5 * beat;
   const end = done + 6 * beat;
-  stage.bg = (t) => (t < done ? amb.bg : amb.accent);
-  const ink = (t: number) => (t < done ? amb.ink : accentInk(amb));
+  // The room changes colour for the finished look, to one that none of its clothes melts into.
+  const finale = [amb.accent, ...AMBIENTS.flatMap((x) => [x.accent, x.bg])]
+    .find((c) => c !== amb.bg && parts.every((p) => apart(c, wardrobe[p.id]!.colors[0]))) ?? amb.accent;
+  const finaleInk = inkOn(finale);
+  stage.bg = (t) => (t < done ? amb.bg : finale);
+  const ink = (t: number) => (t < done ? amb.ink : finaleInk);
 
   parts.forEach((p) => {
     const box = place(p);
@@ -308,12 +327,12 @@ function build({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Scen
       }
       const fall = span(t, at - 0.34, at);
       if (fall <= 0) return HIDDEN;
+      if (t >= done) return dance(t, done, beat, box);
       const hop = pulse(t, at, 0.22) * -34 + pulse(t, at + 0.22, 0.14) * -10;
-      const swell = pulse(t, done, 0.36) * 0.07;
       return [
-        box.x + (box.x - CX) * swell,
+        box.x,
         lerp(-500, box.y, inCubic(fall) * 0.35 + fall * 0.65) + hop,
-        1 + pulse(t, at, 0.18) * 0.05 + swell,
+        1 + pulse(t, at, 0.18) * 0.05,
         box.rot + tilt * (1 - fall),
         1,
       ];
@@ -330,13 +349,12 @@ function build({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Scen
     });
   });
   title(stage, hook, () => [amb.ink, true], 0, landing(order[0]?.id ?? '') - 0.05, [amb.ink]);
-  title(stage, hook, () => [accentInk(amb), true], done, end + 1, [accentInk(amb)]);
-  watermark(stage, mark, ink, [amb.ink, accentInk(amb)], end);
+  title(stage, hook, () => [finaleInk, true], done, end + 1, [finaleInk]);
+  watermark(stage, mark, ink, [amb.ink, finaleInk], end);
   return stage.render(end);
 }
 
 const dropRank = (c: Category) => ['shoes', 'bottom', 'dress', 'top', 'outer', 'bag', 'accessory'].indexOf(c);
-const accentInk = (a: Ambient) => inkOn(a.accent);
 
 /** Look after look walks through, the room changing colour each time, then all of them together. */
 function runway({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Scene {
@@ -373,14 +391,23 @@ function runway({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Sce
     const row = Math.floor(n / cols);
     const inRow = Math.min(cols, show.length - row * cols);
     const cx = CX + (n % cols - (inRow - 1) / 2) * cellW;
-    const cy = OUTFIT_TOP + row * cellH;
+    const cy = OUTFIT_TOP + 40 + row * cellH;
     compose(look.outfit, wardrobe).forEach((p, i) => {
       const box = place(p);
       const mini = place(p, cx, cy, miniW);
       stage.add(image(p.id, box), (t) => {
         if (t >= finale) {
           const k = outBack(span(t, finale + n * 0.09, finale + n * 0.09 + 0.36));
-          return k <= 0 ? HIDDEN : [cx + (mini.x - cx) * k, mini.y, (miniW / OUTFIT_W) * k, mini.rot, 1];
+          // Once they are all there, each look takes its turn to jump.
+          const since = t - finale - 2 * beat;
+          const mine = since > 0 && Math.floor(since / (beat / 2)) % show.length === n;
+          const hop = mine ? pulse(since % (beat / 2), 0, beat / 2) * -36 : 0;
+          return k <= 0 ? HIDDEN : [cx + (mini.x - cx) * k, mini.y + hop, (miniW / OUTFIT_W) * k, mini.rot, 1];
+        }
+        if (t < intro - 0.05) {
+          // All the looks rush past once, starting from one that is already there for the cover.
+          const ahead = n * 860 - inCubic(span(t, 0.2, intro - 0.05)) * show.length * 860;
+          return Math.abs(ahead) > 1100 ? HIDDEN : [box.x + ahead, box.y, 1, box.rot, 1];
         }
         if (t < from - 0.05 || t >= to) return HIDDEN;
         const come = outQuint(span(t, from - 0.05, from + 0.34 + i * 0.03));
@@ -433,7 +460,7 @@ function recap({ looks, wardrobe, hook, bpm, watermark: mark, stats, seed = 1 }:
       const stop = i === steps ? to : from + (i / steps) * 1.1;
       const text = s.number(Math.round((value * i) / steps));
       stage.add({ kind: 'text', text, size: text.length > 5 ? 330 : 430, color, font: 'display', anchor: 'center' }, (t) =>
-        t < start || t >= stop ? HIDDEN : [CX, y, i === steps ? 1 + pulse(t, start, 0.3) * 0.1 : 0.94, 0, 1],
+        t < start || t >= stop ? HIDDEN : [CX, y, i === steps ? 1 + pulse((t - start) % beat, 0, beat * 0.6) * (t < start + beat ? 0.1 : 0.04) : 0.94, 0, 1],
       );
     }
     stage.add({ kind: 'text', text: label, size: 96, color, font: 'display', anchor: 'center' }, (t) =>
@@ -446,16 +473,24 @@ function recap({ looks, wardrobe, hook, bpm, watermark: mark, stats, seed = 1 }:
   const bars = s.palette.slice(0, 6);
   bars.forEach((color, i) => {
     const w = 900 / bars.length;
-    stage.add({ kind: 'rect', color, w: Math.ceil(w), h: 1100, radius: 0 }, (t) => {
+    stage.add({ kind: 'rect', color, w: Math.ceil(w), h: 1020, radius: 0 }, (t) => {
       if (t < c || t >= d) return HIDDEN;
       const k = outQuint(span(t, c + i * 0.1, c + 0.6 + i * 0.1));
-      return [CX - 450 + w * (i + 0.5), 370 + 550 + (1 - k) * 1500, 1, 0, 1];
+      // Once up, the stripes jump on the beat like piano keys, odd ones and then even ones.
+      const since = t - c - 2 * beat;
+      const mine = since > 0 && Math.floor(since / beat) % 2 === i % 2;
+      const hop = mine ? pulse(since % beat, 0, beat * 0.8) * -46 : 0;
+      return [CX - 450 + w * (i + 0.5), 440 + 510 + (1 - k) * 1500 + hop, 1, 0, 1];
     });
   });
-  compose(looks[0]!.outfit, wardrobe).forEach((p, i) => {
+  const favourite = compose(looks[0]!.outfit, wardrobe);
+  // The first beat after the last piece has landed.
+  const whole = d + Math.ceil((0.36 + favourite.length * 0.1) / beat) * beat;
+  favourite.forEach((p, i) => {
     const box = place(p);
     stage.add(image(p.id, box), (t) => {
       const k = outBack(span(t, d + i * 0.1, d + 0.36 + i * 0.1));
+      if (t >= whole) return dance(t, whole, beat, box);
       return t < d + i * 0.1 ? HIDDEN : [box.x, box.y + (1 - k) * 200, k, box.rot, 1];
     });
   });

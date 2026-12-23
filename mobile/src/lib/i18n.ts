@@ -67,7 +67,7 @@ const it = {
   // You
   numbers: 'Il tuo armadio', clothes: 'capi', activeShare: 'messi nell’ultimo mese', mostWorn: 'I più messi', forgotten: 'Dimenticati', forgottenDays: 'fermo da {n} giorni', bestValue: 'Soldi spesi bene', palette: 'I tuoi colori', value: 'Valore dell’armadio',
   noWears: 'Quando metti un look, toccalo e segna «Lo metto oggi»: qui vedrai cosa usi davvero.', noPrices: 'Aggiungi il prezzo ai capi per vedere quanto costa ogni volta che li metti.', nothingForgotten: 'Niente di dimenticato: usi tutto quello che hai.',
-  streakLabel: 'sfide vinte di fila', insightsTitle: 'Cosa metti davvero?', insightsText: 'I capi che usi di più, quelli dimenticati e quanto ti costa ogni volta che li metti.',
+  streakLabel: 'sfide vinte di fila', streakLabelOne: 'sfida vinta', insightsTitle: 'Cosa metti davvero?', insightsText: 'I capi che usi di più, quelli dimenticati e quanto ti costa ogni volta che li metti.',
   settings: 'Impostazioni', language: 'Lingua', haptics: 'Vibrazione', south: 'Vivo nell’emisfero sud', backup: 'Salva una copia', backupText: 'Un file con tutte le foto e i look', restore: 'Riprendi da una copia', restored: 'Armadio ripreso', restoreFailed: 'Questo file non è una copia di WardRobe, oppure è rovinato.', backupFailed: 'Non riesco a creare la copia. Controlla lo spazio sul telefono.',
   privacy: 'Privacy', privacyShort: 'Le tue foto non lasciano il telefono', reset: 'Cancella tutto', resetTitle: 'Cancellare tutto?', resetText: 'Capi, look e statistiche spariranno da questo telefono. Non si può annullare.', resetDone: 'Tutto cancellato',
   premiumActive: 'Hai Premium', premiumManage: 'Gestisci l’abbonamento', demoStop: 'Spegni Premium di prova',
@@ -136,7 +136,7 @@ const en: Record<Key, string> = {
 
   numbers: 'Your closet', clothes: 'pieces', activeShare: 'worn in the last month', mostWorn: 'Most worn', forgotten: 'Forgotten', forgottenDays: 'untouched for {n} days', bestValue: 'Money well spent', palette: 'Your colours', value: 'Closet value',
   noWears: 'When you put a look on, open it and tap “Wearing it today”. This is where you’ll see what you really use.', noPrices: 'Add prices to your clothes to see what each wear costs.', nothingForgotten: 'Nothing forgotten. You wear it all.',
-  streakLabel: 'challenges won in a row', insightsTitle: 'What do you really wear?', insightsText: 'The clothes you use most, the ones you forgot, and what each wear costs you.',
+  streakLabel: 'challenges won in a row', streakLabelOne: 'challenge won', insightsTitle: 'What do you really wear?', insightsText: 'The clothes you use most, the ones you forgot, and what each wear costs you.',
   settings: 'Settings', language: 'Language', haptics: 'Vibration', south: 'I live in the southern hemisphere', backup: 'Save a copy', backupText: 'One file with every photo and look', restore: 'Restore from a copy', restored: 'Closet restored', restoreFailed: 'This file isn’t a WardRobe copy, or it’s damaged.', backupFailed: 'I can’t create the copy. Check the space left on your phone.',
   privacy: 'Privacy', privacyShort: 'Your photos never leave your phone', reset: 'Delete everything', resetTitle: 'Delete everything?', resetText: 'Clothes, looks and stats will be gone from this phone. This can’t be undone.', resetDone: 'Everything deleted',
   premiumActive: 'You have Premium', premiumManage: 'Manage subscription', demoStop: 'Turn off trial Premium',

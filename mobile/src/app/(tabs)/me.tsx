@@ -47,7 +47,7 @@ export default function Me() {
       <View style={styles.facts}>
         <Fact value={number(data.total)} label={t('clothes')} />
         <Fact value={percent(data.active)} label={t('activeShare')} />
-        <Fact value={number(days)} label={t('streakLabel')} />
+        <Fact value={number(days)} label={t(days === 1 ? 'streakLabelOne' : 'streakLabel')} />
       </View>
 
       {data.palette.length > 0 && (

@@ -16,6 +16,7 @@ if [ $status = 0 ]; then
   cp -R "$data/Library/Caches/reels" walk/premium && bash .maestro/reels.sh walk/premium || status=1
 fi
 maestro test .maestro/add.yaml || status=1
+cp -R ~/.maestro/tests walk/screens
 xcrun simctl io booted screenshot walk/99-last.png
 grep -iE "wardrobestudio|fatal|exception" walk/log.txt | head -30
 exit $status

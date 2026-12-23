@@ -16,6 +16,7 @@ if [ $status = 0 ]; then
   adb pull /data/data/$app/cache/reels walk/premium && bash .maestro/reels.sh walk/premium || status=1
 fi
 maestro test .maestro/add.yaml || status=1
+cp -R ~/.maestro/tests walk/screens
 adb exec-out screencap -p > walk/99-last.png
 
 adb shell wm size

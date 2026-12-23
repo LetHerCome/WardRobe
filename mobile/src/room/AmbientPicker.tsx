@@ -13,7 +13,7 @@ export function AmbientPicker({ value, onChange, ring = C.ink }: { value: string
   const premium = usePremium((s) => s.active);
   const { t } = useWords();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.view} contentContainerStyle={styles.row}>
       {AMBIENTS.map((a, i) => {
         const locked = a.premium && !premium;
         return (
@@ -35,6 +35,7 @@ export function AmbientPicker({ value, onChange, ring = C.ink }: { value: string
 }
 
 const styles = StyleSheet.create({
+  view: { borderRadius: 28, overflow: 'hidden' },
   row: { gap: 2, paddingHorizontal: 12, paddingVertical: 4 },
   ring: { width: 48, height: 48, borderRadius: 24, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 38, height: 38, borderRadius: 19, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', boxShadow: 'inset 0 0 0 0.75px rgba(17,17,20,0.14)' },

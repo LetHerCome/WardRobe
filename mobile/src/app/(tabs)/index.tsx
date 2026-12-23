@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
   fitting: { flex: 1, gap: 4 },
   header: { minHeight: 104, flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 20, paddingBottom: 4 },
   strip: { paddingHorizontal: 14, paddingBottom: 8, zIndex: 1 },
-  colors: { height: 64, justifyContent: 'center', overflow: 'hidden' },
+  colors: { height: 64, justifyContent: 'center' },
   stage: { flex: 1 },
   tools: { position: 'absolute', left: 14, top: 6 },
   capsule: { paddingVertical: 5, width: 50 },

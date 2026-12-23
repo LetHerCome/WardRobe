@@ -1,5 +1,5 @@
-import { memo, useEffect, useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { memo, useEffect, useMemo, type ReactNode } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 
@@ -35,6 +35,16 @@ export const Air = memo(function Air({ sky, dark, width, height, playing }: { sk
   );
 });
 
+/** Android keeps every drawing as a picture as big as it is shown. Nobody looks closely at drops and clouds: there they are kept small and stretched. */
+function Soft({ width, height, by, children }: { width: number; height: number; by: number; children: ReactNode }) {
+  const less = Platform.OS === 'android' ? by : 1;
+  return (
+    <View style={{ width: width / less, height: height / less, transformOrigin: '0 0', transform: [{ scale: less }] }}>
+      <Svg width={width / less} height={height / less} viewBox={`0 0 ${width} ${height}`}>{children}</Svg>
+    </View>
+  );
+}
+
 /** One sheet of drops, twice as tall as the screen: it goes down by half and starts again without anybody noticing. */
 function Falling({ width, height, seed, count, seconds, draw, size, opacity }: { width: number; height: number; seed: number; count: number; seconds: number; draw: 'rain' | 'snow'; size: number; opacity: number }) {
   const y = useSharedValue(0);
@@ -51,13 +61,13 @@ function Falling({ width, height, seed, count, seconds, draw, size, opacity }: {
   const both = [...drops, ...drops.map((d) => ({ x: d.x, y: d.y + height }))];
   return (
     <Animated.View style={[styles.sheet, { opacity }, style]}>
-      <Svg width={width} height={height * 2}>
+      <Soft width={width} height={height * 2} by={2}>
         {draw === 'rain' ? (
           <Path d={both.map((d) => `M${d.x.toFixed(1)} ${d.y.toFixed(1)}l${(-size * 0.08).toFixed(1)} ${size}`).join('')} stroke="#FFFFFF" strokeWidth={1.1} strokeLinecap="round" />
         ) : (
           both.map((d, i) => <Circle key={i} cx={d.x} cy={d.y} r={size} fill="#FFFFFF" />)
         )}
-      </Svg>
+      </Soft>
     </Animated.View>
   );
 }
@@ -73,7 +83,7 @@ function Cloud({ width, top, from, to, seconds, strength, moving }: { width: num
   const puff = `puff${Math.round(strength * 100)}`;
   return (
     <Animated.View style={[styles.sheet, { top }, style]}>
-      <Svg width={width} height={h}>
+      <Soft width={width} height={h} by={4}>
         <Defs>
           <RadialGradient id={puff} cx="50%" cy="50%" rx="50%" ry="50%">
             <Stop offset="0" stopColor="#FFFFFF" stopOpacity={strength} />
@@ -82,7 +92,7 @@ function Cloud({ width, top, from, to, seconds, strength, moving }: { width: num
           </RadialGradient>
         </Defs>
         {PUFFS.map(([x, y, rx, ry]) => <Ellipse key={x} cx={x * width} cy={y * h} rx={rx * width} ry={ry * h} fill={`url(#${puff})`} />)}
-      </Svg>
+      </Soft>
     </Animated.View>
   );
 }

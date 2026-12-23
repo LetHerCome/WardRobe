@@ -19,7 +19,7 @@ import { Icon } from '@/ui/Icon';
 import { rise } from '@/ui/motion';
 import { goBack } from '@/ui/Screen';
 import { Tap } from '@/ui/Tap';
-import { C, round, SPRING } from '@/ui/theme';
+import { C, round, shadow, SPRING } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
 import { ReelPlayer } from '@/video/ReelPlayer';
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center' },
   // The light the runway throws on the wall behind it.
   glow: { position: 'absolute', left: -40, right: -40, top: -120, bottom: -90, backgroundImage: 'radial-gradient(circle at 50% 50%, rgba(217,185,138,0.34), rgba(217,185,138,0) 68%)' },
-  phone: { ...round(28), boxShadow: '0 24px 60px rgba(0,0,0,0.5)' },
+  phone: { ...round(28), backgroundColor: '#000000', ...shadow('0 24px 60px rgba(0,0,0,0.5)', 20, '#000000') },
   list: { gap: 12, paddingHorizontal: 8 },
   feature: { flexDirection: 'row', gap: 14, alignItems: 'center' },
   plans: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },

@@ -11,16 +11,19 @@ export const Backdrop = memo(function Backdrop({ heaven, floor, children }: { he
   const glow = heaven.dark ? 0.2 : 0.38;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.all]}>
-      <Animated.View
-        key={heaven.colors.join()}
-        entering={FadeIn.duration(700)}
-        // The old one waits under the new one until it is covered.
-        exiting={FadeOut.delay(700).duration(1)}
-        style={[StyleSheet.absoluteFill, { backgroundImage: `linear-gradient(${top} 0%, ${top} 7%, ${middle} 44%, ${low} 82%)` }]}
-      />
+      {/* One picture for Android, however much moves in front of it. */}
+      <View collapsable={false} renderToHardwareTextureAndroid style={StyleSheet.absoluteFill}>
+        <Animated.View
+          key={heaven.colors.join()}
+          entering={FadeIn.duration(700)}
+          // The old one waits under the new one until it is covered.
+          exiting={FadeOut.delay(700).duration(1)}
+          style={[StyleSheet.absoluteFill, { backgroundImage: `linear-gradient(${top} 0%, ${top} 7%, ${middle} 44%, ${low} 82%)` }]}
+        />
+        <View style={[StyleSheet.absoluteFill, { backgroundImage: `radial-gradient(ellipse 62% 40% at 50% 46%, rgba(255,255,255,${glow}), rgba(255,255,255,0))` }]} />
+        <View style={[styles.floor, { top: floor - 70, backgroundImage: `linear-gradient(rgba(0,0,0,0), rgba(0,0,0,${heaven.dark ? 0.16 : 0.07}) 40%, rgba(0,0,0,0.02))` }]} />
+      </View>
       {children}
-      <View style={[StyleSheet.absoluteFill, { backgroundImage: `radial-gradient(ellipse 62% 40% at 50% 46%, rgba(255,255,255,${glow}), rgba(255,255,255,0))` }]} />
-      <View style={[styles.floor, { top: floor - 70, backgroundImage: `linear-gradient(rgba(0,0,0,0), rgba(0,0,0,${heaven.dark ? 0.16 : 0.07}) 40%, rgba(0,0,0,0.02))` }]} />
     </View>
   );
 });

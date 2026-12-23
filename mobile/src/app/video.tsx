@@ -29,7 +29,7 @@ import { appear as pop, rise } from '@/ui/motion';
 import { goBack, TopBar, WritingScreen } from '@/ui/Screen';
 import { Segmented } from '@/ui/Segmented';
 import { Tap } from '@/ui/Tap';
-import { C, round } from '@/ui/theme';
+import { C, round, shadow } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
 import { exportReel } from '@/video/exportReel';
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.paper },
   flex: { flex: 1 },
   body: { paddingBottom: 24, gap: 26 },
-  preview: { alignSelf: 'center', ...round(34), boxShadow: '0 18px 44px rgba(17,17,20,0.18)' },
+  preview: { alignSelf: 'center', ...round(34), backgroundColor: C.ink, ...shadow('0 18px 44px rgba(17,17,20,0.18)', 10) },
   phone: { ...round(34) },
   play: { position: 'absolute', alignSelf: 'center', top: '42%', width: 76, height: 76 },
   playGlass: { width: 76, height: 76, alignItems: 'center', justifyContent: 'center', paddingLeft: 4 },

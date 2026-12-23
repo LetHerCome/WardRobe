@@ -1,4 +1,4 @@
-import { Platform, type TextStyle } from 'react-native';
+import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
 /** The system's own greys, so that the only colours on screen are the clothes, the sky and one deep red. */
 export const C = {
@@ -57,8 +57,14 @@ export const SPRING = {
 /** The corner of iPhones and of everything drawn on them: it bends little by little, not all at once. */
 export const round = (borderRadius: number) => ({ borderRadius, borderCurve: 'continuous' as const });
 
+/**
+ * A shadow under something solid. Android blurs shadows written this way again at every frame, which makes scrolling heavy:
+ * there `high` asks for its own kind, which costs nothing but needs a background to fall from.
+ */
+export const shadow = (boxShadow: string, high: number, shadowColor = 'rgba(17,17,20,0.5)'): ViewStyle => (Platform.OS === 'android' ? { elevation: high, shadowColor } : { boxShadow });
+
 /** Lifts a card off the page, barely. */
-export const LIFT = { boxShadow: '0 1px 2px rgba(17,17,20,0.04), 0 10px 28px rgba(17,17,20,0.06)' } as const;
+export const LIFT = shadow('0 1px 2px rgba(17,17,20,0.04), 0 10px 28px rgba(17,17,20,0.06)', 2);
 
 /** A surface of one colour with light falling on it from above. */
 export const shine = (backgroundColor: string) => ({ backgroundColor, backgroundImage: 'linear-gradient(rgba(255,255,255,0.26), rgba(255,255,255,0) 70%)' }) as const;

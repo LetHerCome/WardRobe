@@ -7,7 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { create } from 'zustand';
 
 import { Tap } from './Tap';
-import { spring, W } from './theme';
+import { shadow, spring, W } from './theme';
 import { Txt } from './Txt';
 
 type Message = { id: number; text: string; action?: { label: string; onPress: () => void } };
@@ -88,7 +88,7 @@ function Island({ message }: { message: Message }) {
 
 const styles = StyleSheet.create({
   host: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
-  pill: { maxWidth: 460, minHeight: 48, borderRadius: 26, borderCurve: 'continuous', paddingHorizontal: 22, paddingVertical: 13, backgroundColor: '#000000', justifyContent: 'center', boxShadow: '0 10px 30px rgba(0,0,0,0.24)' },
+  pill: { maxWidth: 460, minHeight: 48, borderRadius: 26, borderCurve: 'continuous', paddingHorizontal: 22, paddingVertical: 13, backgroundColor: '#000000', justifyContent: 'center', ...shadow('0 10px 30px rgba(0,0,0,0.24)', 10) },
   row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   text: { flexShrink: 1 },
   action: { ...W.semibold },

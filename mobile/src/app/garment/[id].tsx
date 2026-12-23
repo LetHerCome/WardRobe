@@ -20,7 +20,7 @@ import { confirm } from '@/ui/confirm';
 import { Field, Input } from '@/ui/Field';
 import { Group, Row } from '@/ui/List';
 import { Empty, goBack, TopBar, WritingScreen } from '@/ui/Screen';
-import { C, tight, W } from '@/ui/theme';
+import { C, shadow, tight, W } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
 import { Drag, useZoom, ZoomPage, ZoomScroll } from '@/ui/Zoom';
 
@@ -164,5 +164,5 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
   // The page fades out behind the button instead of ending at it.
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 34, backgroundImage: 'linear-gradient(rgba(242,242,247,0), rgba(242,242,247,0.96) 46%)' },
-  wear: { width: '100%', maxWidth: 520, alignSelf: 'center', boxShadow: '0 10px 26px rgba(158,27,60,0.28)' },
+  wear: { width: '100%', maxWidth: 520, alignSelf: 'center', ...shadow('0 10px 26px rgba(158,27,60,0.28)', 8, C.accent) },
 });

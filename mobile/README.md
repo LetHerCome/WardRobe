@@ -43,7 +43,7 @@ Senza queste chiavi l'app funziona lo stesso, ma la pagina Premium dice che gli 
 
 ### 3. La pagina sulla privacy
 
-I due store chiedono un indirizzo web. Il testo è in [`store/privacy.md`](store/privacy.md): completa le parti tra parentesi quadre e pubblicalo, per esempio sul sito della versione web. Le stesse parole sono già dentro l'app, in `src/lib/privacy.ts`: se cambi un testo, cambia anche l'altro.
+I due store chiedono un indirizzo web. La pagina è già pronta, in italiano e in inglese: [`store/privacy.html`](store/privacy.html). Completa le parti evidenziate, cioè nome ed email. Quando questa cartella è su `main`, il sito della versione web la serve da solo all'indirizzo `/mobile/store/privacy.html`. Le stesse parole sono dentro l'app, in `src/lib/privacy.ts`: se cambi un testo, cambia anche l'altro.
 
 ### 4. Compilare e inviare
 

@@ -1,6 +1,6 @@
 import type { Language } from './store';
 
-/** The same words as `store/privacy.md`, which is the public page the stores link to. */
+/** The same words as `store/privacy.html`, which is the public page the stores link to. */
 export const PRIVACY: Record<Language, [title: string, text: string][]> = {
   it: [
     ['Capi, look e foto', 'Restano solo nella memoria del tuo telefono. Non esiste un account e noi non riceviamo né vediamo niente.'],

@@ -79,11 +79,8 @@ jobs:
         with: { name: walk-android, path: mobile/walk }
 
   ios:
-    # Runners with Xcode 27 are few: the one with Xcode 26 keeps the check alive when none is free.
-    strategy:
-      fail-fast: false
-      matrix: { runner: [xcode-27, macos-26] }
-    runs-on: ${{ matrix.runner }}
+    # Expo 58 needs Xcode 27.
+    runs-on: xcode-27
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v6
@@ -105,4 +102,4 @@ jobs:
       - run: bash .maestro/ios.sh
       - uses: actions/upload-artifact@v5
         if: always()
-        with: { name: 'walk-ios-${{ matrix.runner }}', path: mobile/walk }
+        with: { name: walk-ios, path: mobile/walk }

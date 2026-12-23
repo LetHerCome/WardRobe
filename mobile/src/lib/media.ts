@@ -37,7 +37,7 @@ export async function imageFile(image: string): Promise<string> {
 
 export async function cutout(photo: string): Promise<Cut> {
   const image = fresh();
-  const r = await Studio.cutout(photo, clothesFile(image).uri);
+  const r = await Studio.cutout(photo, clothesFile(image).uri, 'garment');
   const ratio = r.width / r.height;
   return { image, ratio, colors: dominantColors(r.pixels), category: guessCategory(r.labels, ratio), clean: r.method === 'subject' };
 }
@@ -59,7 +59,7 @@ async function keep(source: string): Promise<Portrait> {
 /** A person, cut out of their photo. When the phone cannot tell them from the room, the whole photo stays. */
 export async function portrait(photo: string): Promise<Portrait> {
   const image = fresh();
-  const r = await Studio.cutout(photo, clothesFile(image).uri);
+  const r = await Studio.cutout(photo, clothesFile(image).uri, 'person');
   const ratio = r.width / r.height;
   const cut = r.method === 'subject';
   return { image, ratio, cut, body: cut ? readBody(r.mask, ratio) : plainBody(ratio) };

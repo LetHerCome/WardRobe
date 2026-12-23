@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# Only the latest version of a branch is worth building.
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
 defaults:
   run:
     working-directory: mobile

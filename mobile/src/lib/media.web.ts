@@ -1,5 +1,4 @@
 import Studio from '@/modules/studio';
-import { cutout as cutPicture } from '@/modules/studio/src/Studio.web';
 
 import { blobUrl, deleteBlob, getBlob, preloadBlobs, putBlob } from './blobs.web';
 import { plainBody, readBody } from './body';
@@ -21,7 +20,7 @@ export async function imageFile(image: string): Promise<string> {
 
 export async function cutout(photo: string): Promise<Cut> {
   const image = fresh();
-  const r = await Studio.cutout(photo, image);
+  const r = await Studio.cutout(photo, image, 'garment');
   const ratio = r.width / r.height;
   return { image, ratio, colors: dominantColors(r.pixels), category: guessCategory(r.labels, ratio), clean: r.method === 'subject' };
 }
@@ -34,7 +33,7 @@ export async function editCut(source: string, mode: 'keep' | 'erase', points: nu
 
 export async function portrait(photo: string): Promise<Portrait> {
   const image = fresh();
-  const r = await cutPicture(photo, image, 'person');
+  const r = await Studio.cutout(photo, image, 'person');
   const ratio = r.width / r.height;
   const cut = r.method === 'subject';
   return { image, ratio, cut, body: cut ? readBody(r.mask, ratio) : plainBody(ratio) };

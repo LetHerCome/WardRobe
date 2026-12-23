@@ -51,8 +51,8 @@ public class StudioModule: Module {
     Name("WardrobeStudio")
     Events("onProgress")
 
-    AsyncFunction("cutout") { (input: URL, output: URL) -> [String: Any] in
-      try Cutout.run(input: input, output: output)
+    AsyncFunction("cutout") { (input: URL, output: URL, what: String) -> [String: Any] in
+      try Cutout.run(input: input, output: output, person: what == "person")
     }.runOnQueue(queue)
 
     AsyncFunction("edit") { (input: URL, output: URL, mode: String, points: [Double], width: Double) -> [String: Any] in

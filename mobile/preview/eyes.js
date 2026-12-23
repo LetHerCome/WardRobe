@@ -51,7 +51,7 @@ const share = (mask) => mask.reduce((n, v) => n + (v > 0.5), 0) / mask.length;
 window.wardrobeEyes = async (canvas, what) => {
   const { width: w, height: h } = canvas;
   if (what === 'garment') {
-    const mask = await touch(canvas, { keypoint: { x: 0.5, y: 0.5 } });
+    const mask = await touch(canvas, { scribble: [0.3, 0.4, 0.5].map((y) => ({ x: 0.5, y })) });
     const part = share(mask);
     return part > 0.02 && part < 0.97 ? mask : null;
   }

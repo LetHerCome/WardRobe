@@ -132,7 +132,7 @@ async function look(canvas: HTMLCanvasElement, what: 'person' | 'garment'): Prom
   }
 }
 
-export async function cutout(input: string, output: string, what: 'person' | 'garment' = 'garment'): Promise<CutoutResult> {
+async function cutout(input: string, output: string, what: 'person' | 'garment'): Promise<CutoutResult> {
   const img = await loadImage(input);
   const k = Math.min(1, (window.wardrobeEyes ? 1300 : 900) / Math.max(img.naturalWidth, img.naturalHeight));
   const { canvas, ctx } = canvasOf(img.naturalWidth * k, img.naturalHeight * k);

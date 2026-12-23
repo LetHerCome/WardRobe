@@ -8,11 +8,11 @@ enum Cutout {
   private static let context = CIContext()
   private static let maxSide = 1200
 
-  static func run(input: URL, output: URL) throws -> [String: Any] {
+  static func run(input: URL, output: URL, person: Bool) throws -> [String: Any] {
     let photo = try load(input, maxSide: 1800)
     var method = "none"
     var picture = photo
-    if let subject = cut(photo), let trimmed = trim(subject) {
+    if let subject = cut(photo, person: person), let trimmed = trim(subject) {
       picture = trimmed.image
       method = "subject"
     }
@@ -57,30 +57,65 @@ enum Cutout {
 
   // MARK: - Vision
 
-  private static func cut(_ photo: CGImage) -> CGImage? {
+  private static func cut(_ photo: CGImage, person: Bool) -> CGImage? {
     do {
-      return try subject(of: photo)
+      return try subject(of: photo, person: person)
     } catch {
       // iOS stops graphics work while the app is in the background: wait for it to come back and try once more.
       while DispatchQueue.main.sync(execute: { UIApplication.shared.applicationState == .background }) {
         Thread.sleep(forTimeInterval: 0.3)
       }
-      return try? subject(of: photo)
+      return try? subject(of: photo, person: person)
     }
   }
 
-  private static func subject(of image: CGImage) throws -> CGImage? {
-    guard #available(iOS 17.0, *) else { return nil }
+  private static func subject(of image: CGImage, person: Bool) throws -> CGImage? {
+    guard #available(iOS 17.0, *) else { return person ? try silhouette(of: image) : nil }
     let request = VNGenerateForegroundInstanceMaskRequest()
     let handler = VNImageRequestHandler(cgImage: image)
     try handler.perform([request])
     guard let result = request.results?.first, !result.allInstances.isEmpty else { return nil }
-    let buffer = try result.generateMaskedImage(ofInstances: result.allInstances, from: handler, croppedToInstancesExtent: true)
+    // Of all that stands out in the photo, the person is the biggest. Clothes can be more than one thing, like shoes.
+    let wanted = person ? biggest(in: result) : result.allInstances
+    let buffer = try result.generateMaskedImage(ofInstances: wanted, from: handler, croppedToInstancesExtent: true)
     let ci = CIImage(cvPixelBuffer: buffer)
     guard let cut = context.createCGImage(ci, from: ci.extent, format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)) else {
       throw StudioError("Could not draw the cutout")
     }
     return cut
+  }
+
+  @available(iOS 17.0, *)
+  private static func biggest(in result: VNInstanceMaskObservation) -> IndexSet {
+    // Every pixel holds the number of the thing it belongs to, or 0.
+    let mask = result.instanceMask
+    CVPixelBufferLockBaseAddress(mask, .readOnly)
+    defer { CVPixelBufferUnlockBaseAddress(mask, .readOnly) }
+    guard let base = CVPixelBufferGetBaseAddress(mask) else { return result.allInstances }
+    var sizes = [Int](repeating: 0, count: 256)
+    for y in 0..<CVPixelBufferGetHeight(mask) {
+      let row = base.advanced(by: y * CVPixelBufferGetBytesPerRow(mask)).assumingMemoryBound(to: UInt8.self)
+      for x in 0..<CVPixelBufferGetWidth(mask) { sizes[Int(row[x])] += 1 }
+    }
+    guard let best = result.allInstances.max(by: { sizes[$0] < sizes[$1] }) else { return result.allInstances }
+    return IndexSet(integer: best)
+  }
+
+  /// Before iOS 17 phones only know how to find people.
+  private static func silhouette(of image: CGImage) throws -> CGImage? {
+    let request = VNGeneratePersonSegmentationRequest()
+    request.qualityLevel = .accurate
+    request.outputPixelFormat = kCVPixelFormatType_OneComponent8
+    try VNImageRequestHandler(cgImage: image).perform([request])
+    guard let buffer = request.results?.first?.pixelBuffer else { return nil }
+    let photo = CIImage(cgImage: image)
+    let mask = CIImage(cvPixelBuffer: buffer)
+    let size = CGAffineTransform(scaleX: photo.extent.width / mask.extent.width, y: photo.extent.height / mask.extent.height)
+    let cut = photo.applyingFilter("CIBlendWithRedMask", parameters: [
+      kCIInputBackgroundImageKey: CIImage.empty(),
+      kCIInputMaskImageKey: mask.transformed(by: size),
+    ])
+    return context.createCGImage(cut, from: photo.extent, format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
   }
 
   private static func labels(for image: CGImage) -> [[String: Any]] {

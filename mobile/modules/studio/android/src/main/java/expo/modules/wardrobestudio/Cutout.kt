@@ -4,19 +4,21 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.ColorSpace
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
 import android.net.Uri
 import android.util.Log
 import androidx.exifinterface.media.ExifInterface
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailabilityLight
 import com.google.android.gms.tasks.Tasks
-import com.google.mlkit.common.MlKitException
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.label.ImageLabeling
 import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
@@ -24,15 +26,14 @@ import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
 import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
 import java.io.File
 import java.io.InputStream
-import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 internal class Cutout(private val context: Context) {
-  fun run(input: Uri, output: File): Map<String, Any> {
+  fun run(input: Uri, output: File, person: Boolean): Map<String, Any> {
     val photo = load(input, 1800)
-    val subject = subject(photo)?.let(::trim)?.image
+    val subject = subject(photo, person)?.let(::trim)?.image
     val final = shrink(subject ?: photo, MAX_SIDE)
     write(final, output)
     return describe(final) + mapOf("method" to if (subject != null) "subject" else "none", "labels" to labels(photo))
@@ -70,28 +71,37 @@ internal class Cutout(private val context: Context) {
     return describe(trimmed.image) + mapOf("box" to trimmed.box)
   }
 
-  // ML Kit ----------------------------------------------------------------------
+  // Models ----------------------------------------------------------------------
 
-  private fun subject(photo: Bitmap): Bitmap? {
-    // Phones without Play services: the person can still cut the garment out by hand.
+  /**
+   * The photo without its background. Play services cuts finer edges, but its model can arrive long after the app, and it
+   * takes everything that stands out, furniture too: its answer counts when it is about the same thing as ours.
+   */
+  private fun subject(photo: Bitmap, person: Boolean): Bitmap? {
+    val eyes = Eyes(context)
+    val seen = orNull("eyes") { if (person) eyes.person(photo) else eyes.garment(photo) }
+    val fine = standingOut(photo)
+    if (seen == null || (fine != null && seen.likeness(Eyes.left(fine)) > Eyes.SAME)) return fine
+    val result = photo.copy(Bitmap.Config.ARGB_8888, true).apply { setHasAlpha(true) }
+    val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+      xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+      // A steeper slope takes off the thin veil of wall that is left around the edge.
+      val steep = ColorMatrix().apply {
+        array[18] = 2.6f
+        array[19] = -0.45f * 2.6f * 255
+      }
+      colorFilter = ColorMatrixColorFilter(steep)
+    }
+    Canvas(result).drawBitmap(seen.picture(), null, RectF(0f, 0f, photo.width.toFloat(), photo.height.toFloat()), paint)
+    return result
+  }
+
+  private fun standingOut(photo: Bitmap): Bitmap? {
     if (GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(context) in NO_PLAY) return null
     val options = SubjectSegmenterOptions.Builder().enableForegroundBitmap().build()
     return orNull("subject") {
       SubjectSegmentation.getClient(options).use { client ->
-        var result: Bitmap? = null
-        while (true) {
-          try {
-            result = Tasks.await(client.process(InputImage.fromBitmap(photo, 0)), 30, TimeUnit.SECONDS).foregroundBitmap
-            break
-          } catch (error: ExecutionException) {
-            // Right after installing, Play services may still be fetching the model.
-            if ((error.cause as? MlKitException)?.errorCode != MlKitException.UNAVAILABLE) throw error
-            if (giveUp == 0L) giveUp = System.currentTimeMillis() + MODEL_WAIT_MS
-            if (System.currentTimeMillis() > giveUp) throw error
-            Thread.sleep(1500)
-          }
-        }
-        result
+        Tasks.await(client.process(InputImage.fromBitmap(photo, 0)), 30, TimeUnit.SECONDS).foregroundBitmap
       }
     }
   }
@@ -104,12 +114,12 @@ internal class Cutout(private val context: Context) {
       }
     } ?: emptyList()
 
-  /** Whatever goes wrong in ML Kit, starting it included, must never cost the person their photo. */
+  /** Whatever goes wrong in a model, starting it included, must never cost the person their photo. */
   private fun <T> orNull(what: String, work: () -> T?): T? =
     try {
       work()
-    } catch (error: Exception) {
-      Log.w("WardrobeStudio", "ML Kit $what: ${error.cause ?: error}")
+    } catch (error: Throwable) {
+      Log.w("WardrobeStudio", "$what: ${error.cause ?: error}")
       null
     }
 
@@ -205,11 +215,6 @@ internal class Cutout(private val context: Context) {
 
   private companion object {
     const val MAX_SIDE = 1200
-    const val MODEL_WAIT_MS = 45_000L
     val NO_PLAY = setOf(ConnectionResult.SERVICE_MISSING, ConnectionResult.SERVICE_DISABLED, ConnectionResult.SERVICE_INVALID)
-
-    /** One wait for the whole run of the app, not one for each of twenty photos. */
-    @Volatile
-    var giveUp = 0L
   }
 }

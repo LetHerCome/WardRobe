@@ -64,8 +64,8 @@ class StudioModule : Module() {
     Name("WardrobeStudio")
     Events("onProgress")
 
-    AsyncFunction("cutout") Coroutine { input: String, output: String ->
-      heavy { Cutout(context).run(Uri.parse(input), fileOf(output)) }
+    AsyncFunction("cutout") Coroutine { input: String, output: String, what: String ->
+      heavy { Cutout(context).run(Uri.parse(input), fileOf(output), what == "person") }
     }
 
     AsyncFunction("edit") Coroutine { input: String, output: String, mode: String, points: List<Double>, width: Double ->

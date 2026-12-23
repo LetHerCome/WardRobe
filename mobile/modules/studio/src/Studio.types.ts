@@ -43,7 +43,7 @@ export type StudioScene = {
 };
 
 export type Studio = {
-  cutout(input: string, output: string): Promise<CutoutResult>;
+  cutout(input: string, output: string, what: 'person' | 'garment'): Promise<CutoutResult>;
   /** `points` are x, y pairs from 0 to 1. `width` is the brush, as a share of the picture's width. */
   edit(input: string, output: string, mode: 'keep' | 'erase', points: number[], width: number): Promise<EditResult>;
   /** Resolves with no file written when cancelled. */

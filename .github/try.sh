@@ -1,41 +1,44 @@
 #!/bin/bash
-# Measures how hard the phone works on a few screens, still and moving.
+# Photographs the screens of the phone, by day in Italian and by night in English.
 app=app.wardrobe.mobile
 look() {
   adb exec-out screencap -p > shot.png
-  ffmpeg -loglevel error -y -i shot.png -vf scale=${2:-270}:-1 -q:v 6 shot.jpg && echo "PICTURE $1 $(base64 -w0 shot.jpg)"
+  ffmpeg -loglevel error -y -i shot.png -vf scale=360:-1 -q:v 6 shot.jpg && echo "PICTURE $1 $(base64 -w0 shot.jpg)"
 }
-count() { adb shell dumpsys gfxinfo $app | grep -E 'Total frames|^50th percentile|^90th percentile'; adb shell dumpsys gfxinfo $app reset >/dev/null; }
-still() { echo "=== $1"; adb shell dumpsys gfxinfo $app reset >/dev/null; sleep 8; count; look "$1" $2; }
-# Four slides, a second apart.
-slide() { echo "=== $1"; adb shell dumpsys gfxinfo $app reset >/dev/null; adb shell "for i in 1 2 3 4; do input swipe $2 $3 $4 $5 250; sleep 0.8; done"; count; look "$1"; }
-touch() { adb shell input tap $1 $2; sleep ${3:-3}; }
+go() { adb shell am start -a android.intent.action.VIEW -d "wardrobe://$1" $app >/dev/null; sleep ${2:-6}; }
+touch_at() { adb shell input tap $1 $2; sleep ${3:-4}; }
+back() { adb shell input keyevent 4; sleep 4; }
 adb root >/dev/null; sleep 3; adb wait-for-device
 adb shell settings put global hide_error_dialogs 1
 adb shell am force-stop com.google.android.apps.nexuslauncher
-adb install -r ready.apk
+if [ "$1" = day ]; then
+  adb shell settings put global auto_time 0
+  adb shell date 122312002026.00
+fi
+adb install -r -g ready.apk
+[ "$1" = day ] && adb shell cmd locale set-app-locales $app --locales it-IT
+command touch -d '2 hours ago' art/photos/*; command touch -d '1 hour ago' art/photos/person.jpg
+adb push art/photos/. /sdcard/Pictures/ >/dev/null
+adb shell 'for f in /sdcard/Pictures/*.jpg; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://$f; done' >/dev/null
 adb logcat -c
 adb shell am start -W -n $app/.MainActivity | grep -E 'Total|Wait'
-sleep 15
-still welcome 360
-touch 540 2230 5; look who
-touch 290 1000 5
-touch 540 2260 10
-still home 360
-adb shell am start -a android.intent.action.VIEW -d wardrobe://samples $app >/dev/null; sleep 20
-still samples 360
-slide change 700 900 250 900
-touch 340 2272; look closet 360
-slide closet-scroll 540 1900 540 1000
-adb shell input swipe 540 1000 540 2000 200; sleep 2
-echo "=== open-close"; adb shell dumpsys gfxinfo $app reset >/dev/null
-adb shell "input tap 290 1200; sleep 1.5"; look garment 360
-adb shell "input keyevent 4; sleep 1.5"; count; look closet-again
-touch 540 2272; look looks
-touch 732 2272; look agenda
-touch 928 2272; look me 360
-slide me-scroll 540 1900 540 1000
-touch 148 2272
-touch 960 2050 4; look sheet 360
+sleep 10; look 01-welcome
+touch_at 540 2230
+touch_at 790 1000
+look 02-photo
+touch_at 540 2260 8
+go samples 12
+maestro test .maestro/you.yaml | tail -8
+sleep 3; look 03-home
+adb shell input swipe 700 1000 250 1000 200; sleep 0.3; look 04-sliding; sleep 3
+touch_at 950 230; look 05-backdrops; touch_at 950 230
+touch_at 960 2050; adb shell input text 'festa%sdi%sLuca%ssabato%salle%s22'; sleep 4; look 06-appointment
+back; back
+touch_at 340 2272; touch_at 290 1200 6; look 07-garment
+adb shell input swipe 540 1900 540 900 300; sleep 3; look 08-garment-low
+back
+touch_at 540 2272; touch_at 290 1200 6; look 09-look
+back
+for page in premium settings video add privacy; do go $page 8; look "1-$page"; back; done
 adb logcat -d -v brief '*:E' ReactNativeJS:V | grep -iE 'ReactNativeJS|FATAL|AndroidRuntime' | head -20
 exit 0

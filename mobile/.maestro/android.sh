@@ -2,6 +2,7 @@
 # Walks through the app on the emulator and keeps what it sees in ./walk
 export MAESTRO_CLI_NO_ANALYTICS=1
 app=app.wardrobe.mobile
+layout() { maestro hierarchy 2>/dev/null | node .maestro/layout.js "$1"; }
 mkdir -p walk
 adb logcat -c
 adb install -r WardRobe-prova.apk || exit 1
@@ -16,17 +17,20 @@ if [ $status = 0 ]; then
   adb pull /data/data/$app/cache/reels walk/premium && bash .maestro/reels.sh walk/premium || status=1
 fi
 maestro test .maestro/add.yaml || status=1
+layout picker
+maestro test .maestro/pick.yaml || status=1
+layout picked
 cp -R ~/.maestro/tests walk/screens
 adb exec-out screencap -p > walk/99-last.png
 
 adb shell wm size
 for tab in index closet looks me; do
   printf 'appId: %s\n---\n- launchApp\n- tapOn: { id: tab-%s }\n- waitForAnimationToEnd: { timeout: 2000 }\n' $app $tab > walk/tab.yaml
-  maestro test walk/tab.yaml >/dev/null && maestro hierarchy 2>/dev/null | node .maestro/layout.js $tab
+  maestro test walk/tab.yaml >/dev/null && layout $tab
 done
 rm -f walk/tab.yaml
 
 adb logcat -d -v time '*:E' ReactNativeJS:V WardrobeStudio:V > walk/log.txt
-grep -E 'ReactNativeJS|WardrobeStudio|FATAL' walk/log.txt | head -40
+grep -iE 'ReactNativeJS|WardrobeStudio|FATAL|mlkit|subject_seg' walk/log.txt | head -40
 grep -A30 'FATAL EXCEPTION' walk/log.txt | head -40
 exit $status

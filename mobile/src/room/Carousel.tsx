@@ -57,6 +57,7 @@ export const Carousel = memo(function Carousel({ items, value, place, area, gap,
   const reduced = useReducedMotion();
   const pos = useSharedValue(indexOf);
   const start = useSharedValue(0);
+  const began = useSharedValue(0);
   const sway = useSharedValue(0);
   const pop = useSharedValue(1);
   const drop = useSharedValue(1);
@@ -146,6 +147,7 @@ export const Carousel = memo(function Carousel({ items, value, place, area, gap,
     .onStart(() => {
       cancelAnimation(pos);
       start.value = pos.value;
+      began.value = Date.now();
       shown.value = withTiming(1, { duration: 90 });
       peek.value = withTiming(0.72, { duration: 140 });
       held.value = withTiming(1, { duration: 140 });
@@ -156,7 +158,11 @@ export const Carousel = memo(function Carousel({ items, value, place, area, gap,
     })
     .onEnd((e) => {
       const from = Math.round(start.value);
-      const aim = Math.round(pos.value - (e.velocityX * 0.1) / gap);
+      const throwTo = Math.round(pos.value - (e.velocityX * 0.12) / gap);
+      // A quick flick always turns the page, however short. Slow phones may not measure its speed, only how long it took.
+      const quick = e.velocityX * e.translationX > 0 ? Math.abs(e.velocityX) > 240 : e.velocityX === 0 && Date.now() - began.value < 420;
+      const flick = quick && Math.abs(e.translationX) > 16 ? -Math.sign(e.translationX) : 0;
+      const aim = throwTo === from ? from + flick : throwTo;
       const k = single ? from : Math.max(from - 3, Math.min(from + 3, aim));
       pos.value = withSpring(k, { ...SPRING.settle, velocity: -e.velocityX / gap });
       sway.value = withSpring(0, SPRING.sway);

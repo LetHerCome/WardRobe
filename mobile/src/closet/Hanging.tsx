@@ -26,6 +26,8 @@ export function Hanging({ image, ratio, width, height, label, there }: { image: 
   }, [image, drop, sway]);
   const push = Gesture.Pan()
     .activeOffsetX([-6, 6])
+    // Up and down belongs to the page.
+    .failOffsetY([-8, 8])
     .onUpdate((e) => {
       sway.value = Math.max(-22, Math.min(22, -e.translationX / 7));
     })
@@ -39,7 +41,8 @@ export function Hanging({ image, ratio, width, height, label, there }: { image: 
   return (
     <GestureDetector gesture={push}>
       <View style={[styles.box, { width, height }]}>
-        <Animated.View style={[{ width: size.w, height: size.h, transformOrigin: 'top' }, style]}>
+        {/* The box is what is touched: browsers would carry the picture itself away. */}
+        <Animated.View pointerEvents="none" style={[{ width: size.w, height: size.h, transformOrigin: 'top' }, style]}>
           <GarmentImage image={image} label={label} style={StyleSheet.absoluteFill} />
         </Animated.View>
       </View>

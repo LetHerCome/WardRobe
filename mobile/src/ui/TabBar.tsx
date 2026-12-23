@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { interpolate, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
@@ -67,6 +67,12 @@ export function TabBar({ state, navigateToTab }: Props) {
     const next = routes[i];
     if (next && i !== index) navigateToTab(next.key);
   };
+  // Browsers also count a slide as a press on the tab it started from.
+  const slid = useRef(0);
+  const land = (i: number) => {
+    slid.current = Date.now();
+    go(i);
+  };
   const at = (x: number) => {
     'worklet';
     return Math.max(0, Math.min(n - 1, (x - PAD) / ((wide - PAD * 2) / n) - 0.5));
@@ -88,7 +94,7 @@ export function TabBar({ state, navigateToTab }: Props) {
       const to = done ? over.value : index;
       lead.value = withSpring(to, LEAD);
       trail.value = withSpring(to, TRAIL);
-      if (done) scheduleOnRN(go, to);
+      if (done) scheduleOnRN(land, to);
     });
 
   const bar = useAnimatedStyle(() => ({
@@ -115,7 +121,7 @@ export function TabBar({ state, navigateToTab }: Props) {
               <Animated.View pointerEvents="none" style={[styles.lens, { backgroundColor: dark ? 'rgba(255,255,255,0.18)' : 'rgba(118,118,128,0.16)' }, lens]} />
               <View style={styles.row} accessibilityRole="tablist">
                 {routes.map((r, i) => (
-                  <TabItem key={r.key} name={r.name} label={labels[r.name] ?? ''} on={i === index} dark={dark} onPress={() => go(i)} />
+                  <TabItem key={r.key} name={r.name} label={labels[r.name] ?? ''} on={i === index} dark={dark} onPress={() => Date.now() - slid.current > 250 && go(i)} />
                 ))}
               </View>
             </View>

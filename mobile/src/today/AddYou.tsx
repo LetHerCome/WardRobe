@@ -127,12 +127,13 @@ export function AddYou({ onDone, onLater }: { onDone: () => void; onLater?: () =
           </Animated.View>
         ) : (
           <Animated.View exiting={FadeOut.duration(260)} style={StyleSheet.absoluteFill}>
+            <Image source={{ uri: photo }} contentFit="cover" blurRadius={28} style={[StyleSheet.absoluteFill, styles.around]} />
             <Image source={{ uri: photo }} contentFit="contain" style={StyleSheet.absoluteFill} />
             {box.h > 0 && <Scanner height={box.h} />}
           </Animated.View>
         )}
       </View>
-      <View style={[styles.foot, { paddingBottom: insets.bottom + 16 }]} accessibilityLiveRegion="polite">
+      <View style={[styles.foot, styles.steady, { paddingBottom: insets.bottom + 16 }]} accessibilityLiveRegion="polite">
         <Animated.View key={String(!!found)} entering={rise()}><Txt kind="title">{t(found ? 'hereYouAre' : 'cuttingYou')}</Txt></Animated.View>
         {found ? warning && <Txt color={C.muted}>{warning}</Txt> : slow && <Txt color={C.muted}>{t('cuttingFirst')}</Txt>}
         {found && (
@@ -150,7 +151,11 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   body: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16, gap: 24, width: '100%', maxWidth: 560, alignSelf: 'center' },
   foot: { paddingHorizontal: 20, paddingTop: 14, gap: 10, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  // The buttons arrive without moving the picture.
+  steady: { minHeight: 146 },
   stage: { flex: 1, marginHorizontal: 12, ...round(36), overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
+  // What the photo does not cover, in its own colours.
+  around: { transform: [{ scale: 1.15 }], opacity: 0.7 },
   stand: { marginBottom: 14 },
   row: { flexDirection: 'row', gap: 10, marginTop: 6 },
 });

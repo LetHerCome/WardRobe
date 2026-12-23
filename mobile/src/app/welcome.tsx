@@ -103,8 +103,8 @@ function Hello({ onBegin }: { onBegin: () => void }) {
         </Animated.View>
         <Floating at={{ left: width * 0.06, top: stage * 0.16 }} order={0}>
           <Glass radius={24} dark={dark} style={styles.weather}>
-            <Icon name="clear" size={26} color={ink} weight={1.8} />
-            <Txt kind="heading" color={ink}>21°</Txt>
+            <Icon name={dark ? 'moon' : 'clear'} size={25} color={ink} weight={1.8} />
+            <Txt kind="heading" color={ink}>{dark ? '16°' : '21°'}</Txt>
           </Glass>
         </Floating>
         <Floating at={{ right: width * 0.06, top: stage * 0.24 }} order={1}>

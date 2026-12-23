@@ -93,7 +93,7 @@ function LookPage({ look }: { look: Look }) {
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, shine(room.bg)]} />
       <Drag zoom={zoom}>
         <View style={[styles.stage, { height: height - panel }]}>
-          <Animated.View style={[{ position: 'absolute', top: middle - (wide * FRAME_RATIO) / 2 }, figure]}>
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: middle - (wide * FRAME_RATIO) / 2 }, figure]}>
             <OutfitView outfit={look.outfit} wardrobe={garments} width={wide} label={look.name} />
           </Animated.View>
         </View>

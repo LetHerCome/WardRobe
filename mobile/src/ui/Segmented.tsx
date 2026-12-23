@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -26,13 +26,19 @@ export function Segmented<T extends string | number>({ options, value, onChange,
     haptic.tick();
     onChange(next.value);
   };
+  // Browsers also count a slide as a press on the choice it started from.
+  const slid = useRef(0);
+  const pass = (i: number) => {
+    slid.current = Date.now();
+    pick(i);
+  };
   const slide = Gesture.Pan()
     .activeOffsetX([-6, 6])
     .onStart(() => {
       held.value = withSpring(1, SPRING.touch);
     })
     .onUpdate((e) => {
-      scheduleOnRN(pick, Math.floor((e.x - 2) / cell));
+      scheduleOnRN(pass, Math.floor((e.x - 2) / cell));
     })
     .onFinalize(() => {
       held.value = withSpring(0, SPRING.bouncy);
@@ -42,7 +48,7 @@ export function Segmented<T extends string | number>({ options, value, onChange,
       <View accessibilityRole="tablist" accessibilityLabel={label} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={styles.track}>
         {width > 0 && <Animated.View pointerEvents="none" style={[styles.thumb, { width: cell }, thumb]} />}
         {options.map((o, i) => (
-          <Pressable key={o.value} testID={o.testID} accessibilityRole="tab" accessibilityLabel={o.label} accessibilityState={{ selected: i === at }} onPress={() => pick(i)} style={styles.option}>
+          <Pressable key={o.value} testID={o.testID} accessibilityRole="tab" accessibilityLabel={o.label} accessibilityState={{ selected: i === at }} onPress={() => Date.now() - slid.current > 250 && pick(i)} style={styles.option}>
             {o.icon && <Icon name={o.icon} size={17} color={C.ink} weight={1.9} />}
             <Txt kind="label" numberOfLines={1} style={[styles.word, i !== at && styles.off]}>{o.label}</Txt>
           </Pressable>

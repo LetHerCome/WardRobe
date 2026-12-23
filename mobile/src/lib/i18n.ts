@@ -61,6 +61,7 @@ const it = {
   chooseLooks: 'Scegli i look', needLooks: 'Servono almeno {n} look salvati.', needLook: 'Prima salva un look dal camerino.', export: 'Crea il video', exportPremium: 'Crea con Premium', rendering: 'Creo il video', stop: 'Interrompi',
   ready: 'Il video è pronto', share: 'Condividi', shareHelp: 'Scegli TikTok, poi aggiungi il suono da lì.', saveVideo: 'Salva sul telefono', videoSaved: 'Video salvato tra le foto', saveDenied: 'Serve il permesso di aggiungere video alle foto.', copyCaption: 'Copia la didascalia', copied: 'Didascalia copiata', videoFailed: 'Il video non è venuto. Tieni l’app aperta mentre lo creo e riprova.', newVideo: 'Fanne un altro',
   noWatermark: 'Togli la scritta WardRobe', captionSlot: 'Ha scelto il mio armadio. Voi vi fidereste?', captionVersus: '1 o 2? Scrivetelo nei commenti', captionBuild: 'Outfit di oggi, un pezzo alla volta', captionRunway: 'Quale mettereste per primo?', captionRecap: 'Quanti look avete nel vostro armadio?',
+  webShare: 'Questa è la prova nel browser: sul telefono qui si apre TikTok.',
   play: 'Riproduci', pause: 'Pausa',
 
   // You
@@ -130,6 +131,7 @@ const en: Record<Key, string> = {
   chooseLooks: 'Choose the looks', needLooks: 'You need at least {n} saved looks.', needLook: 'Save a look from the dressing room first.', export: 'Create video', exportPremium: 'Create with Premium', rendering: 'Creating your video', stop: 'Stop',
   ready: 'Your video is ready', share: 'Share', shareHelp: 'Pick TikTok, then add the sound there.', saveVideo: 'Save to phone', videoSaved: 'Video saved to your photos', saveDenied: 'Saving needs permission to add videos to your photos.', copyCaption: 'Copy the caption', copied: 'Caption copied', videoFailed: 'The video didn’t come out. Keep the app open while it’s being made and try again.', newVideo: 'Make another',
   noWatermark: 'Remove the WardRobe mark', captionSlot: 'My closet picked this. Would you trust yours?', captionVersus: '1 or 2? Tell me in the comments', captionBuild: 'Today’s outfit, piece by piece', captionRunway: 'Which one would you wear first?', captionRecap: 'How many looks are in your closet?',
+  webShare: 'This is the browser preview: on a phone, TikTok opens here.',
   play: 'Play', pause: 'Pause',
 
   numbers: 'Your closet', clothes: 'pieces', activeShare: 'worn in the last month', mostWorn: 'Most worn', forgotten: 'Forgotten', forgottenDays: 'untouched for {n} days', bestValue: 'Money well spent', palette: 'Your colours', value: 'Closet value',

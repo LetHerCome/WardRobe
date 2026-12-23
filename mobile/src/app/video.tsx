@@ -171,6 +171,7 @@ export default function VideoStudio() {
 
   const share = async () => {
     if (work.state !== 'done') return;
+    if (Platform.OS === 'web') return toast(t('webShare'));
     try {
       await Sharing.shareAsync(work.uri, { mimeType: 'video/mp4', UTI: 'public.mpeg-4' });
     } catch (error) {

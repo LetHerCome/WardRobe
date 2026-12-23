@@ -41,7 +41,7 @@
     "web": { "output": "single", "favicon": "./assets/favicon.png" },
     "locales": { "it": "./locales/it.json", "en": "./locales/en.json" },
     "plugins": [
-      "expo-router",
+      ["expo-router", { "asyncRoutes": false }],
       "expo-font",
       "expo-asset",
       "expo-localization",

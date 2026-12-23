@@ -99,8 +99,12 @@ jobs:
             ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet
       - run: curl -fsSL https://get.maestro.mobile.dev | bash && echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - run: HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet ffmpeg
-      - run: bash .maestro/ios.sh
-        timeout-minutes: 25
+      - { name: Start the simulator, run: bash .maestro/ios.sh boot, timeout-minutes: 10 }
+      - { name: Install and open the app, run: bash .maestro/ios.sh install, timeout-minutes: 8 }
+      - { name: Walk through the free app, run: bash .maestro/ios.sh walk, timeout-minutes: 17 }
+      - { name: Upgrade and make a Premium video, run: bash .maestro/ios.sh premium, timeout-minutes: 12 }
+      - { name: Open the photo picker, run: bash .maestro/ios.sh add, timeout-minutes: 7 }
+      - { name: Collect what was seen, if: always(), run: bash .maestro/ios.sh collect, timeout-minutes: 5 }
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: walk-ios, path: mobile/walk }

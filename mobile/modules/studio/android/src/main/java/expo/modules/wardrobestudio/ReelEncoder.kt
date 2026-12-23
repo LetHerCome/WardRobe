@@ -93,7 +93,7 @@ internal class ReelEncoder(
       val height = (width * scene.height / scene.width) and 1.inv()
       for (info in MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos) {
         if (!info.isEncoder || mime !in info.supportedTypes) continue
-        val video = info.getCapabilitiesForType(mime).videoCapabilities
+        val video = info.getCapabilitiesForType(mime).videoCapabilities ?: continue
         if (!video.isSizeSupported(width, height)) continue
         val format = MediaFormat.createVideoFormat(mime, width, height).apply {
           setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)

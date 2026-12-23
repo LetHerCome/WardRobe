@@ -16,6 +16,7 @@ import { FRAME_RATIO } from '@/lib/layout';
 import { uid, useStore } from '@/lib/store';
 import { byCategory, outfitItems, outfitKey, seasonOf, shuffle } from '@/lib/style';
 import type { Category, Outfit, Season } from '@/lib/types';
+import { useToday } from '@/lib/useToday';
 import { AmbientPicker } from '@/room/AmbientPicker';
 import { ChallengePill } from '@/room/ChallengePill';
 import { Stage } from '@/room/Stage';
@@ -48,7 +49,7 @@ export default function DressingRoom() {
   const pulls = useRef(0);
 
   const now = new Date();
-  const today = dayKey(now);
+  const today = useToday();
   // Fixed for the day, even while clothes are being added.
   const challenge = useMemo(() => challengeOf(new Date(), items), [today, items.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const won = challengeDays.includes(today);
@@ -276,7 +277,7 @@ function Tapper({ bg, ring, label, onPress }: { bg: string; ring: string; label:
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
+  screen: { flex: 1, overflow: 'hidden' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
   strip: { height: 62, justifyContent: 'center' },
   padded: { paddingHorizontal: 20 },

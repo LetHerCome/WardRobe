@@ -6,6 +6,7 @@ import type { Category, Season } from './types';
 
 const it = {
   // Tabs and shared words
+  saveFailed: 'Non riesco a salvare: libera un po’ di spazio sul telefono.', unreadableTitle: 'Non riesco ad aprire l’armadio', unreadable: 'I tuoi capi sono ancora sul telefono. Riprova, oppure riavvia il telefono.',
   room: 'Camerino', closet: 'Armadio', looks: 'Look', me: 'Tu',
   save: 'Salva', cancel: 'Annulla', delete: 'Elimina', done: 'Fatto', close: 'Chiudi', back: 'Indietro', undo: 'Annulla modifica', retry: 'Riprova', edit: 'Modifica', next: 'Avanti',
 
@@ -14,7 +15,7 @@ const it = {
   dressMode: 'Vestito', withOuter: 'Giacca', withBag: 'Borsa', withAccessory: 'Accessorio',
   lookSaved: 'Look salvato', see: 'Vedi',
   hintSwipe: 'Scorri un capo per cambiarlo', hintLock: 'Tocca un capo per bloccarlo, poi mescola',
-  locked: '{name} resta fermo', unlocked: '{name} torna a girare',
+  locked: 'Bloccato: {name}', unlocked: 'Sbloccato: {name}',
   emptyRoomTitle: 'Il camerino è vuoto', emptyRoom: 'Fotografa una maglia, dei pantaloni e un paio di scarpe: bastano per cominciare.',
   addClothes: 'Aggiungi capi',
   missing: 'Aggiungi {what}', missingTop: 'una maglia', missingBottom: 'dei pantaloni', missingShoes: 'le scarpe', swipeA11y: 'Scorri per cambiare. {name}, {index} di {count}',
@@ -26,7 +27,7 @@ const it = {
   'c-no-black': 'niente nero', 'c-light-dark': 'chiaro contro scuro', 'c-forgotten': 'usa un capo dimenticato', 'c-dress-day': 'giornata da vestito', 'c-two-brights': 'due colori accesi',
 
   // Closet
-  all: 'Tutti', favorites: 'Preferiti', samplesNote: 'Questi capi sono esempi, per giocare subito.', removeSamples: 'Togli gli esempi',
+  all: 'Tutti', favorites: 'Preferiti', samplesNote: 'Questi capi sono esempi, per giocare subito.', removeSamples: 'Togli gli esempi', samplesTitle: 'Togliere gli esempi?', samplesText: 'I look che hai fatto con questi capi li perderanno.',
   emptyClosetTitle: 'Ancora niente qui', emptyCloset: 'Fotografa un capo steso o appeso. Lo sfondo lo togliamo noi.',
   wornTimes: 'Messo {n} volte', wornOnce: 'Messo 1 volta', neverWorn: 'Mai messo',
 
@@ -44,10 +45,10 @@ const it = {
   outline: 'Contorno', erase: 'Gomma', outlineHelp: 'Traccia un giro completo intorno al capo', eraseHelp: 'Passa il dito su quello che vuoi togliere', startOver: 'Ricomincia', cutFailed: 'Così non resta niente. Riprova con un contorno più largo.',
 
   // Garment
-  allSeasons: 'Tutto l’anno', perWear: '{price} a volta', deleteGarment: 'Eliminare questo capo?', deleteGarmentText: 'Sparirà anche dai look che lo usano.', wearIt: 'Provalo in camerino', notFound: 'Questo capo non c’è più', addedOn: 'Aggiunto il {date}',
+  allSeasons: 'Tutto l’anno', perWear: '{price} a volta', deleteGarment: 'Eliminare questo capo?', deleteGarmentText: 'Sparirà anche dai look che lo usano.', wearIt: 'Provalo in camerino', notFound: 'Questo capo non c’è più', moveTitle: 'Cambiare categoria?', moveText: 'Il capo uscirà dai look che lo usano: {n}.', move: 'Cambia', addedOn: 'Aggiunto il {date}',
 
   // Looks
-  week: 'La tua settimana', planHint: 'Tocca un giorno per scegliere cosa mettere', planFor: 'Cosa metti {day}?', noPlan: 'Togli il look', myLooks: 'I tuoi look',
+  week: 'La tua settimana', planHint: 'Tocca un giorno per scegliere cosa mettere', planFor: 'Cosa metti {day}?', noPlan: 'Togli il look', openLook: 'Vedi il look', myLooks: 'I tuoi look',
   emptyLooksTitle: 'Nessun look salvato', emptyLooks: 'Componi un abbinamento in camerino e tocca il cuore.', goRoom: 'Vai al camerino',
   wearToday: 'Lo metto oggi', wornToday: 'Messo oggi', deleteLook: 'Eliminare questo look?', deleteLookText: 'I capi restano nell’armadio.', openInRoom: 'Apri in camerino', lookNo: 'Look {n}', lookGone: 'Questo look non c’è più', today: 'Oggi',
 
@@ -57,7 +58,7 @@ const it = {
   hook: 'Titolo del video', tempo: 'Tempo', slow: 'Lento', medium: 'Medio', fast: 'Veloce', tempoHelp: 'I tagli cadono a {bpm} battiti al minuto: scegli su TikTok un suono con lo stesso ritmo.',
   hookSlot: 'Lascio scegliere al mio armadio', hookVersus: 'Quale metto stasera?', hookBuild: 'Vestiti con me', hookRunway: '{n} look, un solo armadio', hookRecap: 'Il mio armadio in numeri', hookChallenge: 'Sfida: {what}',
   clothesInCloset: 'capi nell’armadio', possibleLooks: 'look possibili', closing: 'E tu quanti ne hai?',
-  chooseLooks: 'Scegli i look', needLooks: 'Servono almeno {n} look salvati.', export: 'Crea il video', exportPremium: 'Crea con Premium', rendering: 'Creo il video', stop: 'Interrompi',
+  chooseLooks: 'Scegli i look', needLooks: 'Servono almeno {n} look salvati.', needLook: 'Prima salva un look dal camerino.', export: 'Crea il video', exportPremium: 'Crea con Premium', rendering: 'Creo il video', stop: 'Interrompi',
   ready: 'Il video è pronto', share: 'Condividi', shareHelp: 'Scegli TikTok, poi aggiungi il suono da lì.', saveVideo: 'Salva sul telefono', videoSaved: 'Video salvato tra le foto', saveDenied: 'Serve il permesso di aggiungere video alle foto.', copyCaption: 'Copia la didascalia', copied: 'Didascalia copiata', videoFailed: 'Il video non è venuto. Tieni l’app aperta mentre lo creo e riprova.', newVideo: 'Fanne un altro',
   noWatermark: 'Togli la scritta WardRobe', captionSlot: 'Ha scelto il mio armadio. Voi vi fidereste?', captionVersus: '1 o 2? Scrivetelo nei commenti', captionBuild: 'Outfit di oggi, un pezzo alla volta', captionRunway: 'Quale mettereste per primo?', captionRecap: 'Quanti look avete nel vostro armadio?',
   play: 'Riproduci', pause: 'Pausa',
@@ -75,13 +76,14 @@ const it = {
   pf1: 'Tutti gli stili: sfilata, un pezzo alla volta, il mio armadio', pf2: 'Video in Full HD, senza scritta WardRobe', pf3: 'Dieci sfondi per il camerino e i video', pf4: 'Statistiche: cosa metti, cosa dimentichi, quanto ti costa',
   perYear: 'all’anno', perMonth: 'al mese', forever: 'una volta sola', monthly: 'Mensile', yearly: 'Annuale', lifetime: 'Per sempre', equals: '{price} al mese', trial: '{n} giorni gratis',
   startTrial: 'Prova {n} giorni gratis', subscribe: 'Passa a Premium', restoreBuy: 'Ripristina acquisti', terms: 'Termini', 
-  legalTrial: 'Dopo {n} giorni paghi {price} {period}. Si rinnova da solo finché non lo annulli dallo store, almeno 24 ore prima.', legal: 'Paghi {price} {period}. Si rinnova da solo finché non lo annulli dallo store, almeno 24 ore prima.', legalForever: 'Paghi {price} una volta sola.',
-  storeOff: 'Il negozio non risponde. Controlla la connessione e riprova.', buyFailed: 'L’acquisto non è riuscito. Non ti è stato addebitato nulla.', buyPending: 'Pagamento in attesa di conferma. Premium si accende appena arriva.', nothingToRestore: 'Nessun acquisto da ripristinare con questo account.', welcome: 'Premium è attivo', demoNote: 'Copia di prova: nessun pagamento, prezzi di esempio.', freeStays: 'Capi, look e ritagli restano gratis e senza limiti.', unlock: 'Scopri con Premium',
+  legalTrial: 'WardRobe Premium {plan}: dopo {n} giorni paghi {price} {period}. Si rinnova da solo finché non lo annulli dallo store, almeno 24 ore prima della fine del periodo.', legal: 'WardRobe Premium {plan}: paghi {price} {period}. Si rinnova da solo finché non lo annulli dallo store, almeno 24 ore prima della fine del periodo.', legalForever: 'WardRobe Premium per sempre: paghi {price} una volta sola.',
+  storeOff: 'Il negozio non risponde. Controlla la connessione e riprova.', buyFailed: 'L’acquisto non è andato a buon fine. Riprova tra poco, oppure tocca «Ripristina acquisti».', buyPending: 'Pagamento in attesa di conferma. Premium si accende appena arriva.', nothingToRestore: 'Nessun acquisto da ripristinare con questo account.', welcome: 'Premium è attivo', demoNote: 'Copia di prova: nessun pagamento, prezzi di esempio.', freeStays: 'Capi, look e ritagli restano gratis e senza limiti.', unlock: 'Scopri con Premium',
 };
 
 type Key = keyof typeof it;
 
 const en: Record<Key, string> = {
+  saveFailed: 'I can’t save: free up some space on your phone.', unreadableTitle: 'I can’t open your closet', unreadable: 'Your clothes are still on the phone. Try again, or restart the phone.',
   room: 'Dressing room', closet: 'Closet', looks: 'Looks', me: 'You',
   save: 'Save', cancel: 'Cancel', delete: 'Delete', done: 'Done', close: 'Close', back: 'Back', undo: 'Undo', retry: 'Try again', edit: 'Edit', next: 'Next',
 
@@ -89,7 +91,7 @@ const en: Record<Key, string> = {
   dressMode: 'Dress', withOuter: 'Jacket', withBag: 'Bag', withAccessory: 'Accessory',
   lookSaved: 'Look saved', see: 'View',
   hintSwipe: 'Swipe a piece to change it', hintLock: 'Tap a piece to lock it, then shuffle',
-  locked: '{name} stays put', unlocked: '{name} is back in the mix',
+  locked: 'Locked: {name}', unlocked: 'Unlocked: {name}',
   emptyRoomTitle: 'Nothing to try on yet', emptyRoom: 'Take a photo of a top, some trousers and a pair of shoes. That’s enough to start.',
   addClothes: 'Add clothes',
   missing: 'Add {what}', missingTop: 'a top', missingBottom: 'bottoms', missingShoes: 'shoes', swipeA11y: 'Swipe to change. {name}, {index} of {count}',
@@ -99,7 +101,7 @@ const en: Record<Key, string> = {
   'c-three-colors': 'three colours only', 'c-one-pop': 'one bright colour', 'c-layers': 'layer up with a jacket', 'c-full-set': 'bag and accessory together',
   'c-no-black': 'no black', 'c-light-dark': 'light against dark', 'c-forgotten': 'wear something you forgot', 'c-dress-day': 'it’s a dress day', 'c-two-brights': 'two bright colours',
 
-  all: 'All', favorites: 'Favourites', samplesNote: 'These are sample clothes, so you can play right away.', removeSamples: 'Remove samples',
+  all: 'All', favorites: 'Favourites', samplesNote: 'These are sample clothes, so you can play right away.', removeSamples: 'Remove samples', samplesTitle: 'Remove the samples?', samplesText: 'Looks you made with these clothes will lose them.',
   emptyClosetTitle: 'Nothing here yet', emptyCloset: 'Photograph a piece laid flat or on a hanger. We take the background away.',
   wornTimes: 'Worn {n} times', wornOnce: 'Worn once', neverWorn: 'Never worn',
 
@@ -114,9 +116,9 @@ const en: Record<Key, string> = {
 
   outline: 'Outline', erase: 'Eraser', outlineHelp: 'Trace all the way around the piece', eraseHelp: 'Rub over anything you want gone', startOver: 'Start over', cutFailed: 'That leaves nothing. Try a wider outline.',
 
-  allSeasons: 'All year', perWear: '{price} per wear', deleteGarment: 'Delete this piece?', deleteGarmentText: 'It will also leave the looks that use it.', wearIt: 'Try it on', notFound: 'This piece is gone', addedOn: 'Added on {date}',
+  allSeasons: 'All year', perWear: '{price} per wear', deleteGarment: 'Delete this piece?', deleteGarmentText: 'It will also leave the looks that use it.', wearIt: 'Try it on', notFound: 'This piece is gone', moveTitle: 'Change category?', moveText: 'It will leave the looks that use it: {n}.', move: 'Change', addedOn: 'Added on {date}',
 
-  week: 'Your week', planHint: 'Tap a day to choose what to wear', planFor: 'What will you wear {day}?', noPlan: 'Remove the look', myLooks: 'Your looks',
+  week: 'Your week', planHint: 'Tap a day to choose what to wear', planFor: 'What will you wear {day}?', noPlan: 'Remove the look', openLook: 'View the look', myLooks: 'Your looks',
   emptyLooksTitle: 'No saved looks', emptyLooks: 'Put an outfit together in the dressing room and tap the heart.', goRoom: 'Go to the dressing room',
   wearToday: 'Wearing it today', wornToday: 'Worn today', deleteLook: 'Delete this look?', deleteLookText: 'The clothes stay in your closet.', openInRoom: 'Open in dressing room', lookNo: 'Look {n}', lookGone: 'This look is gone', today: 'Today',
 
@@ -125,7 +127,7 @@ const en: Record<Key, string> = {
   hook: 'Video title', tempo: 'Tempo', slow: 'Slow', medium: 'Medium', fast: 'Fast', tempoHelp: 'Cuts land at {bpm} beats per minute: pick a TikTok sound with the same rhythm.',
   hookSlot: 'My closet picks my outfit', hookVersus: 'Which one tonight?', hookBuild: 'Get dressed with me', hookRunway: '{n} looks, one closet', hookRecap: 'My closet in numbers', hookChallenge: 'Challenge: {what}',
   clothesInCloset: 'pieces in my closet', possibleLooks: 'possible looks', closing: 'How many do you have?',
-  chooseLooks: 'Choose the looks', needLooks: 'You need at least {n} saved looks.', export: 'Create video', exportPremium: 'Create with Premium', rendering: 'Creating your video', stop: 'Stop',
+  chooseLooks: 'Choose the looks', needLooks: 'You need at least {n} saved looks.', needLook: 'Save a look from the dressing room first.', export: 'Create video', exportPremium: 'Create with Premium', rendering: 'Creating your video', stop: 'Stop',
   ready: 'Your video is ready', share: 'Share', shareHelp: 'Pick TikTok, then add the sound there.', saveVideo: 'Save to phone', videoSaved: 'Video saved to your photos', saveDenied: 'Saving needs permission to add videos to your photos.', copyCaption: 'Copy the caption', copied: 'Caption copied', videoFailed: 'The video didn’t come out. Keep the app open while it’s being made and try again.', newVideo: 'Make another',
   noWatermark: 'Remove the WardRobe mark', captionSlot: 'My closet picked this. Would you trust yours?', captionVersus: '1 or 2? Tell me in the comments', captionBuild: 'Today’s outfit, piece by piece', captionRunway: 'Which one would you wear first?', captionRecap: 'How many looks are in your closet?',
   play: 'Play', pause: 'Pause',
@@ -141,12 +143,12 @@ const en: Record<Key, string> = {
   pf1: 'Every style: runway, piece by piece, my closet', pf2: 'Full HD videos with no WardRobe mark', pf3: 'Ten backdrops for your room and videos', pf4: 'Stats: what you wear, what you forget, what it costs you',
   perYear: 'per year', perMonth: 'per month', forever: 'one time', monthly: 'Monthly', yearly: 'Yearly', lifetime: 'Lifetime', equals: '{price} per month', trial: '{n} days free',
   startTrial: 'Try {n} days free', subscribe: 'Go Premium', restoreBuy: 'Restore purchases', terms: 'Terms',
-  legalTrial: 'After {n} days you pay {price} {period}. It renews by itself until you cancel in the store, at least 24 hours before.', legal: 'You pay {price} {period}. It renews by itself until you cancel in the store, at least 24 hours before.', legalForever: 'You pay {price} once.',
-  storeOff: 'The store isn’t answering. Check your connection and try again.', buyFailed: 'The purchase didn’t go through. You haven’t been charged.', buyPending: 'Payment is waiting for approval. Premium turns on as soon as it arrives.', nothingToRestore: 'No purchases to restore on this account.', welcome: 'Welcome to Premium', demoNote: 'Test copy: no payment, sample prices.', freeStays: 'Clothes, looks and cutouts stay free, with no limits.', unlock: 'See it with Premium',
+  legalTrial: 'WardRobe Premium, {plan}: after {n} days you pay {price} {period}. It renews by itself until you cancel in the store, at least 24 hours before the period ends.', legal: 'WardRobe Premium, {plan}: you pay {price} {period}. It renews by itself until you cancel in the store, at least 24 hours before the period ends.', legalForever: 'WardRobe Premium, lifetime: you pay {price} once.',
+  storeOff: 'The store isn’t answering. Check your connection and try again.', buyFailed: 'The purchase didn’t go through. Try again shortly, or tap “Restore purchases”.', buyPending: 'Payment is waiting for approval. Premium turns on as soon as it arrives.', nothingToRestore: 'No purchases to restore on this account.', welcome: 'Welcome to Premium', demoNote: 'Test copy: no payment, sample prices.', freeStays: 'Clothes, looks and cutouts stay free, with no limits.', unlock: 'See it with Premium',
 };
 
 const CATEGORY: Record<Language, Record<Category, [one: string, many: string]>> = {
-  it: { top: ['Maglia', 'Sopra'], bottom: ['Pantaloni', 'Sotto'], dress: ['Vestito', 'Vestiti'], outer: ['Giacca', 'Giacche'], shoes: ['Scarpe', 'Scarpe'], bag: ['Borsa', 'Borse'], accessory: ['Accessorio', 'Accessori'] },
+  it: { top: ['Sopra', 'Sopra'], bottom: ['Sotto', 'Sotto'], dress: ['Vestito', 'Vestiti'], outer: ['Giacca', 'Giacche'], shoes: ['Scarpe', 'Scarpe'], bag: ['Borsa', 'Borse'], accessory: ['Accessorio', 'Accessori'] },
   en: { top: ['Top', 'Tops'], bottom: ['Bottoms', 'Bottoms'], dress: ['Dress', 'Dresses'], outer: ['Jacket', 'Jackets'], shoes: ['Shoes', 'Shoes'], bag: ['Bag', 'Bags'], accessory: ['Accessory', 'Accessories'] },
 };
 
@@ -178,7 +180,7 @@ export function words(language: Language) {
     color: (c: ColorName) => COLOR[language][c],
     challenge: (id: string) => t(`c-${id}` as Key),
     garmentName: (c: Category, color?: ColorName) => {
-      const what = CATEGORY[language][c][0];
+      const what = language === 'it' && c === 'top' ? 'Maglia' : language === 'it' && c === 'bottom' ? 'Pantaloni' : CATEGORY[language][c][0];
       if (!color) return what;
       return language === 'it' ? `${what} ${italianColor(color, c)}` : `${capital(COLOR.en[color])} ${what.toLowerCase()}`;
     },

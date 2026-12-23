@@ -66,8 +66,7 @@ export function Stage({ width, height, ambient, spin, locked, onSwipe, onTap, on
             gap={main ? Math.max(unit * 0.62, width * 0.56) : unit * 0.7}
             peek={main && !beside ? 0.5 : 0}
             spin={spin}
-           
-            label={words.t('swipeA11y', { name: garments[id]!.name, index: at + 1, count: rows[slot].length })}
+            label={`${locked.has(slot) ? `${words.t('locked', { name: '' })} ` : ''}${words.t('swipeA11y', { name: garments[id]!.name, index: at + 1, count: rows[slot].length })}`}
             onSwipe={onSwipe}
             onTap={onTap}
             onHold={onHold}

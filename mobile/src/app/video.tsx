@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import * as StoreReview from 'expo-store-review';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { FlatList, Linking, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -71,6 +71,8 @@ export default function VideoStudio() {
   const [seed] = useState(() => Math.floor(Math.random() * 1e6));
   const [work, setWork] = useState<{ state: 'idle' | 'busy' } | { state: 'done'; uri: string }>({ state: 'idle' });
   const stop = useRef(false);
+  /** Set when somebody leaves for the Premium page in the middle of making a video. */
+  const waiting = useRef(false);
 
   const most = MOST[style];
   const needed = LOOKS_NEEDED[style];
@@ -108,9 +110,10 @@ export default function VideoStudio() {
         looksLabel: t('possibleLooks'),
         palette: palette.map((p) => p.hex),
         closing: t('closing'),
+        number: words.number,
       },
     });
-  }, [enough, garments, wears, style, chosen, single, room, hook, bpm, premium, seed, t]);
+  }, [enough, garments, wears, style, chosen, single, room, hook, bpm, premium, seed, t, words]);
 
   const progress = useSharedValue(0);
   const bar = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
@@ -122,7 +125,7 @@ export default function VideoStudio() {
 
   const create = async () => {
     if (!scene) return;
-    if (locked) return router.push('/premium');
+    if (locked) return upgrade();
     stop.current = false;
     progress.value = 0;
     setPlaying(false);
@@ -151,6 +154,20 @@ export default function VideoStudio() {
       setPlaying(true);
     }
   };
+
+  const upgrade = () => {
+    waiting.current = true;
+    router.push('/premium');
+  };
+  // Back with Premium: make the video they wanted, in full quality and without the mark.
+  useEffect(() => {
+    if (!premium || !waiting.current) return;
+    waiting.current = false;
+    const timer = setTimeout(() => void create(), 700);
+    return () => clearTimeout(timer);
+    // Only the moment Premium starts matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [premium]);
 
   const share = async () => {
     if (work.state !== 'done') return;
@@ -187,7 +204,6 @@ export default function VideoStudio() {
 
   const busy = work.state === 'busy';
   const done = work.state === 'done';
-  const room_ = done ? 330 : 0;
   const preview = Math.min(width - 110, ((height - insets.top - insets.bottom) * (done ? 0.6 : 0.5) * WIDTH) / HEIGHT, 420);
 
   if (!enough) {
@@ -196,7 +212,7 @@ export default function VideoStudio() {
         <TopBar close title={t('video')} />
         <Styles value={style} onChange={setStyle} premium={premium} />
         <View style={styles.empty}>
-          <Txt kind="heading" style={styles.centered}>{t('needLooks', { n: needed })}</Txt>
+          <Txt kind="heading" style={styles.centered}>{t(needed > 1 ? 'needLooks' : 'needLook', { n: needed })}</Txt>
           <Button icon="hanger" label={t('goRoom')} onPress={() => router.dismissTo('/')} />
         </View>
       </View>
@@ -214,7 +230,7 @@ export default function VideoStudio() {
           goBack();
         }}
       />
-      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" scrollEnabled={!busy} contentContainerStyle={[styles.body, { minHeight: room_ }]}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" scrollEnabled={!busy} contentContainerStyle={styles.body}>
         <Tap testID="preview" silent to={0.98} disabled={busy} accessibilityLabel={t(playing ? 'pause' : 'play')} onPress={() => setPlaying((p) => !p)} style={styles.preview}>
           {scene && <ReelPlayer scene={scene} wardrobe={garments} width={preview} playing={playing} style={styles.phone} />}
           {!playing && !busy && (
@@ -247,7 +263,7 @@ export default function VideoStudio() {
               {Platform.OS !== 'web' && <Button kind="quiet" icon="download" label={t('saveVideo')} onPress={save} style={styles.flex} />}
               <Button testID="copy" kind="quiet" icon="copy" label={t('copyCaption')} onPress={copy} style={styles.flex} />
             </View>
-            {!premium && <Button kind="quiet" icon="star" label={t('noWatermark')} onPress={() => router.push('/premium')} />}
+            {!premium && <Button kind="quiet" icon="star" label={t('noWatermark')} onPress={upgrade} />}
             <Button testID="again" kind="quiet" label={t('newVideo')} onPress={() => setWork({ state: 'idle' })} />
           </Animated.View>
         ) : (
@@ -261,12 +277,19 @@ export default function VideoStudio() {
             {style !== 'recap' && options.length > 1 && (
               <View>
                 <Txt kind="small" color={C.muted} style={styles.label}>{t('chooseLooks')}</Txt>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.options}>
-                  {options.map((o, i) => {
-                    const at = chosen.indexOf(o);
-                    return <LookTile key={o.id} testID={`option-${i}`} look={o} wardrobe={garments} width={92} name={false} on={at >= 0} badge={at >= 0 && most > 1 ? String(at + 1) : undefined} onPress={() => pick(o.id)} />;
-                  })}
-                </ScrollView>
+                <FlatList
+                  horizontal
+                  data={options}
+                  extraData={chosen}
+                  keyExtractor={(o) => o.id}
+                  showsHorizontalScrollIndicator={false}
+                  initialNumToRender={5}
+                  contentContainerStyle={styles.options}
+                  renderItem={({ item, index }) => {
+                    const at = chosen.indexOf(item);
+                    return <LookTile testID={`option-${index}`} look={item} wardrobe={garments} width={92} name={false} on={at >= 0} badge={at >= 0 && most > 1 ? String(at + 1) : undefined} onPress={pick} />;
+                  }}
+                />
               </View>
             )}
             {single && (

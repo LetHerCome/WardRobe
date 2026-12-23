@@ -16,6 +16,7 @@ import { TopBar } from '@/ui/Screen';
 import { C } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
+import { useBack } from '@/ui/useBack';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const BRUSH = 34;
@@ -35,6 +36,7 @@ export function CutEditor({ start, tool: first, title, help, onDone, onCancel }:
   const now = steps[steps.length - 1]!;
   const size = contain(now.ratio, { w: Math.min(width, 560) - 40, h: Math.max(220, height - insets.top - insets.bottom - 330) });
   const points = useSharedValue<number[]>([]);
+  useBack(onCancel);
 
   // Whatever way the editor closes, only the piece that was kept stays on the phone.
   const steps_ = useRef(steps);

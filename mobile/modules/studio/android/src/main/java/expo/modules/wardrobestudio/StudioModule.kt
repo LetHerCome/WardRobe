@@ -38,6 +38,9 @@ class SceneRecord : Record {
   @Field val fps: Int = 30
   @Field val frames: Int = 0
 
+  /** When the person asked for the video, in milliseconds since 1970. */
+  @Field val startedAt: Double = 0.0
+
   /** Width of the space the tracks are written in. The output is scaled from it. */
   @Field val designWidth: Double = 1080.0
   @Field val background: List<String> = emptyList()
@@ -50,8 +53,9 @@ class StudioModule : Module() {
   // Cutouts and videos are heavy: one at a time.
   private val mutex = Mutex()
 
+  /** Stopping is a moment in time, so it also reaches a video that is still waiting its turn. */
   @Volatile
-  private var encoder: ReelEncoder? = null
+  private var stoppedAt = 0L
 
   private val context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
@@ -70,17 +74,12 @@ class StudioModule : Module() {
 
     AsyncFunction("renderVideo") Coroutine { scene: SceneRecord, output: String ->
       heavy {
-        val current = ReelEncoder(context, scene, fileOf(output))
-        encoder = current
-        try {
-          current.run { sendEvent("onProgress", mapOf("progress" to it)) }
-        } finally {
-          encoder = null
-        }
+        ReelEncoder(context, scene, fileOf(output)) { stoppedAt >= scene.startedAt.toLong() }
+          .run { sendEvent("onProgress", mapOf("progress" to it)) }
       }
     }
 
-    Function("cancelVideo") { encoder?.cancel() }
+    Function("cancelVideo") { stoppedAt = System.currentTimeMillis() }
 
     AsyncFunction("saveToGallery") Coroutine { uri: String ->
       withContext(Dispatchers.IO) { saveToGallery(fileOf(uri)) }

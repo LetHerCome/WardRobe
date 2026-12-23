@@ -6,20 +6,14 @@ import UIKit
 final class ReelEncoder {
   private let scene: SceneRecord
   private let output: URL
-  private let lock = NSLock()
-  private var cancelled = false
+  private let stopped: () -> Bool
   private let stride = 5
 
-  init(scene: SceneRecord, output: URL) {
+  init(scene: SceneRecord, output: URL, stopped: @escaping () -> Bool) {
     self.scene = scene
     self.output = output
+    self.stopped = stopped
   }
-
-  func cancel() {
-    lock.withLock { cancelled = true }
-  }
-
-  private var isCancelled: Bool { lock.withLock { cancelled } }
 
   private struct Sprite {
     let image: CGImage
@@ -31,6 +25,7 @@ final class ReelEncoder {
   func run(progress: (Double) -> Void) throws {
     let scale = CGFloat(scene.width) / CGFloat(scene.designWidth)
     guard scene.frames > 0, scene.background.count >= scene.frames else { throw StudioError("Empty scene") }
+    if stopped() { return }
     let sprites = try prepare(scale: scale)
     let colors = Dictionary(uniqueKeysWithValues: Set(scene.background).map { ($0, UIColor(hex: $0).cgColor) })
 
@@ -68,11 +63,11 @@ final class ReelEncoder {
     writer.startSession(atSourceTime: .zero)
 
     for frame in 0..<scene.frames {
-      if isCancelled { return abort(writer) }
+      if stopped() { return abort(writer) }
       while !input.isReadyForMoreMediaData {
         // The system stops the encoder when the app goes to the background.
         if writer.status != .writing { throw writer.error ?? StudioError("The video was interrupted") }
-        if isCancelled { return abort(writer) }
+        if stopped() { return abort(writer) }
         Thread.sleep(forTimeInterval: 0.002)
       }
       try autoreleasepool {
@@ -175,7 +170,10 @@ final class ReelEncoder {
   private func rect(_ s: SpriteRecord, size: CGSize, scale: CGFloat) -> CGImage {
     render(size) { _ in
       UIColor(hex: s.color).setFill()
-      UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: s.radius * scale).fill()
+      // Not UIBezierPath's own rounding, whose smoothed corners would flatten a full circle.
+      let radius = min(CGFloat(s.radius) * scale, min(size.width, size.height) / 2)
+      let path = CGPath(roundedRect: CGRect(origin: .zero, size: size), cornerWidth: radius, cornerHeight: radius, transform: nil)
+      UIBezierPath(cgPath: path).fill()
     }
   }
 
@@ -189,8 +187,13 @@ final class ReelEncoder {
     }
     let line = NSAttributedString(string: s.text, attributes: [.font: font, .foregroundColor: UIColor(hex: s.color)])
     let measured = line.size()
-    let size = CGSize(width: measured.width.rounded(.up) + 4, height: measured.height.rounded(.up))
-    return (render(size) { _ in line.draw(at: CGPoint(x: 2, y: 0)) }, size)
+    // Centred on the title's own font, so that an emoji does not push the line down.
+    let size = CGSize(width: measured.width.rounded(.up) + 4, height: max(measured.height, points * 1.5).rounded(.up))
+    let baseline = size.height / 2 + (font.ascender + font.descender) / 2
+    let picture = render(size) { _ in
+      line.draw(with: CGRect(x: 2, y: baseline, width: size.width, height: 0), options: [], context: nil)
+    }
+    return (picture, size)
   }
 }
 

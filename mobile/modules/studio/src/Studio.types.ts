@@ -30,6 +30,8 @@ export type StudioScene = {
   height: number;
   fps: number;
   frames: number;
+  /** `Date.now()` when the video was asked for: a later stop cancels it, even while it waits its turn. */
+  startedAt: number;
   designWidth: number;
   background: string[];
   sprites: StudioSprite[];

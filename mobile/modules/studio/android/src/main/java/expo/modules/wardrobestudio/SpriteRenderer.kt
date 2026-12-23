@@ -87,6 +87,7 @@ internal class SpriteRenderer(surface: Surface, private val width: Int, private 
     GLES30.glGenTextures(1, id, 0)
     GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, id[0])
     GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bitmap, 0)
+    bitmap.recycle()
     // Smaller copies keep clothes smooth when a look is shown in miniature.
     GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D)
     GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR_MIPMAP_LINEAR)
@@ -147,7 +148,7 @@ internal class SpriteRenderer(surface: Surface, private val width: Int, private 
       }"""
 
     const val FRAGMENT = """#version 300 es
-      precision mediump float;
+      precision highp float;
       in vec2 uv;
       uniform sampler2D picture;
       uniform float uAlpha;

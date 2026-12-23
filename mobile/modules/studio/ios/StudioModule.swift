@@ -21,6 +21,8 @@ struct SceneRecord: Record {
   @Field var height: Int = 1920
   @Field var fps: Int = 30
   @Field var frames: Int = 0
+  /// When the person asked for the video, in milliseconds since 1970.
+  @Field var startedAt: Double = 0
   /// Width of the space the tracks are written in. The output is scaled from it.
   @Field var designWidth: Double = 1080
   @Field var background: [String] = []
@@ -40,8 +42,9 @@ final class StudioError: Exception, @unchecked Sendable {
 
 public class StudioModule: Module {
   // Cutouts and videos are heavy: one at a time, away from the main thread.
-  private let queue = DispatchQueue(label: "app.wardrobe.studio", qos: .userInitiated)
-  private var encoder: ReelEncoder?
+  private let queue = DispatchQueue(label: "app.wardrobe.studio", qos: .userInitiated, autoreleaseFrequency: .workItem)
+  /// Stopping is a moment in time, so it also reaches a video that is still waiting its turn.
+  private var stoppedAt = 0.0
   private let lock = NSLock()
 
   public func definition() -> ModuleDefinition {
@@ -57,16 +60,17 @@ public class StudioModule: Module {
     }.runOnQueue(queue)
 
     AsyncFunction("renderVideo") { (scene: SceneRecord, output: URL) in
-      let encoder = ReelEncoder(scene: scene, output: output)
-      self.lock.withLock { self.encoder = encoder }
-      defer { self.lock.withLock { self.encoder = nil } }
+      let encoder = ReelEncoder(scene: scene, output: output) { [weak self] in
+        guard let self else { return true }
+        return self.lock.withLock { self.stoppedAt >= scene.startedAt }
+      }
       try encoder.run { [weak self] progress in
         self?.sendEvent("onProgress", ["progress": progress])
       }
     }.runOnQueue(queue)
 
     Function("cancelVideo") {
-      self.lock.withLock { self.encoder?.cancel() }
+      self.lock.withLock { self.stoppedAt = Date().timeIntervalSince1970 * 1000 }
     }
 
     // Asks only for permission to add, never to read the photo library.

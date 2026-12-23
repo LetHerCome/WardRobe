@@ -18,7 +18,7 @@ import { Icon } from '@/ui/Icon';
 import { goBack } from '@/ui/Screen';
 import { Tap } from '@/ui/Tap';
 import { C, SPRING } from '@/ui/theme';
-import { toast } from '@/ui/Toast';
+import { toast, ToastHost } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
 import { ReelPlayer } from '@/video/ReelPlayer';
 
@@ -99,7 +99,7 @@ export default function Premium() {
             <Txt kind="small" color="#A9B8B0" style={styles.legal}>
               {plan.period === 'lifetime'
                 ? t('legalForever', { price: plan.price })
-                : t(plan.trialDays ? 'legalTrial' : 'legal', { n: plan.trialDays, price: plan.price, period: t(EACH[plan.period]) })}
+                : t(plan.trialDays ? 'legalTrial' : 'legal', { plan: t(NAME[plan.period]).toLowerCase(), n: plan.trialDays, price: plan.price, period: t(EACH[plan.period]) })}
               {DEMO ? ` ${t('demoNote')}` : ''}
             </Txt>
           </>
@@ -110,6 +110,8 @@ export default function Premium() {
           <Link label={t('privacy')} onPress={() => router.push('/privacy')} />
         </View>
       </View>
+      {/* On iPhone this page is a sheet above the rest of the app, messages included. */}
+      {Platform.OS === 'ios' && <ToastHost />}
       <RoundButton testID="close-premium" icon="close" label={t('close')} size={44} bg="rgba(255,255,255,0.14)" color="#FFFFFF" onPress={goBack} style={[styles.close, { top: Platform.OS === 'ios' ? 16 : insets.top + 8 }]} />
     </View>
   );

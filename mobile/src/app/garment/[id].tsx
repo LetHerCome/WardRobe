@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import Stack from 'expo-router/stack';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CutEditor } from '@/closet/CutEditor';
-import { GarmentForm } from '@/closet/GarmentForm';
+import { GarmentForm, type Draft } from '@/closet/GarmentForm';
 import { Hanging } from '@/closet/Hanging';
 import { useWords } from '@/lib/i18n';
 import { timesWorn } from '@/lib/insights';
@@ -27,7 +28,23 @@ export default function GarmentScreen() {
   const wears = useStore((s) => s.wears);
   const update = useStore((s) => s.updateGarment);
   const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(garment?.name ?? '');
   const [price, setPrice] = useState(garment?.price ? String(garment.price).replace('.', ',') : '');
+
+  // What is typed is saved after a pause and on the way out, not at every letter.
+  const save = useRef(() => {});
+  useEffect(() => {
+    save.current = () => {
+      const now = useStore.getState().garments[id];
+      if (!now) return;
+      const value = Number(price.replace(',', '.'));
+      const next = { name: name.trim() || now.name, price: price.trim() && Number.isFinite(value) && value >= 0 ? value : undefined };
+      if (next.name !== now.name || next.price !== now.price) update(id, next);
+    };
+    const timer = setTimeout(() => save.current(), 600);
+    return () => clearTimeout(timer);
+  }, [id, name, price, update]);
+  useEffect(() => () => save.current(), []);
 
   if (!garment) {
     return (
@@ -39,20 +56,23 @@ export default function GarmentScreen() {
   }
   if (editing) {
     return (
-      <CutEditor
-        start={garment}
-        tool="erase"
-        title={t('fixCut')}
-        onCancel={() => setEditing(false)}
-        onDone={(piece) => {
-          if (piece.image !== garment.image) {
-            const old = garment.image;
-            update(garment.id, piece);
-            deleteImage(old);
-          }
-          setEditing(false);
-        }}
-      />
+      <>
+        <Stack.Screen options={{ gestureEnabled: false }} />
+        <CutEditor
+          start={garment}
+          tool="erase"
+          title={t('fixCut')}
+          onCancel={() => setEditing(false)}
+          onDone={(piece) => {
+            if (piece.image !== garment.image) {
+              const old = garment.image;
+              update(garment.id, piece);
+              deleteImage(old);
+            }
+            setEditing(false);
+          }}
+        />
+      </>
     );
   }
 
@@ -63,6 +83,14 @@ export default function GarmentScreen() {
     s.setSlot(garment.category, garment.id);
     router.dismissTo('/');
   };
+  const change = async ({ name: typed, ...rest }: Partial<Draft>) => {
+    if (typed !== undefined) setName(typed);
+    if (rest.category && rest.category !== garment.category) {
+      const used = useStore.getState().looks.filter((l) => l.outfit[garment.category] === garment.id).length;
+      if (used && !(await confirm({ title: t('moveTitle'), text: t('moveText', { n: used }), yes: t('move'), no: t('cancel') }))) return;
+    }
+    if (Object.keys(rest).length) update(garment.id, rest);
+  };
   const remove = async () => {
     if (!(await confirm({ title: t('deleteGarment'), text: t('deleteGarmentText'), yes: t('delete'), no: t('cancel'), danger: true }))) return;
     goBack();
@@ -71,8 +99,9 @@ export default function GarmentScreen() {
 
   return (
     <View style={styles.screen}>
+      <Stack.Screen options={{ gestureEnabled: true }} />
       <TopBar
-        title={garment.name}
+        title={name}
         right={
           <RoundButton icon="looks" label={t('favorites')} size={44} color={garment.favorite ? C.accent : C.ink} fill={garment.favorite ? C.accent : undefined} onPress={() => update(garment.id, { favorite: !garment.favorite })} />
         }
@@ -85,7 +114,7 @@ export default function GarmentScreen() {
           <Txt kind="heading">{worn(times)}</Txt>
           <Txt color={C.muted}>{garment.price && times ? t('perWear', { price: money(garment.price / times) }) : t('addedOn', { date: date(new Date(garment.createdAt)) })}</Txt>
         </View>
-        <GarmentForm value={garment} onChange={(change) => update(garment.id, change)} />
+        <GarmentForm value={{ ...garment, name }} onChange={change} />
         <Field label={t('price')}>
           <Input
             testID="price"
@@ -94,11 +123,7 @@ export default function GarmentScreen() {
             placeholder={t('pricePlaceholder')}
             accessibilityLabel={t('price')}
             maxLength={9}
-            onChangeText={(text) => {
-              setPrice(text);
-              const value = Number(text.replace(',', '.'));
-              update(garment.id, { price: text.trim() && Number.isFinite(value) && value >= 0 ? value : undefined });
-            }}
+            onChangeText={setPrice}
           />
         </Field>
         <View style={styles.more}>

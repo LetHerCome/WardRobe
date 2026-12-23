@@ -7,7 +7,7 @@ import { guessCategory } from '../labels';
 import { compose, FRAME_RATIO, sanitize } from '../layout';
 import { dominantColors } from '../palette';
 import { sampleGarments, sampleLooks } from '../samples';
-import { countLooks, outfitItems, outfitKey, seeded, shuffle } from '../style';
+import { countLooks, fillBody, outfitItems, outfitKey, seeded, shuffle } from '../style';
 import type { Garment, Wardrobe } from '../types';
 
 const NOW = new Date(2026, 11, 23, 10);
@@ -73,6 +73,13 @@ describe('outfits', () => {
     const only = items.filter((g) => g.category === 'shoes').slice(0, 1);
     expect(shuffle(only, { rnd: seeded(1) })).toEqual({ shoes: only[0]!.id });
     expect(countLooks([])).toBe(0);
+  });
+
+  test('half an outfit is completed with the newest clothes', () => {
+    const own = { ...wardrobe, mine: { ...wardrobe['sample-jeans-wide']!, id: 'mine', createdAt: NOW.getTime() + 1 } };
+    expect(fillBody({ top: 'sample-shirt-blue', shoes: 'sample-sneakers' }, own)).toEqual({ top: 'sample-shirt-blue', shoes: 'sample-sneakers', bottom: 'mine' });
+    expect(fillBody({ dress: 'sample-dress-slip', shoes: 'sample-sneakers' }, own)).toEqual({ dress: 'sample-dress-slip', shoes: 'sample-sneakers' });
+    expect(fillBody({}, {})).toEqual({});
   });
 
   test('every garment stays inside the frame', () => {

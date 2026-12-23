@@ -1,16 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ambient } from '@/lib/ambients';
-import { dayKey } from '@/lib/days';
 import { useWords } from '@/lib/i18n';
 import { FRAME_RATIO } from '@/lib/layout';
 import { useStore } from '@/lib/store';
 import { outfitItems, outfitKey } from '@/lib/style';
+import { useToday } from '@/lib/useToday';
 import { Button, RoundButton } from '@/ui/Button';
 import { confirm } from '@/ui/confirm';
 import { GarmentImage, OutfitView } from '@/ui/Garment';
@@ -29,6 +29,7 @@ export default function LookScreen() {
   const garments = useStore((s) => s.garments);
   const wears = useStore((s) => s.wears);
   const [name, setName] = useState(look?.name ?? '');
+  const today = useToday();
   const hop = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: hop.value }] }));
 
@@ -41,7 +42,6 @@ export default function LookScreen() {
     );
   }
   const room = ambient(look.ambient);
-  const today = dayKey(new Date());
   const wornToday = wears.some((w) => w.date === today && outfitKey(w.outfit) === outfitKey(look.outfit));
   const items = outfitItems(look.outfit, garments);
   const size = Math.min(width - 72, (height - insets.top - insets.bottom - 420) / FRAME_RATIO, 420);
@@ -66,7 +66,7 @@ export default function LookScreen() {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: room.bg }]}>
+    <KeyboardAvoidingView behavior="padding" style={[styles.screen, { backgroundColor: room.bg }]}>
       <StatusBar style={room.ink === '#FFFFFF' ? 'light' : 'dark'} />
       <TopBar right={<RoundButton testID="delete-look" icon="trash" label={t('delete')} size={44} onPress={remove} />} />
       <View style={styles.middle}>
@@ -103,14 +103,14 @@ export default function LookScreen() {
         </View>
         <Button testID="look-video" icon="video" label={t('makeVideo')} onPress={() => router.push({ pathname: '/video', params: { look: look.id } })} />
       </Animated.View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   flex: { flex: 1 },
-  middle: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  middle: { flex: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   panel: { backgroundColor: C.paper, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 18, gap: 12, width: '100%', maxWidth: 620, alignSelf: 'center' },
   name: { fontFamily: F.display, fontSize: 32, color: C.ink, padding: 0, minHeight: 40 },
   strip: { flexGrow: 0, marginHorizontal: -20 },

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeOutDown, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
@@ -13,7 +13,11 @@ type Message = { id: number; text: string; action?: { label: string; onPress: ()
 const useToast = create<{ message: Message | null }>(() => ({ message: null }));
 let count = 0;
 
-export const toast = (text: string, action?: Message['action']) => useToast.setState({ message: { id: ++count, text, action } });
+export function toast(text: string, action?: Message['action']) {
+  useToast.setState({ message: { id: ++count, text, action } });
+  // Android reads live regions aloud by itself.
+  if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(text);
+}
 
 /** `lift` clears whatever sits at the bottom of the screen. */
 export function ToastHost() {

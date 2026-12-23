@@ -10,51 +10,47 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
+import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.net.Uri
+import android.view.Surface
 import java.io.File
 import kotlin.math.ceil
 import kotlin.math.max
 
 /** Draws the frames JavaScript worked out and writes them as an H.264 video. */
-internal class ReelEncoder(private val context: Context, private val scene: SceneRecord, private val output: File) {
-  @Volatile
-  private var cancelled = false
-
-  fun cancel() {
-    cancelled = true
-  }
-
+internal class ReelEncoder(
+  private val context: Context,
+  private val scene: SceneRecord,
+  private val output: File,
+  private val stopped: () -> Boolean,
+) {
   /** Quad size and offset are in design units, the same as the tracks. */
   private class Sprite(val texture: Int, val left: Float, val top: Float, val width: Float, val height: Float, val track: DoubleArray)
 
   fun run(progress: (Double) -> Unit) {
     if (scene.frames <= 0 || scene.background.size < scene.frames) throw StudioException("Empty scene")
-    val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, scene.width, scene.height).apply {
-      setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-      setInteger(MediaFormat.KEY_BIT_RATE, scene.width * scene.height * 6)
-      setInteger(MediaFormat.KEY_FRAME_RATE, scene.fps)
-      setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
-    }
+    if (stopped()) return
     output.delete()
-    val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+    val (codec, width, height) = openEncoder()
+    var input: Surface? = null
     var muxer: MediaMuxer? = null
     var gl: SpriteRenderer? = null
     var finished = false
     try {
-      codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
       val surface = codec.createInputSurface()
+      input = surface
       codec.start()
       val writer = MediaMuxer(output.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
       muxer = writer
-      val drain = Drain(codec, writer)
-      val renderer = SpriteRenderer(surface, scene.width, scene.height, scene.designWidth.toFloat())
+      val drain = Drain(codec, writer, stopped)
+      val renderer = SpriteRenderer(surface, width, height, scene.designWidth.toFloat())
       gl = renderer
-      val sprites = prepare(renderer)
+      val sprites = prepare(renderer, (width / scene.designWidth).toFloat())
       val colors = scene.background.toSet().associateWith { Color.parseColor(it) }
       for (frame in 0 until scene.frames) {
-        if (cancelled) return
+        if (stopped()) return
         renderer.begin(colors.getValue(scene.background[frame]))
         val i = frame * STRIDE
         for (s in sprites) {
@@ -72,6 +68,7 @@ internal class ReelEncoder(private val context: Context, private val scene: Scen
       }
       codec.signalEndOfInputStream()
       drain.step(true)
+      if (stopped()) return
       writer.stop()
       finished = true
       progress(1.0)
@@ -83,25 +80,59 @@ internal class ReelEncoder(private val context: Context, private val scene: Scen
       gl?.release()
       runCatching { codec.stop() }
       codec.release()
+      input?.release()
       runCatching { muxer?.release() }
       if (!finished) output.delete()
     }
   }
 
-  private class Drain(private val codec: MediaCodec, private val muxer: MediaMuxer) {
+  /** The first encoder on this phone that takes the size asked for, or the closest one below it. */
+  private fun openEncoder(): Triple<MediaCodec, Int, Int> {
+    val mime = MediaFormat.MIMETYPE_VIDEO_AVC
+    for (width in listOf(scene.width, 720, 540).filter { it <= scene.width }.distinct()) {
+      val height = (width * scene.height / scene.width) and 1.inv()
+      for (info in MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos) {
+        if (!info.isEncoder || mime !in info.supportedTypes) continue
+        val video = info.getCapabilitiesForType(mime).videoCapabilities
+        if (!video.isSizeSupported(width, height)) continue
+        val format = MediaFormat.createVideoFormat(mime, width, height).apply {
+          setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
+          setInteger(MediaFormat.KEY_BIT_RATE, video.bitrateRange.clamp(width * height * 6))
+          setInteger(MediaFormat.KEY_FRAME_RATE, scene.fps)
+          setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+        }
+        val codec = runCatching { MediaCodec.createByCodecName(info.name) }.getOrNull() ?: continue
+        try {
+          codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+          return Triple(codec, width, height)
+        } catch (error: Exception) {
+          codec.release()
+        }
+      }
+    }
+    throw StudioException("This phone has no video encoder")
+  }
+
+  private class Drain(private val codec: MediaCodec, private val muxer: MediaMuxer, private val stopped: () -> Boolean) {
     private val info = MediaCodec.BufferInfo()
     private var track = -1
+    private var idle = 0
 
     fun step(untilEnd: Boolean) {
       while (true) {
         val index = codec.dequeueOutputBuffer(info, if (untilEnd) 10_000L else 0L)
         when {
-          index == MediaCodec.INFO_TRY_AGAIN_LATER -> if (!untilEnd) return
+          index == MediaCodec.INFO_TRY_AGAIN_LATER -> {
+            if (!untilEnd || stopped()) return
+            // About five seconds without an answer: better an error than waiting forever.
+            if (++idle > 500) throw StudioException("The encoder stopped answering")
+          }
           index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
             track = muxer.addTrack(codec.outputFormat)
             muxer.start()
           }
           index >= 0 -> {
+            idle = 0
             val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
             if (!config && info.size > 0 && track >= 0) {
               muxer.writeSampleData(track, codec.getOutputBuffer(index)!!, info)
@@ -116,8 +147,7 @@ internal class ReelEncoder(private val context: Context, private val scene: Scen
 
   // Sprites ---------------------------------------------------------------------
 
-  private fun prepare(renderer: SpriteRenderer): List<Sprite> {
-    val scale = (scene.width / scene.designWidth).toFloat()
+  private fun prepare(renderer: SpriteRenderer, scale: Float): List<Sprite> {
     // One texture per picture, at the largest size it is ever shown.
     val sides = HashMap<String, Double>()
     for (s in scene.sprites) s.uri?.let { sides[it] = max(sides[it] ?: 0.0, max(s.w, s.h) * scale * 1.1) }

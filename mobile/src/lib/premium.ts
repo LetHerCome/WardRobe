@@ -98,6 +98,8 @@ export async function buy(plan: Plan): Promise<BuyResult> {
     const code = (error as { code?: string }).code;
     if (code === Purchases.PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR) return 'cancelled';
     if (code === Purchases.PURCHASES_ERROR_CODE.PAYMENT_PENDING_ERROR) return 'pending';
+    // Bought before, on this or another phone: bring it back instead of calling it an error.
+    if (code === Purchases.PURCHASES_ERROR_CODE.PRODUCT_ALREADY_PURCHASED_ERROR) return (await restorePurchases()) === 'done' ? 'done' : 'failed';
     return 'failed';
   }
 }

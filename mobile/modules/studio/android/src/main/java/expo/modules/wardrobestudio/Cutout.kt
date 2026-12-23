@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.ColorSpace
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
@@ -11,6 +12,8 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailabilityLight
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.common.MlKitException
 import com.google.mlkit.vision.common.InputImage
@@ -69,22 +72,24 @@ internal class Cutout(private val context: Context) {
   // ML Kit ----------------------------------------------------------------------
 
   private fun subject(photo: Bitmap): Bitmap? {
+    // Phones without Play services: the person can still cut the garment out by hand.
+    if (GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(context) in NO_PLAY) return null
     val options = SubjectSegmenterOptions.Builder().enableForegroundBitmap().build()
     val client = SubjectSegmentation.getClient(options)
     try {
-      val giveUp = System.currentTimeMillis() + MODEL_WAIT_MS
       while (true) {
         try {
           return Tasks.await(client.process(InputImage.fromBitmap(photo, 0)), 30, TimeUnit.SECONDS).foregroundBitmap
         } catch (error: ExecutionException) {
           // Right after installing, Play services may still be fetching the model.
           val waiting = (error.cause as? MlKitException)?.errorCode == MlKitException.UNAVAILABLE
-          if (!waiting || System.currentTimeMillis() > giveUp) return null
+          if (!waiting) return null
+          if (giveUp == 0L) giveUp = System.currentTimeMillis() + MODEL_WAIT_MS
+          if (System.currentTimeMillis() > giveUp) return null
           Thread.sleep(1500)
         }
       }
     } catch (error: Exception) {
-      // Phones without Play services end up here: the person can still cut the garment out by hand.
       return null
     } finally {
       client.close()
@@ -115,6 +120,7 @@ internal class Cutout(private val context: Context) {
     open(uri) { BitmapFactory.decodeStream(it, null, bounds) }
     val options = BitmapFactory.Options().apply {
       inPreferredConfig = Bitmap.Config.ARGB_8888
+      inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
       inSampleSize = 1
       while (max(bounds.outWidth, bounds.outHeight) / (inSampleSize * 2) >= maxSide) inSampleSize *= 2
     }
@@ -166,7 +172,8 @@ internal class Cutout(private val context: Context) {
   }
 
   private fun write(image: Bitmap, file: File) {
-    file.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    val written = file.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    if (!written) throw StudioException("Could not write the picture")
   }
 
   /** Size plus a 32x32 thumbnail, from which JavaScript works out the main colours. */
@@ -185,5 +192,10 @@ internal class Cutout(private val context: Context) {
   private companion object {
     const val MAX_SIDE = 1200
     const val MODEL_WAIT_MS = 45_000L
+    val NO_PLAY = setOf(ConnectionResult.SERVICE_MISSING, ConnectionResult.SERVICE_DISABLED, ConnectionResult.SERVICE_INVALID)
+
+    /** One wait for the whole run of the app, not one for each of twenty photos. */
+    @Volatile
+    var giveUp = 0L
   }
 }

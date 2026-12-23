@@ -9,6 +9,7 @@ import { isSample } from '@/lib/samples';
 import { useStore } from '@/lib/store';
 import { CATEGORIES, type Category, type Garment } from '@/lib/types';
 import { Button, Chip } from '@/ui/Button';
+import { confirm } from '@/ui/confirm';
 import { GarmentImage } from '@/ui/Garment';
 import { Icon } from '@/ui/Icon';
 import { Empty } from '@/ui/Screen';
@@ -21,7 +22,13 @@ export default function Closet() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const garments = useStore((s) => s.garments);
-  const removeSamples = useStore((s) => s.removeSamples);
+  const removeSamples = async () => {
+    const { looks } = useStore.getState();
+    const own = looks.some((l) => !l.id.startsWith('sample-') && Object.values(l.outfit).some((id) => garments[id] && isSample(garments[id])));
+    // Looks people made with the samples would go too: ask only then.
+    if (own && !(await confirm({ title: t('samplesTitle'), text: t('samplesText'), yes: t('removeSamples'), no: t('cancel'), danger: true }))) return;
+    useStore.getState().removeSamples();
+  };
   const [filter, setFilter] = useState<Category | 'all' | 'favorites'>('all');
 
   const items = useMemo(() => Object.values(garments).sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1)), [garments]);
@@ -81,7 +88,7 @@ export default function Closet() {
 
 function Tile({ garment, index, size }: { garment: Garment; index: number; size: number }) {
   return (
-    <Animated.View entering={FadeInDown.delay(Math.min(index, 9) * 38).springify().damping(15).stiffness(190)}>
+    <Animated.View entering={index < 10 ? FadeInDown.delay(index * 38).springify().damping(15).stiffness(190) : undefined}>
       <Tap
         testID={`garment-${garment.id}`}
         accessibilityLabel={garment.name}

@@ -1,11 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 
 import { DEFAULT_AMBIENT } from './ambients';
 import { dayKey } from './days';
 import { sanitize } from './layout';
+import { fillBody } from './style';
 import { deleteImage } from './media';
 import { isSample, sampleGarments, sampleLooks } from './samples';
 import type { Category, Garment, Look, Outfit, Wardrobe, Wear } from './types';
@@ -86,23 +88,40 @@ function without(state: Data, gone: (g: Garment) => boolean): Partial<Data> {
   return {
     garments,
     looks,
-    outfit: sanitize(state.outfit, garments),
+    outfit: fillBody(sanitize(state.outfit, garments), garments),
     plan: Object.fromEntries(Object.entries(state.plan).filter(([, id]) => ids.has(id))),
   };
 }
 
-/** Private browsing can forbid storage: the app must still open. */
+/** What happened when the wardrobe was read at start, and whether the last change reached the disk. */
+export const useDisk = create<{ found: boolean; unreadable: boolean; saveFailed: number }>(() => ({ found: false, unreadable: false, saveFailed: 0 }));
+
 const storage: StateStorage = {
-  getItem: (k) => AsyncStorage.getItem(k).catch(() => null),
-  setItem: (k, v) => AsyncStorage.setItem(k, v).catch((e) => console.warn('Could not save', e)),
-  removeItem: (k) => AsyncStorage.removeItem(k).catch(() => undefined),
+  getItem: async (k) => {
+    try {
+      const text = await AsyncStorage.getItem(k);
+      useDisk.setState({ found: text !== null });
+      return text;
+    } catch (error) {
+      // Private browsing forbids storage, and the app must still open. On a phone this is a fault:
+      // starting over would write an empty wardrobe on top of the real one.
+      if (Platform.OS === 'web') return null;
+      throw error;
+    }
+  },
+  setItem: (k, v) =>
+    AsyncStorage.setItem(k, v).catch((error) => {
+      console.warn('Could not save', error);
+      useDisk.setState((s) => ({ saveFailed: s.saveFailed + 1 }));
+    }),
+  removeItem: (k) => AsyncStorage.removeItem(k),
 };
 
 export const useStore = create<Store>()(
   persist(
     (set, get) => ({
       ...initial(),
-      setOutfit: (outfit) => set((s) => ({ outfit: sanitize(outfit, s.garments) })),
+      setOutfit: (outfit) => set((s) => ({ outfit: fillBody(sanitize(outfit, s.garments), s.garments) })),
       setSlot: (slot, id) =>
         set((s) => {
           const outfit = { ...s.outfit, [slot]: id };
@@ -112,10 +131,14 @@ export const useStore = create<Store>()(
             delete outfit.bottom;
           }
           if (id && (slot === 'top' || slot === 'bottom')) delete outfit.dress;
-          return { outfit };
+          return { outfit: fillBody(outfit, s.garments) };
         }),
       setAmbient: (ambient) => set({ ambient }),
-      addGarments: (items) => set((s) => ({ garments: { ...s.garments, ...Object.fromEntries(items.map((g) => [g.id, g])) } })),
+      addGarments: (items) =>
+        set((s) => {
+          const garments = { ...s.garments, ...Object.fromEntries(items.map((g) => [g.id, g])) };
+          return { garments, outfit: fillBody(s.outfit, garments) };
+        }),
       updateGarment: (id, change) =>
         set((s) => {
           const old = s.garments[id];
@@ -163,6 +186,7 @@ export const useStore = create<Store>()(
           const days = new Set(data.wears.map((w) => w.date));
           return {
             garments,
+            outfit: fillBody(sanitize(s.outfit, garments), garments),
             looks: [...data.looks, ...kept],
             wears: [...data.wears, ...s.wears.filter((w) => !days.has(w.date))],
             plan: { ...s.plan, ...data.plan },
@@ -173,6 +197,13 @@ export const useStore = create<Store>()(
         set({ ...initial(), language: get().language, hints: get().hints });
       },
     }),
-    { name: 'wardrobe', version: 1, storage: createJSONStorage(() => storage) },
+    {
+      name: 'wardrobe',
+      version: 1,
+      storage: createJSONStorage(() => storage),
+      // A wardrobe from another version is merged as it is: never thrown away.
+      migrate: (saved) => saved as Store,
+      onRehydrateStorage: () => (_state, error) => useDisk.setState({ unreadable: !!error }),
+    },
   ),
 );

@@ -1,17 +1,22 @@
 import { useFonts } from 'expo-font';
-import { SplashScreen } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import { router, SplashScreen } from 'expo-router';
 import Stack from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { useWords } from '@/lib/i18n';
+import { leftBehind } from '@/lib/leftBehind';
 import { prepareImages, sweepImages } from '@/lib/media';
 import { startPremium } from '@/lib/premium';
-import { useStore } from '@/lib/store';
+import { useDisk, useStore } from '@/lib/store';
+import { Button } from '@/ui/Button';
+import { Empty } from '@/ui/Screen';
 import { FONT_FILES } from '@/ui/fonts';
 import { C } from '@/ui/theme';
-import { ToastHost } from '@/ui/Toast';
+import { toast, ToastHost } from '@/ui/Toast';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -21,10 +26,13 @@ function useWardrobeReady() {
   useEffect(() => {
     const open = async () => {
       const images = Object.values(useStore.getState().garments).map((g) => g.image);
-      try {
-        sweepImages(new Set(images));
-      } catch (error) {
-        console.warn('Could not tidy up pictures', error);
+      // Only tidy up when the list of clothes was really there, or every picture would look left over.
+      if (useDisk.getState().found) {
+        try {
+          sweepImages(new Set(images));
+        } catch (error) {
+          console.warn('Could not tidy up pictures', error);
+        }
       }
       await prepareImages(images);
       setReady(true);
@@ -35,10 +43,27 @@ function useWardrobeReady() {
   return ready;
 }
 
+/** Android may close the app behind the camera. The photo is still there when it opens again. */
+function usePhotosLeftBehind(ready: boolean) {
+  useEffect(() => {
+    if (!ready || Platform.OS !== 'android') return;
+    ImagePicker.getPendingResultAsync()
+      .then((result) => {
+        if (!result || !('assets' in result) || !result.assets?.length) return;
+        leftBehind.photos = result.assets.map((a) => a.uri);
+        router.push('/add');
+      })
+      .catch(() => undefined);
+  }, [ready]);
+}
+
 export default function RootLayout() {
   const [fonts, fontError] = useFonts(FONT_FILES);
   const wardrobe = useWardrobeReady();
-  const ready = wardrobe && (fonts || !!fontError);
+  const unreadable = useDisk((s) => s.unreadable);
+  const saveFailed = useDisk((s) => s.saveFailed);
+  const { t } = useWords();
+  const ready = (wardrobe || unreadable) && (fonts || !!fontError);
 
   useEffect(() => {
     void startPremium();
@@ -47,7 +72,21 @@ export default function RootLayout() {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
 
+  useEffect(() => {
+    if (saveFailed) toast(t('saveFailed'));
+  }, [saveFailed, t]);
+  usePhotosLeftBehind(ready && !unreadable);
+
   if (!ready) return null;
+  if (unreadable) {
+    return (
+      <View style={styles.trouble}>
+        <Empty title={t('unreadableTitle')} text={t('unreadable')}>
+          <Button label={t('retry')} onPress={() => void useStore.persist.rehydrate()} />
+        </Empty>
+      </View>
+    );
+  }
   return (
     <GestureHandlerRootView style={styles.root}>
       <StatusBar style="auto" />
@@ -66,4 +105,7 @@ export default function RootLayout() {
   );
 }
 
-const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: C.paper } });
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.paper },
+  trouble: { flex: 1, backgroundColor: C.paper, justifyContent: 'center' },
+});

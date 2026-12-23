@@ -8,6 +8,7 @@ import { fontUri } from './fontUri';
 
 /** Hands the scene to the phone's own encoder. Null when it was stopped halfway. */
 export async function exportReel(scene: Scene, wardrobe: Wardrobe, { hd, onProgress, stopped }: { hd: boolean; onProgress: (share: number) => void; stopped: () => boolean }): Promise<string | null> {
+  const startedAt = Date.now();
   const listener = Studio.addListener('onProgress', (e) => onProgress(e.progress));
   try {
     const ids = [...new Set(scene.sprites.flatMap((s) => (s.kind === 'image' ? [s.garment] : [])))];
@@ -22,6 +23,7 @@ export async function exportReel(scene: Scene, wardrobe: Wardrobe, { hd, onProgr
         height: (width * HEIGHT) / WIDTH,
         fps: FPS,
         frames: scene.frames,
+        startedAt,
         designWidth: WIDTH,
         background: scene.background,
         sprites: scene.sprites.map((s) => {

@@ -14,6 +14,7 @@
       "infoPlist": {
         "NSPhotoLibraryAddUsageDescription": "WardRobe salva tra le tue foto i video che crei.",
         "ITSAppUsesNonExemptEncryption": false,
+        "RCTAsyncStorageExcludeFromBackup": false,
         "CFBundleAllowMixedLocalizations": true
       },
       "privacyManifests": {
@@ -55,7 +56,7 @@
           "microphonePermission": false
         }
       ],
-      ["expo-build-properties", { "android": { "minSdkVersion": 26 }, "ios": { "deploymentTarget": "16.4" } }]
+      ["expo-build-properties", { "android": { "minSdkVersion": 29 }, "ios": { "deploymentTarget": "16.4" } }]
     ],
     "experiments": { "typedRoutes": true, "tsconfigPaths": true },
     "extra": { "eas": { "projectId": "f38236c2-5954-4736-885e-472021a65d3d" } }

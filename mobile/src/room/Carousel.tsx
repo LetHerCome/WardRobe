@@ -36,16 +36,23 @@ type Props = {
 };
 
 const REACH = 5;
+/** Longest trip along the row. With hundreds of clothes the rest is skipped, or the phone would draw them all. */
+const LONGEST = 12;
 const mod = (k: number, n: number) => ((k % n) + n) % n;
+
+/** The cells on stage. Around `seam`, where the row stands before a trip, the clothes still follow the old `before` offset. */
+type Strip = { from: number; to: number; offset: number; seam: number; before: number };
+const itemAt = (k: number, s: Strip, n: number) => mod(k + (Math.abs(k - s.seam) <= 1 ? s.before : s.offset), n);
 
 /**
  * An endless row of garments. Positions are whole numbers that keep growing in both directions,
- * and garment `k` is `items[k mod n]`: nothing jumps when the row wraps around.
+ * and garment `k` is `items[(k + offset) mod n]`: nothing jumps when the row wraps around.
  */
 export const Carousel = memo(function Carousel({ items, value, box, area, gap, peek, spin, accessibilityLabel, onChange, onTap, onHold }: Props) {
   const n = items.length;
   const indexOf = Math.max(0, items.findIndex((g) => g.id === value));
-  const [range, setRange] = useState({ from: indexOf - REACH, to: indexOf + REACH });
+  const [strip, setStrip] = useState<Strip>({ from: indexOf - REACH, to: indexOf + REACH, offset: 0, seam: indexOf, before: 0 });
+  const count = useRef(n);
   const reduced = useReducedMotion();
   const pos = useSharedValue(indexOf);
   const start = useSharedValue(0);
@@ -61,32 +68,46 @@ export const Carousel = memo(function Carousel({ items, value, box, area, gap, p
     haptic.thud();
     pop.value = withSequence(withTiming(1.07, { duration: 70 }), withSpring(1, SPRING.bouncy));
     sway.value = withSequence(withTiming(order % 2 ? 5 : -5, { duration: 70 }), withSpring(0, SPRING.sway));
-    setRange({ from: target.current - REACH, to: target.current + REACH });
+    around(target.current);
   };
+  /** Once the row is still, every cell follows the same offset again. */
+  const around = (k: number) =>
+    setStrip((s) => {
+      const offset = Math.abs(k - s.seam) <= 1 ? s.before : s.offset;
+      return { from: k - REACH, to: k + REACH, offset, seam: k, before: offset };
+    });
 
   // Follow changes that did not come from a finger on this row: a shuffle, or a saved look.
   useEffect(() => {
     const spun = spin.nonce !== lastSpin.current;
     lastSpin.current = spin.nonce;
     const current = target.current;
+    const { offset } = strip;
+    if (count.current !== n) {
+      // Clothes came or went: the one on stage stays where it is.
+      count.current = n;
+      return setStrip({ from: current - REACH, to: current + REACH, offset: indexOf - current, seam: current, before: indexOf - current });
+    }
     if (spun && !single && !reduced) {
-      let next = current + 7 + spin.order * 3;
-      while (mod(next, n) !== indexOf) next++;
+      const shortest = 7 + spin.order * 2;
+      const natural = shortest + mod(indexOf - offset - current - shortest, n);
+      const next = current + Math.min(natural, LONGEST + spin.order);
       target.current = next;
-      setRange({ from: current - 2, to: next + 2 });
+      setStrip({ from: current - 2, to: next + 2, offset: indexOf - next, seam: current, before: offset });
       const duration = 620 + spin.order * 260;
       sway.value = withTiming(-9, { duration: 160 });
       pos.value = withDelay(40, withTiming(next, { duration, easing: Easing.bezier(0.16, 0.7, 0.24, 1) }, (finished) => finished && scheduleOnRN(land, spin.order)));
       return;
     }
-    if (mod(current, n) === indexOf) return;
+    if (mod(current + offset, n) === indexOf) return;
     // The short way round.
-    const ahead = mod(indexOf - current, n);
-    const next = current + (ahead <= n / 2 ? ahead : ahead - n);
+    const ahead = mod(indexOf - offset - current, n);
+    const way = ahead <= n / 2 ? ahead : ahead - n;
+    const next = current + Math.max(-LONGEST, Math.min(LONGEST, way));
     target.current = next;
-    setRange({ from: Math.min(current, next) - REACH, to: Math.max(current, next) + REACH });
+    setStrip({ from: Math.min(current, next) - 2, to: Math.max(current, next) + REACH, offset: indexOf - next, seam: current, before: offset });
     pos.value = withSpring(next, SPRING.settle);
-    // `land` only touches refs and shared values.
+    // Only a new spin, a new garment or a new closet moves the row; `strip` is where it already is.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spin.nonce, indexOf, n]);
 
@@ -97,8 +118,8 @@ export const Carousel = memo(function Carousel({ items, value, box, area, gap, p
 
   const settle = (k: number) => {
     target.current = k;
-    setRange({ from: k - REACH, to: k + REACH });
-    const g = items[mod(k, n)];
+    const g = items[itemAt(k, strip, n)];
+    around(k);
     if (g && g.id !== value) onChange(g.id);
   };
 
@@ -138,11 +159,10 @@ export const Carousel = memo(function Carousel({ items, value, box, area, gap, p
 
   const cells: number[] = [];
   if (single) cells.push(target.current);
-  else for (let k = range.from; k <= range.to; k++) cells.push(k);
+  else for (let k = strip.from; k <= strip.to; k++) cells.push(k);
 
   const step = (by: number) => {
     const k = target.current + by;
-    target.current = k;
     pos.value = withSpring(k, SPRING.settle);
     settle(k);
   };
@@ -158,7 +178,7 @@ export const Carousel = memo(function Carousel({ items, value, box, area, gap, p
         onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'activate' ? onTap(value) : step(e.nativeEvent.actionName === 'increment' ? 1 : -1))}
         style={[styles.area, { left: area.x, top: area.y, width: area.w, height: area.h }]}>
         {cells.map((k) => (
-          <Cell key={k} k={k} garment={items[mod(k, n)]!} box={box} originX={box.x - area.x} originY={box.y - area.y} gap={gap} peek={peek} pos={pos} sway={sway} pop={pop} drop={drop} />
+          <Cell key={k} k={k} garment={items[itemAt(k, strip, n)]!} box={box} originX={box.x - area.x} originY={box.y - area.y} gap={gap} peek={peek} pos={pos} sway={sway} pop={pop} drop={drop} />
         ))}
       </View>
     </GestureDetector>

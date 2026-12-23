@@ -7,7 +7,7 @@ import type { Outfit, Wardrobe } from '../types';
 const items = sampleGarments('it', 1);
 const wardrobe: Wardrobe = Object.fromEntries(items.map((g) => [g.id, g]));
 const looks = sampleLooks('it', 1).map((l, i) => ({ outfit: l.outfit, ambient: AMBIENTS[i]! }));
-const stats = { clothes: 20, looks: 216, clothesLabel: 'capi', looksLabel: 'look possibili', palette: ['#112233', '#AABBCC'], closing: 'E tu quanti ne hai?' };
+const stats = { clothes: 20, looks: 216, clothesLabel: 'capi', looksLabel: 'look possibili', palette: ['#112233', '#AABBCC'], closing: 'E tu quanti ne hai?', number: String };
 const make = (style: (typeof REEL_STYLES)[number], over = {}) =>
   buildReel({ style, looks, wardrobe, hook: 'Quale metto stasera?', bpm: 120, watermark: 'WardRobe', stats, ...over });
 

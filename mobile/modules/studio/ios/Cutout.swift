@@ -12,7 +12,7 @@ enum Cutout {
     let photo = try load(input, maxSide: 1800)
     var method = "none"
     var picture = photo
-    if let subject = subject(of: photo), let trimmed = trim(subject) {
+    if let subject = cut(photo), let trimmed = trim(subject) {
       picture = trimmed
       method = "subject"
     }
@@ -57,19 +57,30 @@ enum Cutout {
 
   // MARK: - Vision
 
-  private static func subject(of image: CGImage) -> CGImage? {
+  private static func cut(_ photo: CGImage) -> CGImage? {
+    do {
+      return try subject(of: photo)
+    } catch {
+      // iOS stops graphics work while the app is in the background: wait for it to come back and try once more.
+      while DispatchQueue.main.sync(execute: { UIApplication.shared.applicationState == .background }) {
+        Thread.sleep(forTimeInterval: 0.3)
+      }
+      return try? subject(of: photo)
+    }
+  }
+
+  private static func subject(of image: CGImage) throws -> CGImage? {
     guard #available(iOS 17.0, *) else { return nil }
     let request = VNGenerateForegroundInstanceMaskRequest()
     let handler = VNImageRequestHandler(cgImage: image)
-    do {
-      try handler.perform([request])
-      guard let result = request.results?.first, !result.allInstances.isEmpty else { return nil }
-      let buffer = try result.generateMaskedImage(ofInstances: result.allInstances, from: handler, croppedToInstancesExtent: true)
-      let ci = CIImage(cvPixelBuffer: buffer)
-      return context.createCGImage(ci, from: ci.extent, format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
-    } catch {
-      return nil
+    try handler.perform([request])
+    guard let result = request.results?.first, !result.allInstances.isEmpty else { return nil }
+    let buffer = try result.generateMaskedImage(ofInstances: result.allInstances, from: handler, croppedToInstancesExtent: true)
+    let ci = CIImage(cvPixelBuffer: buffer)
+    guard let cut = context.createCGImage(ci, from: ci.extent, format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)) else {
+      throw StudioError("Could not draw the cutout")
     }
+    return cut
   }
 
   private static func labels(for image: CGImage) -> [[String: Any]] {
@@ -93,7 +104,18 @@ enum Cutout {
     guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
       let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     else { throw StudioError("Could not read the picture") }
-    return image
+    return srgb(image)
+  }
+
+  /// iPhone photos use a wider set of colours. One common space keeps cutouts, previews and videos the same.
+  private static func srgb(_ image: CGImage) -> CGImage {
+    guard
+      let c = CGContext(
+        data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+    else { return image }
+    c.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    return c.makeImage() ?? image
   }
 
   private static func rgba(_ image: CGImage, width: Int, height: Int) -> [UInt8] {

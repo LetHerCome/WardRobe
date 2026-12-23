@@ -107,6 +107,24 @@ export function shuffle(items: Garment[], { season, locked, current = {}, recent
   return drawn[Math.floor(rnd() * 6)]!.outfit;
 }
 
+/** Nobody goes out with half an outfit: empty places on the body get the newest garment there is. */
+export function fillBody(outfit: Outfit, wardrobe: Wardrobe): Outfit {
+  const all = byCategory(Object.values(wardrobe));
+  const newest = (c: Category) => all[c].reduce<Garment | undefined>((a, b) => (a && a.createdAt >= b.createdAt ? a : b), undefined)?.id;
+  const out = { ...outfit };
+  const put = (c: Category) => {
+    const id = out[c] ?? newest(c);
+    if (id) out[c] = id;
+  };
+  if (!out.dress && !out.top && !out.bottom && !(all.top.length && all.bottom.length)) put('dress');
+  if (!out.dress) {
+    put('top');
+    put('bottom');
+  }
+  put('shoes');
+  return out;
+}
+
 /** How many different outfits the wardrobe can make, counting only the parts that always show. */
 export function countLooks(items: Garment[]): number {
   const n = byCategory(items);

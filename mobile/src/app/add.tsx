@@ -12,6 +12,7 @@ import { GarmentForm, type Draft } from '@/closet/GarmentForm';
 import { Hanging } from '@/closet/Hanging';
 import { colorName } from '@/lib/color';
 import { useWords } from '@/lib/i18n';
+import { leftBehind } from '@/lib/leftBehind';
 import { cutout, deleteImage, type Cut } from '@/lib/media';
 import { uid, useStore } from '@/lib/store';
 import type { Garment, Outfit } from '@/lib/types';
@@ -24,10 +25,17 @@ import { goBack, TopBar } from '@/ui/Screen';
 import { C } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
+import { useBack } from '@/ui/useBack';
 
 const LIMIT = 20;
 
-type Job = { photo: string; result: Promise<Cut | null> };
+type Job = { photo: string; result?: Promise<Cut | null> };
+
+const start = (job: Job): Promise<Cut | null> =>
+  (job.result ??= cutout(job.photo).catch((error) => {
+    console.warn('Cutout failed', error);
+    return null;
+  }));
 
 export default function AddClothes() {
   const words = useWords();
@@ -46,35 +54,47 @@ export default function AddClothes() {
     return () => {
       alive.current = false;
       // Cutouts nobody confirmed.
-      for (const job of waiting.current) void job.result.then((cut) => cut && deleteImage(cut.image));
+      for (const job of waiting.current) void job.result?.then((cut) => cut && deleteImage(cut.image));
     };
   }, []);
 
   const begin = (photos: string[]) => {
-    // All of them start right away, one after the other: by the time the first is confirmed, the next is ready.
-    const next = photos.map((photo) => ({
-      photo,
-      result: cutout(photo).catch((error) => {
-        console.warn('Cutout failed', error);
-        return null;
-      }),
-    }));
+    const next: Job[] = photos.map((photo) => ({ photo }));
     waiting.current = [...next];
     setAdded([]);
     setAt(0);
     setJobs(next);
   };
 
+  useEffect(() => {
+    if (leftBehind.photos.length) begin(leftBehind.photos.splice(0));
+  }, []);
+
+  // Two photos ahead: ready when they are needed, without keeping a correction by hand waiting for all twenty.
+  useEffect(() => {
+    for (const next of jobs.slice(at, at + 3)) void start(next);
+  }, [jobs, at]);
+
   const pick = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: LIMIT, orderedSelection: true, quality: 1 });
-    if (!r.canceled) begin(r.assets.slice(0, LIMIT).map((a) => a.uri));
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: LIMIT, orderedSelection: true, quality: 1 });
+      if (!r.canceled) begin(r.assets.slice(0, LIMIT).map((a) => a.uri));
+    } catch (error) {
+      console.warn('Could not open the photos', error);
+      toast(t('failedPhoto'));
+    }
   };
 
   const shoot = async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) return toast(t('noCamera'), permission.canAskAgain ? undefined : { label: t('openSettings'), onPress: () => void Linking.openSettings() });
-    const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
-    if (!r.canceled) begin(r.assets.map((a) => a.uri));
+    try {
+      const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
+      if (!r.canceled) begin(r.assets.map((a) => a.uri));
+    } catch (error) {
+      console.warn('Could not take a photo', error);
+      toast(t('failedPhoto'));
+    }
   };
 
   const job = jobs[at];
@@ -93,6 +113,7 @@ export default function AddClothes() {
     if (job && !(await confirm({ title: t('leaveTitle'), text: t('leave'), yes: t('leaveYes'), no: t('leaveNo') }))) return;
     goBack();
   };
+  useBack(leave, !!job);
 
   if (job) {
     return <Review key={at} job={job} step={jobs.length > 1 ? t('photoOf', { n: at + 1, total: jobs.length }) : t('addTitle')} onLeave={leave} onAdd={advance} onSkip={() => advance()} />;
@@ -181,7 +202,7 @@ function Review({ job, step, onLeave, onAdd, onSkip }: { job: Job; step: string;
   useEffect(() => {
     let here = true;
     const timer = setTimeout(() => setSlow(true), 3500);
-    void job.result.then((r) => {
+    void start(job).then((r) => {
       if (!here) return;
       clearTimeout(timer);
       if (!r) return setFailed(true);

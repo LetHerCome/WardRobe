@@ -40,7 +40,7 @@ export type ReelInput = {
   bpm: number;
   watermark: string | null;
   /** Only for the recap. */
-  stats?: { clothes: number; looks: number; clothesLabel: string; looksLabel: string; palette: string[]; closing: string };
+  stats?: { clothes: number; looks: number; clothesLabel: string; looksLabel: string; palette: string[]; closing: string; number: (n: number) => string };
   seed?: number;
 };
 
@@ -282,7 +282,7 @@ function versus({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Sce
   return stage.render(end);
 }
 
-/** Pieces drop from above on the beat, each one announced by name. */
+/** The finished look first, so people know what they are waiting for. Then it falls apart and comes back on the beat, piece by piece. */
 function build({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Scene {
   const stage = new Stage();
   const beat = 60 / bpm;
@@ -302,6 +302,10 @@ function build({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Scen
     const at = landing(p.id);
     const tilt = p.slot === 'shoes' ? 14 : p.x < 0.5 ? -26 : 26;
     stage.add(image(p.id, box), (t) => {
+      if (t < intro) {
+        const out = inCubic(span(t, intro - 0.36, intro));
+        return [box.x + (box.x - CX) * out, box.y + out * 1800, 1 + pulse(t, 0, 0.3) * 0.05, box.rot + tilt * out * 1.5, 1];
+      }
       const fall = span(t, at - 0.34, at);
       if (fall <= 0) return HIDDEN;
       const hop = pulse(t, at, 0.22) * -34 + pulse(t, at + 0.22, 0.14) * -10;
@@ -396,7 +400,7 @@ function recap({ looks, wardrobe, hook, bpm, watermark: mark, stats, seed = 1 }:
   const stage = new Stage();
   const beat = 60 / bpm;
   const amb = looks[0]!.ambient;
-  const s = stats ?? { clothes: 0, looks: 0, clothesLabel: '', looksLabel: '', palette: [], closing: hook };
+  const s = stats ?? { clothes: 0, looks: 0, clothesLabel: '', looksLabel: '', palette: [], closing: hook, number: String };
   const a = 3 * beat; // clothes rain
   const b = a + 6 * beat; // number of looks
   const c = b + 6 * beat; // palette
@@ -412,7 +416,8 @@ function recap({ looks, wardrobe, hook, bpm, watermark: mark, stats, seed = 1 }:
     const h = Math.sqrt(62000 / g.ratio);
     const x = 150 + ((i * 383) % 780);
     const y = 900 + ((i * 251) % 560);
-    const at = a + i * 0.09;
+    // The clothes start raining at once: the first second decides who stays.
+    const at = i * 0.12 - 0.2;
     const spin = (rnd() - 0.5) * 50;
     stage.add(image(g.id, { w: h * g.ratio, h }), (t) => {
       const k = span(t, at, at + 0.42);
@@ -426,7 +431,7 @@ function recap({ looks, wardrobe, hook, bpm, watermark: mark, stats, seed = 1 }:
     for (let i = 1; i <= steps; i++) {
       const start = from + ((i - 1) / steps) * 1.1;
       const stop = i === steps ? to : from + (i / steps) * 1.1;
-      const text = Math.round((value * i) / steps).toLocaleString('it-IT');
+      const text = s.number(Math.round((value * i) / steps));
       stage.add({ kind: 'text', text, size: text.length > 5 ? 330 : 430, color, font: 'display', anchor: 'center' }, (t) =>
         t < start || t >= stop ? HIDDEN : [CX, y, i === steps ? 1 + pulse(t, start, 0.3) * 0.1 : 0.94, 0, 1],
       );

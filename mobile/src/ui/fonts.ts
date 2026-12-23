@@ -20,6 +20,6 @@ export const FONT_FILES: Record<string, number> =
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
   // Every weight has a file of its own: without this, browsers thicken the bold ones once more.
   const style = document.createElement('style');
-  style.textContent = '*{font-synthesis:none;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}';
+  style.textContent = '*{font-synthesis:none;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}input:focus,textarea:focus{outline:none}';
   document.head.append(style);
 }

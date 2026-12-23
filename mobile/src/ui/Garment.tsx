@@ -28,7 +28,7 @@ export function Worn({ image, height }: { image: string; height: number }) {
   const drop = height * 0.012;
   return (
     <>
-      <Image source={imageSource(image)} recyclingKey={image} contentFit="fill" cachePolicy="memory-disk" tintColor="#17181B" blurRadius={8} style={[StyleSheet.absoluteFill, { opacity: 0.3, transform: [{ translateY: drop }, { scale: 1.012 }] }]} />
+      <Image source={imageSource(image)} recyclingKey={image} contentFit="fill" cachePolicy="memory-disk" tintColor="#17181B" blurRadius={8} style={[StyleSheet.absoluteFill, { overflow: 'visible', opacity: 0.3, transform: [{ translateY: drop }, { scale: 1.012 }] }]} />
       <Image source={imageSource(image)} recyclingKey={image} contentFit="fill" cachePolicy="memory-disk" style={StyleSheet.absoluteFill} />
     </>
   );

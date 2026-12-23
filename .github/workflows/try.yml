@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        without: [nothing, shadows, inset, gradients, motion, svg]
+        without: [nothing, shadows, gradients, svg, all, layers]
     env:
       EXPO_PUBLIC_DEMO: '1'
       CI: '1'
@@ -37,11 +37,11 @@ jobs:
       - name: Take it away
         run: |
           case ${{ matrix.without }} in
-            shadows) grep -rl boxShadow src | xargs sed -i 's/boxShadow:/noShadow:/g' ;;
-            inset) sed -i "s/boxShadow: 'inset/noShadow: 'inset/g" src/ui/Glass.tsx ;;
-            gradients) grep -rl backgroundImage src | xargs sed -i 's/backgroundImage:/noImage:/g' ;;
-            motion) sed -i 's/const moving = .*/const moving = false;/' src/today/Air.tsx; sed -i 's/const still = .*/const still = true;/' src/app/welcome.tsx ;;
+            shadows) sed -i 's/boxShadow:/noShadow:/g' src/ui/Glass.tsx src/ui/theme.ts ;;
+            gradients) sed -i 's/backgroundImage:/noImage:/g' src/today/Backdrop.tsx ;;
             svg) sed -i 's/const wet = .*/if (width) return null; const wet = false;/' src/today/Air.tsx; sed -i 's/<Silhouette .*//' src/app/welcome.tsx ;;
+            all) sed -i 's/boxShadow:/noShadow:/g' src/ui/Glass.tsx src/ui/theme.ts; sed -i 's/backgroundImage:/noImage:/g' src/today/Backdrop.tsx; sed -i 's/const wet = .*/if (width) return null; const wet = false;/' src/today/Air.tsx; sed -i 's/<Silhouette .*//' src/app/welcome.tsx ;;
+            layers) sed -i 's/<View style={\[/<View renderToHardwareTextureAndroid style={[/; s/key={heaven.colors.join()}/renderToHardwareTextureAndroid key={heaven.colors.join()}/' src/today/Backdrop.tsx ;;
           esac
           git diff --stat
       - name: Put the new code in the copy

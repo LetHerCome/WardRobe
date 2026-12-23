@@ -34,8 +34,9 @@ export function Glass({ radius, dark = false, thick = false, touchable = false, 
   );
 }
 
+const ANDROID = Platform.OS === 'android';
 const BLUR = Platform.OS === 'web' ? ({ backdropFilter: 'blur(26px) saturate(180%)', WebkitBackdropFilter: 'blur(26px) saturate(180%)' } as ViewStyle) : null;
-const see = (android: number, others: number, ios: number) => (Platform.OS === 'android' ? android : Platform.OS === 'ios' ? ios : others);
+const see = (android: number, others: number, ios: number) => (ANDROID ? android : Platform.OS === 'ios' ? ios : others);
 
 const styles = StyleSheet.create({
   // Browsers paint what is placed absolutely above plain drawings: there the layer has to be told to stay behind.
@@ -45,7 +46,7 @@ const styles = StyleSheet.create({
   light: { backgroundColor: `rgba(255,255,255,${see(0.86, 0.52, 0.3)})`, ...BLUR },
   dark: { backgroundColor: `rgba(40,42,56,${see(0.62, 0.38, 0.2)})`, ...BLUR },
   thick: { backgroundColor: `rgba(247,247,250,${see(1, 0.86, 0.7)})` },
-  // Light catches the edge of a sheet of glass, more above than below.
-  rim: { boxShadow: 'inset 0 1px 0.5px rgba(255,255,255,0.85), inset 0 0 0 0.75px rgba(255,255,255,0.45)' },
-  rimDark: { boxShadow: 'inset 0 1px 0.5px rgba(255,255,255,0.32), inset 0 0 0 0.75px rgba(255,255,255,0.14)' },
+  // Light catches the edge of a sheet of glass, more above than below. Android would blur that light again at every frame: there it is a line.
+  rim: ANDROID ? { borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' } : { boxShadow: 'inset 0 1px 0.5px rgba(255,255,255,0.85), inset 0 0 0 0.75px rgba(255,255,255,0.45)' },
+  rimDark: ANDROID ? { borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' } : { boxShadow: 'inset 0 1px 0.5px rgba(255,255,255,0.32), inset 0 0 0 0.75px rgba(255,255,255,0.14)' },
 });

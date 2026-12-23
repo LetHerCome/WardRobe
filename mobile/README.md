@@ -91,4 +91,6 @@ A ogni modifica GitHub controlla il codice, compila le due app e le percorre su 
 | `art` | Il disegno dell'icona e due foto per le prove |
 | `store` | Testi per gli store e privacy |
 
+**Non aggiornare `react-native-purchases` oltre la 11.1.1** finché Expo installa le librerie iPhone con CocoaPods: dal 2 dicembre 2026 CocoaPods non accetta versioni nuove, e quelle successive di RevenueCat arrivano solo con Swift Package Manager.
+
 Per aggiungere una lingua basta un'altra raccolta di testi in `src/lib/i18n.ts`.

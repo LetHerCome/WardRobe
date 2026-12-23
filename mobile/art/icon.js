@@ -20,10 +20,10 @@ const inset = (k, body) => `<g transform="translate(${500 * (1 - k)} ${500 * (1 
     await page.setContent(`<style>*{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${content}`);
     await page.screenshot({ path: path.join(__dirname, '..', 'assets', name), omitBackground: true });
   };
-  await shot('icon.png', svg(inset(0.92, mark(INK, '#E4512B')), '#C9D8E6'));
-  await shot('icon-front.png', svg(inset(0.6, mark(INK, '#E4512B'))));
+  await shot('icon.png', svg(inset(0.92, mark(INK, '#EC5A32')), '#C9D8E6'));
+  await shot('icon-front.png', svg(inset(0.6, mark(INK, '#EC5A32'))));
   await shot('icon-mono.png', svg(inset(0.6, mark('#000', 'none'))));
-  await shot('splash.png', svg(mark(INK, '#E4512B')), 512);
-  await shot('favicon.png', svg(inset(0.94, mark(INK, '#E4512B')), '#C9D8E6'), 64);
+  await shot('splash.png', svg(mark(INK, '#EC5A32')), 512);
+  await shot('favicon.png', svg(inset(0.94, mark(INK, '#EC5A32')), '#C9D8E6'), 64);
   await browser.close();
 })();

@@ -57,6 +57,7 @@ export default function RootLayout() {
         <Stack.Screen name="video" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="premium" options={{ presentation: 'modal' }} />
         <Stack.Screen name="settings" />
+        <Stack.Screen name="privacy" />
         <Stack.Screen name="garment/[id]" />
         <Stack.Screen name="look/[id]" />
       </Stack>

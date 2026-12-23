@@ -5,7 +5,7 @@ export const C = {
   line: '#DCE2DD',
   ink: '#14231D',
   muted: '#56645D',
-  accent: '#E4512B',
+  accent: '#EC5A32',
   danger: '#B3261E',
 } as const;
 

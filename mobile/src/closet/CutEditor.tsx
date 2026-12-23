@@ -100,7 +100,7 @@ export function CutEditor({ start, tool: first, title, help, onDone, onCancel }:
             <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
               <AnimatedPath
                 animatedProps={line}
-                fill={tool === 'keep' ? 'rgba(228,81,43,0.18)' : 'none'}
+                fill={tool === 'keep' ? 'rgba(236,90,50,0.18)' : 'none'}
                 stroke={tool === 'keep' ? C.accent : C.paper}
                 strokeWidth={tool === 'keep' ? 4 : BRUSH}
                 strokeLinecap="round"

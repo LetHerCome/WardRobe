@@ -56,7 +56,7 @@ export const CHALLENGES: Challenge[] = [
   },
   {
     id: 'forgotten',
-    possible: (items, now) => body(items) && items.some((g) => now.getTime() - g.createdAt > 14 * 86400000),
+    possible: (items, now) => body(items) && items.some((g) => daysBetween(new Date(g.createdAt), now) >= 14),
     won: (o, { wears, now }) =>
       dressed(o) &&
       o.some((g) => {
@@ -75,18 +75,21 @@ export const CHALLENGES: Challenge[] = [
 
 /** The same challenge all day, a different one tomorrow, and only ones this wardrobe can win. */
 export function challengeOf(now: Date, items: Garment[]): Challenge | undefined {
-  const open = CHALLENGES.filter((c) => c.possible(items, now));
-  if (!open.length) return undefined;
-  const day = daysBetween(new Date(2026, 0, 1), now);
+  const n = CHALLENGES.length;
+  const day = Math.max(0, daysBetween(new Date(2026, 0, 1), now));
   // One shuffled order per round, so nothing repeats until every challenge has had a day.
-  const round = Math.floor(day / open.length);
-  const rnd = seeded(round * 7919 + open.length);
-  const order = [...open];
+  const rnd = seeded(Math.floor(day / n) * 7919);
+  const order = [...CHALLENGES];
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(rnd() * (i + 1));
     [order[i], order[j]] = [order[j]!, order[i]!];
   }
-  return order[((day % order.length) + order.length) % order.length];
+  // When today's cannot be won with these clothes, jump well ahead, not to tomorrow's.
+  for (let i = 0; i < n; i++) {
+    const c = order[(day + i * 4) % n]!;
+    if (c.possible(items, now)) return c;
+  }
+  return undefined;
 }
 
 /** Days in a row, ending today or yesterday. */

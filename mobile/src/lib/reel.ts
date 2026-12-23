@@ -180,7 +180,8 @@ function slot({ looks, wardrobe, hook, bpm, watermark: mark, seed = 1 }: ReelInp
         const size = isLast ? box : { w: h * g.ratio, h };
         stage.add(image(g.id, size), (t) => {
           const pos = (steps.length - 1) * outQuint(span(t, -0.4, stop));
-          const d = k - pos;
+          // Once the row has stopped, the garment next to it leaves the stage.
+          const d = k - pos - (isLast ? 0 : inCubic(span(t, stop - 0.1, stop + 0.4)));
           if (Math.abs(d) > 1.6) return HIDDEN;
           const settled = isLast ? pulse(t, stop - 0.16) * 0.09 + (t > reveal ? pulse((t - reveal) % (2 * beat), 0, beat) * 0.018 : 0) : 0;
           return [box.x + d * gap, box.y, 1 + settled - Math.min(0.14, Math.abs(d) * 0.1), box.rot - d * 9, 1];

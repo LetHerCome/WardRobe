@@ -9,10 +9,10 @@ const make = (id: string, bg: string, accent: string, premium: boolean): Ambient
 
 /** The rooms a look can hang in. They colour the dressing room and every video. */
 export const AMBIENTS: Ambient[] = [
-  make('sky', '#C9D8E6', '#E4512B', false),
+  make('sky', '#C9D8E6', '#EC5A32', false),
   make('sage', '#C6D6BE', '#A3172E', false),
   make('peach', '#F4C7AE', '#2B58D9', false),
-  make('chalk', '#EDECE6', '#E4512B', true),
+  make('chalk', '#EDECE6', '#EC5A32', true),
   make('butter', '#F3DF8E', '#2F6B4F', true),
   make('lime', '#CDE25A', '#C2331B', true),
   make('lilac', '#CDBFF0', '#D13B1A', true),

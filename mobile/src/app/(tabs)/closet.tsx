@@ -68,7 +68,7 @@ export default function Closet() {
                 <Txt kind="small" style={styles.link}>{t('removeSamples')}</Txt>
               </Tap>
             </View>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={<Empty title={t('emptyClosetTitle')} text={t('emptyCloset')} />}
       />

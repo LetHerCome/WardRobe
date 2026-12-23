@@ -25,6 +25,7 @@ const P = {
   paint: ['M5 4h12v5H5z', 'M17 6.5h2.5v5H12v3', 'M10.4 14.5h3.2v6h-3.2z'],
   undo: ['M4.5 9.5H14a5 5 0 0 1 0 10H8.5', 'M8.5 5.5l-4 4 4 4'],
   copy: ['M8.5 8.5h11v11h-11z', 'M15.5 8.5v-4h-11v11h4'],
+  settings: ['M4 7h9M17 7h3', 'M4 17h3M11 17h9'],
   star: ['m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.9l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8Z'],
 } as const;
 
@@ -39,6 +40,8 @@ export function Icon({ name, size = 24, color, fill, weight = 1.9 }: { name: Ico
       {name === 'me' && <Circle cx={12} cy={7.8} r={3.9} />}
       {name === 'camera' && <Circle cx={12} cy={13} r={3.3} />}
       {name === 'photos' && <Circle cx={15.8} cy={9} r={1.3} />}
+      {name === 'settings' && <Circle cx={15} cy={7} r={2.2} />}
+      {name === 'settings' && <Circle cx={9} cy={17} r={2.2} />}
       {name === 'lock' && <Rect x={11.4} y={14} width={1.2} height={3} />}
     </Svg>
   );

@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withTiming, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CutDemo } from '@/closet/CutDemo';
 import { CutEditor } from '@/closet/CutEditor';
 import { GarmentForm, type Draft } from '@/closet/GarmentForm';
 import { Hanging } from '@/closet/Hanging';
@@ -32,6 +33,8 @@ export default function AddClothes() {
   const words = useWords();
   const { t } = words;
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const demo = Math.min(width - 40, height * 0.32, 420);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [at, setAt] = useState(0);
   const [added, setAdded] = useState<Garment[]>([]);
@@ -136,6 +139,7 @@ export default function AddClothes() {
       <ScrollView contentContainerStyle={styles.pick}>
         <Txt kind="hero">{t('addTitle')}</Txt>
         <Txt color={C.muted}>{t('addLead')}</Txt>
+        <CutDemo size={demo} />
         <View style={styles.tips}>
           {([['closet', 'tip1'], ['star', 'tip2'], ['photos', 'tip3']] as const).map(([icon, key], i) => (
             <Animated.View key={key} entering={FadeInDown.delay(80 + i * 60)} style={styles.tip}>
@@ -282,9 +286,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   fill: { flex: 1 },
   centered: { textAlign: 'center' },
-  pick: { paddingHorizontal: 20, paddingTop: 12, gap: 12 },
-  tips: { marginTop: 20, gap: 4 },
-  tip: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.line },
+  pick: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 12 },
+  tips: { gap: 0 },
+  tip: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line },
   foot: { paddingHorizontal: 20, paddingTop: 12, gap: 10 },
   row: { flexDirection: 'row' },
   review: { paddingHorizontal: 20, paddingBottom: 24, gap: 22, alignSelf: 'center', width: '100%', maxWidth: 560 },

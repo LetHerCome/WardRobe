@@ -5,6 +5,7 @@ const WORDS: [Category, RegExp][] = [
   ['shoes', /shoe|sneaker|boot|sandal|footwear|loafer|high.?heel|slipper/],
   ['bag', /\bbag|handbag|backpack|purse|luggage|tote|satchel|briefcase/],
   ['accessory', /sunglass|eyeglass|glasses|goggles|\bhat|\bcap\b|beanie|scarf|\bbelt|\btie\b|necktie|jewel|necklace|bracelet|earring|\bring\b|watch|glove|headgear|helmet/],
+  ['top', /dress shirt/],
   ['dress', /dress|gown|sundress|jumpsuit|romper/],
   ['outer', /jacket|\bcoat|blazer|outerwear|parka|raincoat|cardigan|suit\b|vest\b|hoodie/],
   ['bottom', /jeans|denim|trouser|\bpants|shorts|skirt|miniskirt|legging|sweatpants/],

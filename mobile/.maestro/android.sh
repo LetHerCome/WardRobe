@@ -5,6 +5,9 @@ app=app.wardrobe.mobile
 layout() { maestro hierarchy 2>/dev/null | node .maestro/layout.js "$1"; }
 mkdir -p walk
 adb root >/dev/null; sleep 3; adb wait-for-device
+# A slow emulator's launcher may stop answering, and its alert would cover the app. Our own app stopping still fails: see the end.
+adb shell settings put global hide_error_dialogs 1
+adb shell am force-stop com.google.android.apps.nexuslauncher
 adb logcat -c
 # Written as it happens: the phone forgets its older lines.
 adb logcat -v time '*:E' ReactNativeJS:V WardrobeStudio:V > walk/log.txt &
@@ -40,4 +43,5 @@ rm -f walk/tab.yaml
 kill $watcher
 grep -iE 'ReactNativeJS|WardrobeStudio|FATAL|mlkit|subject_seg' walk/log.txt | head -40
 grep -A30 'FATAL EXCEPTION' walk/log.txt | head -40
+grep -A5 "ANR in $app" walk/log.txt && status=1
 exit $status

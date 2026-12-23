@@ -244,7 +244,7 @@ export default function VideoStudio() {
         }}
       />
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" scrollEnabled={!busy} contentContainerStyle={styles.body}>
-        <Tap testID="preview" silent to={0.98} disabled={busy} accessibilityLabel={t(playing ? 'pause' : 'play')} onPress={() => setPlaying((p) => !p)} style={styles.preview}>
+        <Tap testID="preview" silent to={0.98} disabled={busy} accessibilityLabel={t(playing ? 'pause' : 'play')} onPress={() => setPlaying((p) => !p)} style={[styles.preview, { backgroundColor: scene?.background[0] ?? C.card }]}>
           {scene && <ReelPlayer scene={scene} cast={cast} width={preview} playing={playing} style={styles.phone} />}
           {!playing && !busy && (
             <Animated.View entering={pop()} exiting={FadeOut.duration(140)} style={styles.play}>
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.paper },
   flex: { flex: 1 },
   body: { paddingBottom: 24, gap: 26 },
-  preview: { alignSelf: 'center', ...round(34), backgroundColor: C.ink, ...shadow('0 18px 44px rgba(17,17,20,0.18)', 10) },
+  preview: { alignSelf: 'center', ...round(34), ...shadow('0 18px 44px rgba(17,17,20,0.18)', 10) },
   phone: { ...round(34) },
   play: { position: 'absolute', alignSelf: 'center', top: '42%', width: 76, height: 76 },
   playGlass: { width: 76, height: 76, alignItems: 'center', justifyContent: 'center', paddingLeft: 4 },

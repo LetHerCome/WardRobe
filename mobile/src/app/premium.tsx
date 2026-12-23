@@ -20,7 +20,7 @@ import { rise } from '@/ui/motion';
 import { goBack } from '@/ui/Screen';
 import { Tap } from '@/ui/Tap';
 import { C, round, SPRING } from '@/ui/theme';
-import { toast, ToastHost } from '@/ui/Toast';
+import { toast } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
 import { ReelPlayer } from '@/video/ReelPlayer';
 
@@ -113,8 +113,6 @@ export default function Premium() {
           <Link label={t('privacy')} onPress={() => router.push('/privacy')} />
         </View>
       </View>
-      {/* On iPhone this page is a sheet above the rest of the app, messages included. */}
-      {Platform.OS === 'ios' && <ToastHost />}
       <RoundButton testID="close-premium" icon="close" label={t('close')} dark onPress={goBack} style={[styles.close, { top: Platform.OS === 'ios' ? 16 : insets.top + 8 }]} />
     </View>
   );

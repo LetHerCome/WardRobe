@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { interpolate, scrollTo, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
@@ -146,8 +146,13 @@ export function ZoomPage({ zoom, color, children }: { zoom: Zoom; color: string;
   );
 }
 
+/** On phones the whole scrolling part can already be pulled: what is inside must not ask for the same gesture twice. */
+const Pulled = createContext(false);
+
 /** Whatever answers to being dragged down. */
-export const Drag = ({ zoom, children }: { zoom: Zoom; children: ReactNode }) => <GestureDetector gesture={zoom.drag}>{children}</GestureDetector>;
+export function Drag({ zoom, children }: { zoom: Zoom; children: ReactNode }) {
+  return useContext(Pulled) ? children : <GestureDetector gesture={zoom.drag}>{children}</GestureDetector>;
+}
 
 /** The part of a page that scrolls. On phones all of it can be pulled down; in a browser, only what is inside `Drag`. */
 export function ZoomScroll({ zoom, ...props }: { zoom: Zoom } & Omit<ScrollViewProps, 'onScroll' | 'ref'>) {
@@ -156,7 +161,7 @@ export function ZoomScroll({ zoom, ...props }: { zoom: Zoom } & Omit<ScrollViewP
     scrolled.value = e.contentOffset.y;
   });
   const scroll = <Animated.ScrollView {...props} ref={list} onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never" />;
-  return WEB ? scroll : <GestureDetector gesture={zoom.both}>{scroll}</GestureDetector>;
+  return WEB ? scroll : <Pulled value><GestureDetector gesture={zoom.both}>{scroll}</GestureDetector></Pulled>;
 }
 
 const styles = StyleSheet.create({

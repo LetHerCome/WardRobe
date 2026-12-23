@@ -19,6 +19,7 @@ import { Button, RoundButton } from '@/ui/Button';
 import { confirm } from '@/ui/confirm';
 import { Field, Input } from '@/ui/Field';
 import { Group, Row } from '@/ui/List';
+import { Veil } from '@/ui/Page';
 import { Empty, goBack, TopBar, WritingScreen } from '@/ui/Screen';
 import { C, shadow, tight, W } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
@@ -140,6 +141,7 @@ function GarmentPage({ garment }: { garment: Garment }) {
               </Animated.View>
             </Animated.View>
           </ZoomScroll>
+          <View pointerEvents="none" style={[styles.top, { height: insets.top + 54 }]}><Veil y={zoom.scrolled} from={width * TILE.tall - 110} /></View>
           <View pointerEvents="box-none" style={[styles.bar, { top: insets.top + 6 }]}>
             <Animated.View style={buttons}><RoundButton testID="back" icon="close" label={t('close')} onPress={() => zoom.leave()} /></Animated.View>
             <Animated.View style={buttons}>
@@ -161,6 +163,7 @@ const styles = StyleSheet.create({
   name: { position: 'absolute', ...W.semibold },
   body: { paddingHorizontal: 20, paddingTop: 22, gap: 26, alignSelf: 'center', width: '100%' },
   more: { gap: 10 },
+  top: { position: 'absolute', left: 0, right: 0, top: 0 },
   bar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
   // The page fades out behind the button instead of ending at it.
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 34, backgroundImage: 'linear-gradient(rgba(242,242,247,0), rgba(242,242,247,0.96) 46%)' },

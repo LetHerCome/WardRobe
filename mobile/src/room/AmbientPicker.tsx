@@ -19,6 +19,7 @@ export function AmbientPicker({ value, onChange, ring = C.ink }: { value: string
         return (
           <Tap
             key={a.id}
+            testID={`ambient-${a.id}`}
             to={0.86}
             accessibilityLabel={`${t('changeRoom')} ${i + 1}${locked ? `, ${t('unlock')}` : ''}`}
             accessibilityState={{ selected: a.id === value }}

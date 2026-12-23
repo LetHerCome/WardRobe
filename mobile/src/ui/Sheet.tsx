@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -78,6 +79,8 @@ export function Sheet({ open, onClose, title, closeLabel, children }: { open: bo
   if (!shown) return null;
   return (
     <Above>
+      {/* The edge of the phone goes black behind the app. */}
+      {open && <StatusBar style="light" />}
       <View style={styles.root} accessibilityViewIsModal pointerEvents={open ? 'auto' : 'none'}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.shade, shade]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} />

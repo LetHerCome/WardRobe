@@ -59,18 +59,23 @@ export function PageTitle({ y, title, right, back, note }: Head & { note?: strin
   );
 }
 
+/** What scrolls fades away under the top of the phone instead of being cut by a line, or read through the clock. */
+export function Veil({ y, from }: { y: SharedValue<number>; from: number }) {
+  const style = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [from, from + 34], [0, 1], 'clamp') }));
+  return <Animated.View pointerEvents="none" style={[styles.veil, style]} />;
+}
+
 /** What stays at the top: the buttons, and the title once the big one has gone under. */
 export function PageBar({ y, title, right, back }: Head) {
   const { top } = useSafeAreaInsets();
   const { t } = useWords();
-  const veil = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [6, 40], [0, 1], 'clamp') }));
   const small = useAnimatedStyle(() => ({
     opacity: interpolate(y.value, [30, 52], [0, 1], 'clamp'),
     transform: [{ translateY: interpolate(y.value, [30, 56], [10, 0], 'clamp') }],
   }));
   return (
     <View pointerEvents="box-none" style={[styles.bar, { height: top + BAR, paddingTop: top + 4 }]}>
-      <Animated.View pointerEvents="none" style={[styles.veil, veil]} />
+      <Veil y={y} from={6} />
       <View style={styles.side}>{back && <RoundButton testID="back" icon="back" label={t('back')} onPress={goBack} />}</View>
       <Animated.View pointerEvents="none" style={[styles.name, small]} aria-hidden>
         <Txt kind="strong" numberOfLines={1} accessibilityRole="none">{title}</Txt>
@@ -101,7 +106,6 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 20, gap: 22, width: '100%', maxWidth: 620, alignSelf: 'center' },
   head: { transformOrigin: 'left bottom', gap: 2 },
   bar: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
-  // Things fade away under the bar instead of being cut by a line.
   veil: { position: 'absolute', left: 0, right: 0, top: 0, bottom: -18, backgroundImage: 'linear-gradient(rgba(242,242,247,0.97), rgba(242,242,247,0.94) 62%, rgba(242,242,247,0))' },
   side: { width: 88, flexDirection: 'row' },
   right: { justifyContent: 'flex-end' },

@@ -28,10 +28,11 @@ touch_at 790 1000
 look 02-photo
 touch_at 540 2260 8
 go samples 12
+touch_at 950 230; touch_at 262 488; look 05-backdrops; touch_at 950 230
 maestro test .maestro/you.yaml | tail -8
 sleep 3; look 03-home
+touch_at 950 230; touch_at 131 488; touch_at 950 230; look 03-sky
 adb shell input swipe 700 1000 250 1000 200; sleep 0.3; look 04-sliding; sleep 3
-touch_at 950 230; look 05-backdrops; touch_at 950 230
 touch_at 960 2050; adb shell input text 'festa%sdi%sLuca%ssabato%salle%s22'; sleep 4; look 06-appointment
 back; back
 touch_at 340 2272; touch_at 290 1200 6; look 07-garment

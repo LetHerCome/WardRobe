@@ -125,7 +125,7 @@ export default function RootLayout() {
   }
   return (
     <GestureHandlerRootView style={styles.root}>
-      <StatusBar style="auto" />
+      <StatusBar style="dark" />
       <AboveHost>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.paper }, ...PUSH }} screenLayout={({ route, children }) => <Arrive name={route.name}>{children}</Arrive>}>
           <Stack.Screen name="(tabs)" />

@@ -194,7 +194,7 @@ export default function Today() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style={ink === '#FFFFFF' ? 'light' : 'dark'} />
+      {focused && <StatusBar style={ink === '#FFFFFF' ? 'light' : 'dark'} />}
       <Backdrop heaven={heaven} floor={stage.y + stage.h}>
         {room.id === SKY && sky && <Air sky={sky.sky} dark={dark} width={width} height={height} playing={focused} />}
       </Backdrop>
@@ -335,7 +335,8 @@ const styles = StyleSheet.create({
   call: { position: 'absolute', left: 20, right: 20, bottom: 12, alignItems: 'center' },
   pill: { minHeight: 40, paddingHorizontal: 18, justifyContent: 'center' },
   real: { minHeight: 46, ...round(23), paddingHorizontal: 20 },
-  inviteBox: { width: '100%', maxWidth: 340 },
+  // Down to the floor, or shoes would stick out from under it.
+  inviteBox: { width: '100%', maxWidth: 340, marginBottom: -6 },
   invite: { padding: 20, gap: 6 },
   inviteButton: { marginTop: 12 },
   centered: { textAlign: 'center' },

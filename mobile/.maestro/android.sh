@@ -1,5 +1,7 @@
 #!/bin/bash
 # Walks through the app on the emulator and keeps what it sees in ./walk
+export MAESTRO_CLI_NO_ANALYTICS=1
+app=app.wardrobe.mobile
 mkdir -p walk
 adb logcat -c
 adb install -r WardRobe-prova.apk || exit 1
@@ -8,13 +10,22 @@ adb shell 'for f in /sdcard/Pictures/*.jpg; do am broadcast -a android.intent.ac
 status=0
 maestro test .maestro/walk.yaml || status=1
 adb root >/dev/null; sleep 3
-adb pull /data/data/app.wardrobe.mobile/cache/reels walk/free || status=1
+adb pull /data/data/$app/cache/reels walk/free && bash .maestro/reels.sh walk/free || status=1
 if [ $status = 0 ]; then
   maestro test .maestro/premium.yaml || status=1
-  adb pull /data/data/app.wardrobe.mobile/cache/reels walk/premium
+  adb pull /data/data/$app/cache/reels walk/premium && bash .maestro/reels.sh walk/premium || status=1
 fi
 maestro test .maestro/add.yaml || status=1
 adb exec-out screencap -p > walk/99-last.png
+
+adb shell wm size
+for tab in index closet looks me; do
+  printf 'appId: %s\n---\n- launchApp\n- tapOn: { id: tab-%s }\n- waitForAnimationToEnd: { timeout: 2000 }\n' $app $tab > walk/tab.yaml
+  maestro test walk/tab.yaml >/dev/null && maestro hierarchy 2>/dev/null | node .maestro/layout.js $tab
+done
+rm -f walk/tab.yaml
+
 adb logcat -d -v time '*:E' ReactNativeJS:V WardrobeStudio:V > walk/log.txt
+grep -E 'ReactNativeJS|WardrobeStudio|FATAL' walk/log.txt | head -40
 grep -A30 'FATAL EXCEPTION' walk/log.txt | head -40
 exit $status

@@ -5,7 +5,7 @@ appId: app.wardrobe.mobile
     permissions: { all: allow }
 - extendedWaitUntil: { visible: { id: shuffle }, timeout: 60000 }
 - takeScreenshot: walk/01-room
-- swipe: { start: 75%, 30%, end: 25%, 30%, duration: 250 }
+- swipe: { start: "75%, 30%", end: "25%, 30%", duration: 250 }
 - tapOn: { id: shuffle }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: walk/02-shuffled

@@ -39,7 +39,7 @@ jobs:
         run: |
           npx expo export --platform android --output-dir out | tail -3
           mkdir -p swap/assets && cp out/_expo/static/js/android/*.hbc swap/assets/index.android.bundle
-          zip -qd WardRobe-prova.apk 'META-INF/*' assets/index.android.bundle || true
+          zip -qd WardRobe-prova.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/MANIFEST.MF' assets/index.android.bundle || true
           (cd swap && zip -q0 ../WardRobe-prova.apk assets/index.android.bundle)
           tools=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
           $tools/zipalign -p -f 4 WardRobe-prova.apk ready.apk

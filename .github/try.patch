@@ -34,6 +34,34 @@ index cd5879b..33532eb 100644
        <AboveHost>
          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.paper }, ...PUSH }} screenLayout={({ route, children }) => <Arrive name={route.name}>{children}</Arrive>}>
            <Stack.Screen name="(tabs)" />
+diff --git a/mobile/src/app/garment/[id].tsx b/mobile/src/app/garment/[id].tsx
+index ee46319..bace5b1 100644
+--- a/mobile/src/app/garment/[id].tsx
++++ b/mobile/src/app/garment/[id].tsx
+@@ -19,6 +19,7 @@ import { Button, RoundButton } from '@/ui/Button';
+ import { confirm } from '@/ui/confirm';
+ import { Field, Input } from '@/ui/Field';
+ import { Group, Row } from '@/ui/List';
++import { Veil } from '@/ui/Page';
+ import { Empty, goBack, TopBar, WritingScreen } from '@/ui/Screen';
+ import { C, shadow, tight, W } from '@/ui/theme';
+ import { Txt } from '@/ui/Txt';
+@@ -140,6 +141,7 @@ function GarmentPage({ garment }: { garment: Garment }) {
+               </Animated.View>
+             </Animated.View>
+           </ZoomScroll>
++          <View pointerEvents="none" style={[styles.top, { height: insets.top + 54 }]}><Veil y={zoom.scrolled} from={width * TILE.tall - 110} /></View>
+           <View pointerEvents="box-none" style={[styles.bar, { top: insets.top + 6 }]}>
+             <Animated.View style={buttons}><RoundButton testID="back" icon="close" label={t('close')} onPress={() => zoom.leave()} /></Animated.View>
+             <Animated.View style={buttons}>
+@@ -161,6 +163,7 @@ const styles = StyleSheet.create({
+   name: { position: 'absolute', ...W.semibold },
+   body: { paddingHorizontal: 20, paddingTop: 22, gap: 26, alignSelf: 'center', width: '100%' },
+   more: { gap: 10 },
++  top: { position: 'absolute', left: 0, right: 0, top: 0 },
+   bar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
+   // The page fades out behind the button instead of ending at it.
+   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 34, backgroundImage: 'linear-gradient(rgba(242,242,247,0), rgba(242,242,247,0.96) 46%)' },
 diff --git a/mobile/src/app/premium.tsx b/mobile/src/app/premium.tsx
 index 94fd3de..b4d16d4 100644
 --- a/mobile/src/app/premium.tsx
@@ -52,6 +80,44 @@ index 94fd3de..b4d16d4 100644
        <ScrollView contentContainerStyle={[styles.body, { paddingTop: Platform.OS === 'ios' ? 20 : insets.top + 12 }]}>
          {show && (
            <Animated.View entering={rise(0)} style={styles.hero}>
+diff --git a/mobile/src/ui/Page.tsx b/mobile/src/ui/Page.tsx
+index 2604a8c..0a09ab2 100644
+--- a/mobile/src/ui/Page.tsx
++++ b/mobile/src/ui/Page.tsx
+@@ -59,18 +59,23 @@ export function PageTitle({ y, title, right, back, note }: Head & { note?: strin
+   );
+ }
+ 
++/** What scrolls fades away under the top of the phone instead of being cut by a line, or read through the clock. */
++export function Veil({ y, from }: { y: SharedValue<number>; from: number }) {
++  const style = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [from, from + 34], [0, 1], 'clamp') }));
++  return <Animated.View pointerEvents="none" style={[styles.veil, style]} />;
++}
++
+ /** What stays at the top: the buttons, and the title once the big one has gone under. */
+ export function PageBar({ y, title, right, back }: Head) {
+   const { top } = useSafeAreaInsets();
+   const { t } = useWords();
+-  const veil = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [6, 40], [0, 1], 'clamp') }));
+   const small = useAnimatedStyle(() => ({
+     opacity: interpolate(y.value, [30, 52], [0, 1], 'clamp'),
+     transform: [{ translateY: interpolate(y.value, [30, 56], [10, 0], 'clamp') }],
+   }));
+   return (
+     <View pointerEvents="box-none" style={[styles.bar, { height: top + BAR, paddingTop: top + 4 }]}>
+-      <Animated.View pointerEvents="none" style={[styles.veil, veil]} />
++      <Veil y={y} from={6} />
+       <View style={styles.side}>{back && <RoundButton testID="back" icon="back" label={t('back')} onPress={goBack} />}</View>
+       <Animated.View pointerEvents="none" style={[styles.name, small]} aria-hidden>
+         <Txt kind="strong" numberOfLines={1} accessibilityRole="none">{title}</Txt>
+@@ -101,7 +106,6 @@ const styles = StyleSheet.create({
+   body: { paddingHorizontal: 20, gap: 22, width: '100%', maxWidth: 620, alignSelf: 'center' },
+   head: { transformOrigin: 'left bottom', gap: 2 },
+   bar: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
+-  // Things fade away under the bar instead of being cut by a line.
+   veil: { position: 'absolute', left: 0, right: 0, top: 0, bottom: -18, backgroundImage: 'linear-gradient(rgba(242,242,247,0.97), rgba(242,242,247,0.94) 62%, rgba(242,242,247,0))' },
+   side: { width: 88, flexDirection: 'row' },
+   right: { justifyContent: 'flex-end' },
 diff --git a/mobile/src/ui/Sheet.tsx b/mobile/src/ui/Sheet.tsx
 index cfaaf58..b59369e 100644
 --- a/mobile/src/ui/Sheet.tsx

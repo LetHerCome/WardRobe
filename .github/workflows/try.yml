@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        light: [day, night]
+        light: [with, with2, without, without2]
     env:
       EXPO_PUBLIC_DEMO: '1'
       CI: '1'

@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "WardRobe uses the camera to photograph your clothes.",
+    "NSPhotoLibraryUsageDescription": "WardRobe uses the photos you pick to put clothes in your closet.",
+    "NSPhotoLibraryAddUsageDescription": "WardRobe saves the videos you create to your photos."
+  }
+}

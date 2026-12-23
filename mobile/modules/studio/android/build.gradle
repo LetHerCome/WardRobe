@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.wardrobestudio'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.wardrobestudio"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  implementation "androidx.exifinterface:exifinterface:1.3.7"
+  // Both models live in Google Play services, so they add almost nothing to the app's size.
+  implementation "com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1"
+  implementation "com.google.android.gms:play-services-mlkit-image-labeling:16.0.8"
+}

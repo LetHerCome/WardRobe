@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center' },
   // The light the runway throws on the wall behind it.
   glow: { position: 'absolute', left: -40, right: -40, top: -120, bottom: -90, backgroundImage: 'radial-gradient(circle at 50% 50%, rgba(217,185,138,0.34), rgba(217,185,138,0) 68%)' },
-  phone: { ...round(28), backgroundColor: '#000000', ...shadow('0 24px 60px rgba(0,0,0,0.5)', 20, '#000000') },
+  phone: { ...round(28), ...shadow('0 24px 60px rgba(0,0,0,0.5)', 20, '#000000') },
   list: { gap: 12, paddingHorizontal: 8 },
   feature: { flexDirection: 'row', gap: 14, alignItems: 'center' },
   plans: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },

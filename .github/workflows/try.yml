@@ -1,0 +1,72 @@
+# Temporary: finds out what makes the app heavy on Android, by taking one thing away at a time.
+name: Try
+
+on:
+  push:
+    paths: ['.github/workflows/try.yml', '.github/try.sh']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: try-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        without: [nothing, shadows, inset, gradients, motion, svg]
+    env:
+      EXPO_PUBLIC_DEMO: '1'
+      CI: '1'
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: gh run download 51424641293 -R ${{ github.repository }} -n WardRobe-prova-android
+      - name: Take it away
+        run: |
+          case ${{ matrix.without }} in
+            shadows) grep -rl boxShadow src | xargs sed -i 's/boxShadow:/noShadow:/g' ;;
+            inset) sed -i "s/boxShadow: 'inset/noShadow: 'inset/g" src/ui/Glass.tsx ;;
+            gradients) grep -rl backgroundImage src | xargs sed -i 's/backgroundImage:/noImage:/g' ;;
+            motion) sed -i 's/const moving = .*/const moving = false;/' src/today/Air.tsx; sed -i 's/const still = .*/const still = true;/' src/app/welcome.tsx ;;
+            svg) sed -i 's/const wet = .*/if (width) return null; const wet = false;/' src/today/Air.tsx; sed -i 's/<Silhouette .*//' src/app/welcome.tsx ;;
+          esac
+          git diff --stat
+      - name: Put the new code in the copy
+        run: |
+          npx expo export --platform android --output-dir out | tail -3
+          mkdir -p swap/assets && cp out/_expo/static/js/android/*.hbc swap/assets/index.android.bundle
+          zip -qd WardRobe-prova.apk 'META-INF/*' assets/index.android.bundle || true
+          (cd swap && zip -q0 ../WardRobe-prova.apk assets/index.android.bundle)
+          tools=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          $tools/zipalign -p -f 4 WardRobe-prova.apk ready.apk
+          keytool -genkeypair -keystore k.jks -storepass android -keypass android -alias a -dname CN=a -keyalg RSA -validity 99 2>/dev/null
+          $tools/apksigner sign --ks k.jks --ks-pass pass:android ready.apk
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          disable-animations: false
+          working-directory: mobile
+          script: bash ../.github/try.sh

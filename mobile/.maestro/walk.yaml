@@ -12,6 +12,13 @@ appId: app.wardrobe.mobile
 - tapOn: { id: you-later }
 - extendedWaitUntil: { visible: { id: add-you }, timeout: 20000 }
 - takeScreenshot: walk/03-empty
+# A plain wall instead of the sky: the rain never stands still, and every step would wait for it to.
+- tapOn: { id: ambient }
+- extendedWaitUntil: { visible: { id: ambient-studio }, timeout: 10000 }
+- tapOn: { id: ambient-studio }
+- tapOn: { id: ambient }
+- extendedWaitUntil: { notVisible: { id: ambient-studio }, timeout: 10000 }
+- takeScreenshot: walk/03-wall
 # Drawn clothes, which only trial copies accept.
 - openLink: wardrobe://samples
 - tapOn: { text: "Open", optional: true }
@@ -20,13 +27,6 @@ appId: app.wardrobe.mobile
 - swipe: { start: "70%, 30%", end: "25%, 30%", duration: 250 }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: walk/04-swiped
-# A plain wall instead of the sky: the rain never stands still, and every step would wait for it to.
-- tapOn: { id: ambient }
-- extendedWaitUntil: { visible: { id: ambient-studio }, timeout: 10000 }
-- tapOn: { id: ambient-studio }
-- tapOn: { id: ambient }
-- extendedWaitUntil: { notVisible: { id: ambient-studio }, timeout: 10000 }
-- takeScreenshot: walk/04-wall
 - tapOn: { id: shuffle }
 - waitForAnimationToEnd: { timeout: 4000 }
 - tapOn: { id: save-look }

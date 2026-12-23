@@ -58,7 +58,7 @@ export function SkyLine({ today, ink }: { today: Today | null; ink: string }) {
 
   return (
     <>
-      <Tap testID="sky" to={0.985} disabled={!can} accessibilityLabel={says ? `${date}. ${says.title}. ${says.detail} ${says.wear}` : date} onPress={() => setOpen(true)} style={styles.box}>
+      <Tap testID="sky" to={0.985} disabled={!can} accessibilityLabel={says ? `${date}. ${says.title}. ${says.detail} ${says.wear}` : date} onPress={() => setOpen(true)} style={[styles.box, can && styles.whole]}>
         <Txt kind="label" color={ink} style={styles.date}>{date}</Txt>
         {says ? (
           <Animated.View entering={FadeIn.duration(320)} style={styles.now}>
@@ -152,6 +152,8 @@ function Places({ onDone }: { onDone: () => void }) {
 
 const styles = StyleSheet.create({
   box: { flex: 1 },
+  // The person does not move when the weather arrives.
+  whole: { minHeight: 86 },
   date: { opacity: 0.86 },
   now: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   lines: { flex: 1, gap: 1 },

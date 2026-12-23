@@ -219,7 +219,8 @@ export default function Today() {
         </Animated.View>
       )}
 
-      <View style={styles.stage} onLayout={(e) => setStage({ y: e.nativeEvent.layout.y, w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      {/* A real view, or what is still arriving in it would stay behind when it moves. */}
+      <View collapsable={false} style={styles.stage} onLayout={(e) => setStage({ y: e.nativeEvent.layout.y, w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {stage.h > 0 && (
           <Figure width={stage.w} height={stage.h} avatar={person} ink={ink} made={fit ? undefined : made} drawing={!!drawing && drawing === key} spin={spin} without={fit?.id} onSwipe={pick} onTap={openPiece} onHold={onHold} />
         )}

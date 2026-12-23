@@ -34,7 +34,7 @@ export default function Premium() {
   const [busy, setBusy] = useState(false);
   const plan = plans.find((p) => p.id === id) ?? plans[0];
   const show = useShow();
-  const small = Math.min(width * 0.44, (height * 0.34 * WIDTH) / HEIGHT, 220);
+  const small = Math.min(width * 0.44, (height * 0.28 * WIDTH) / HEIGHT, 220);
 
   const purchase = async () => {
     if (!plan) return;
@@ -147,9 +147,9 @@ function PlanCard({ plan, on, onPress }: { plan: Plan; on: boolean; onPress: () 
   const { t } = useWords();
   const k = useDerivedValue(() => withSpring(on ? 1 : 0, SPRING.snappy), [on]);
   const dot = useAnimatedStyle(() => ({ transform: [{ scale: k.value }] }));
-  const sub = [plan.trialDays ? t('trial', { n: plan.trialDays }) : null, plan.perMonth ? t('equals', { price: plan.perMonth }) : null].filter(Boolean).join(', ');
+  const sub = [plan.trialDays ? t('trial', { n: plan.trialDays }) : null, plan.perMonth ? t('equals', { price: plan.perMonth }) : null].filter(Boolean).join('\n');
   return (
-    <Tap testID={`plan-${plan.period}`} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${t(NAME[plan.period])}, ${plan.price} ${t(EACH[plan.period])}${sub ? `, ${sub}` : ''}`} onPress={onPress} style={[styles.plan, { borderColor: on ? LIME : 'rgba(255,255,255,0.22)' }]}>
+    <Tap testID={`plan-${plan.period}`} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${t(NAME[plan.period])}, ${plan.price} ${t(EACH[plan.period])}${sub ? `, ${sub.replace('\n', ', ')}` : ''}`} onPress={onPress} style={[styles.plan, { borderColor: on ? LIME : 'rgba(255,255,255,0.22)' }]}>
       <View style={styles.top}>
         <Txt kind="strong" color="#FFFFFF" style={styles.flex}>{t(NAME[plan.period])}</Txt>
         <View style={styles.radio}>

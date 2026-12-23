@@ -83,6 +83,7 @@ function clearBackground(canvas: HTMLCanvasElement): boolean {
     push(y * w);
     push(y * w + w - 1);
   }
+  const edge = [0, 1, 2].map((c) => queue.reduce((s, i) => s + at(i)[c]!, 0) / queue.length) as [number, number, number];
   let cleared = 0;
   while (queue.length) {
     const i = queue.pop()!;
@@ -93,7 +94,9 @@ function clearBackground(canvas: HTMLCanvasElement): boolean {
     for (const n of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
       if (n < 0 || n >= w * h || seen[n]) continue;
       const [r2, g2, b2] = at(n);
-      if (Math.abs(r - r2) + Math.abs(g - g2) + Math.abs(b - b2) < 26) push(n);
+      const step = Math.abs(r - r2) + Math.abs(g - g2) + Math.abs(b - b2);
+      const away = Math.abs(edge[0] - r2) + Math.abs(edge[1] - g2) + Math.abs(edge[2] - b2);
+      if (away < 60 || (step < 18 && away < 120)) push(n);
     }
   }
   ctx.putImageData(image, 0, 0);

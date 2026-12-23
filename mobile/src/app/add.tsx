@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withTiming, ZoomIn } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CutDemo } from '@/closet/CutDemo';
@@ -99,6 +99,7 @@ export default function AddClothes() {
   }
 
   if (jobs.length) {
+    const piece = Math.min(170, Math.sqrt(((width - 40) * height * 0.3) / Math.max(1, added.length)) * 0.8);
     const tryOn = () => {
       const s = useStore.getState();
       const outfit: Outfit = { ...s.outfit };
@@ -119,7 +120,7 @@ export default function AddClothes() {
           <Txt kind="hero" style={styles.centered}>{added.length === 1 ? t('addedOne') : t('addedMany', { n: added.length })}</Txt>
           <View style={styles.pile}>
             {added.map((g, i) => (
-              <Animated.View key={g.id} entering={FadeInDown.delay(120 + i * 70).springify().damping(12).stiffness(170)} style={styles.pileItem}>
+              <Animated.View key={g.id} entering={FadeInDown.delay(120 + i * 70).springify().damping(12).stiffness(170)} style={{ width: piece, height: piece * 1.2 }}>
                 <GarmentImage image={g.image} label={g.name} style={styles.fill} />
               </Animated.View>
             ))}
@@ -235,9 +236,9 @@ function Review({ job, step, onLeave, onAdd, onSkip }: { job: Job; step: string;
         <View style={[styles.stage, { width: side, height: side * 0.86 }]}>
           {cut ? (
             <>
-              <Hanging image={cut.image} ratio={cut.ratio} width={side - 48} height={side * 0.86 - 44} label={draft.name} />
-              <Animated.View entering={FadeIn.delay(400)} style={styles.fix}>
-                <Button kind="quiet" icon="eraser" label={t('fixCut')} onPress={() => setEditing(true)} style={styles.fixButton} />
+              <Hanging image={cut.image} ratio={cut.ratio} width={side - 48} height={side * 0.86 - 92} label={draft.name} />
+              <Animated.View entering={FadeIn.delay(400)}>
+                <Button testID="fix-cut" kind="quiet" icon="eraser" label={t('fixCut')} onPress={() => setEditing(true)} style={styles.fixButton} />
               </Animated.View>
             </>
           ) : (
@@ -275,7 +276,7 @@ function Scanner({ height }: { height: number }) {
   }, [y]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value * height }] }));
   return (
-    <Animated.View entering={ZoomIn} style={[styles.scan, style]}>
+    <Animated.View entering={FadeIn} style={[styles.scan, style]}>
       <View style={styles.scanLine} />
     </Animated.View>
   );
@@ -292,13 +293,11 @@ const styles = StyleSheet.create({
   foot: { paddingHorizontal: 20, paddingTop: 12, gap: 10 },
   row: { flexDirection: 'row' },
   review: { paddingHorizontal: 20, paddingBottom: 24, gap: 22, alignSelf: 'center', width: '100%', maxWidth: 560 },
-  stage: { borderRadius: 28, backgroundColor: '#FFFFFF', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  fix: { position: 'absolute', right: 10, bottom: 10 },
+  stage: { borderRadius: 28, backgroundColor: '#FFFFFF', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 8 },
   fixButton: { minHeight: 42, borderRadius: 21, paddingHorizontal: 16 },
   status: { gap: 6 },
   scan: { position: 'absolute', left: 0, right: 0, top: -3 },
   scanLine: { height: 6, backgroundColor: C.accent },
   finish: { paddingHorizontal: 20, paddingTop: 12, gap: 28 },
   pile: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 },
-  pileItem: { width: 96, height: 116 },
 });

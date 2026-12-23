@@ -1,4 +1,5 @@
 import { AMBIENTS, type Ambient } from './ambients';
+import { inkOn, toLch } from './color';
 import { compose, DRAW_ORDER, FRAME_RATIO, type Placed } from './layout';
 import { seeded } from './style';
 import type { Category, Garment, Outfit, Wardrobe } from './types';
@@ -131,6 +132,14 @@ function watermark(stage: Stage, text: string | null, ink: (t: number) => string
   }
 }
 
+/** Whether a garment of this colour still stands out on top of `bg`. */
+function apart(bg: string, garment: string | undefined): boolean {
+  if (!garment) return true;
+  const [p, q] = [toLch(bg), toLch(garment)];
+  const [hp, hq] = [(p.h * Math.PI) / 180, (q.h * Math.PI) / 180];
+  return Math.hypot(p.l - q.l, p.c * Math.cos(hp) - q.c * Math.cos(hq), p.c * Math.sin(hp) - q.c * Math.sin(hq)) > 0.15;
+}
+
 const PARTS_LAST: Category[] = ['outer', 'bag', 'accessory'];
 
 /** The wardrobe spins like a fruit machine and stops on the outfit, one row per beat. */
@@ -151,7 +160,8 @@ function slot({ looks, wardrobe, hook, bpm, watermark: mark, seed = 1 }: ReelInp
 
   stage.bg = () => amb.bg;
   // A disc of the accent colour bursts from behind on the reveal.
-  stage.add({ kind: 'rect', color: amb.accent, w: 900, h: 900, radius: 450 }, (t) => {
+  const disc = [amb.accent, '#FFFFFF', amb.ink].find((c) => rows.every((r) => apart(c, wardrobe[r.id]!.colors[0]))) ?? amb.accent;
+  stage.add({ kind: 'rect', color: disc, w: 900, h: 900, radius: 450 }, (t) => {
     const k = span(t, reveal, reveal + 0.5);
     return k <= 0 ? HIDDEN : [CX, OUTFIT_TOP + 600, lerp(0.1, 1, outBack(k)), 0, 1];
   });
@@ -322,11 +332,7 @@ function build({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Scen
 }
 
 const dropRank = (c: Category) => ['shoes', 'bottom', 'dress', 'top', 'outer', 'bag', 'accessory'].indexOf(c);
-const accentInk = (a: Ambient) => AMBIENTS.find((x) => x.bg === a.accent)?.ink ?? inkFor(a.accent);
-const inkFor = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16);
-  return ((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114 > 150 ? '#14231D' : '#FFFFFF';
-};
+const accentInk = (a: Ambient) => inkOn(a.accent);
 
 /** Look after look walks through, the room changing colour each time, then all of them together. */
 function runway({ looks, wardrobe, hook, bpm, watermark: mark }: ReelInput): Scene {
@@ -396,7 +402,7 @@ function recap({ looks, wardrobe, hook, bpm, watermark: mark, stats, seed = 1 }:
   const c = b + 6 * beat; // palette
   const d = c + 5 * beat; // favourite look
   const end = d + 6 * beat;
-  const second = AMBIENTS.find((x) => x.bg === amb.accent) ?? { ...amb, bg: amb.accent, ink: inkFor(amb.accent) };
+  const second = AMBIENTS.find((x) => x.bg === amb.accent) ?? { ...amb, bg: amb.accent, ink: inkOn(amb.accent) };
   const room = (t: number) => (t < b || t >= c ? amb : second);
   stage.bg = (t) => room(t).bg;
 
@@ -437,7 +443,7 @@ function recap({ looks, wardrobe, hook, bpm, watermark: mark, stats, seed = 1 }:
     const w = 900 / bars.length;
     stage.add({ kind: 'rect', color, w: Math.ceil(w), h: 1100, radius: 0 }, (t) => {
       if (t < c || t >= d) return HIDDEN;
-      const k = outBack(span(t, c + i * 0.1, c + 0.45 + i * 0.1));
+      const k = outQuint(span(t, c + i * 0.1, c + 0.6 + i * 0.1));
       return [CX - 450 + w * (i + 0.5), 370 + 550 + (1 - k) * 1500, 1, 0, 1];
     });
   });

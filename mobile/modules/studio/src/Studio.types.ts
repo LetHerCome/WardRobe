@@ -3,7 +3,12 @@ export type Picture = {
   height: number;
   /** 32x32 premultiplied RGBA, for working out the main colours. */
   pixels: number[];
+  /** 48x96 silhouette, 0 to 255, for working out the shape. */
+  mask: number[];
 };
+
+/** `box` is where the result was in the picture it came from: left, top, width and height, from 0 to 1. */
+export type EditResult = Picture & { box: [number, number, number, number] };
 
 export type CutoutResult = Picture & {
   /** `none` when the phone could not tell the garment from the background. */
@@ -40,7 +45,7 @@ export type StudioScene = {
 export type Studio = {
   cutout(input: string, output: string): Promise<CutoutResult>;
   /** `points` are x, y pairs from 0 to 1. `width` is the brush, as a share of the picture's width. */
-  edit(input: string, output: string, mode: 'keep' | 'erase', points: number[], width: number): Promise<Picture>;
+  edit(input: string, output: string, mode: 'keep' | 'erase', points: number[], width: number): Promise<EditResult>;
   /** Resolves with no file written when cancelled. */
   renderVideo(scene: StudioScene, output: string): Promise<void>;
   cancelVideo(): void;

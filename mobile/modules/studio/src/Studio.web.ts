@@ -1,10 +1,10 @@
 import { getBlob, putBlob } from '@/lib/blobs.web';
 
-import type { CutoutResult, Picture, Studio, StudioScene } from './Studio.types';
+import type { CutoutResult, EditResult, Picture, Studio, StudioScene } from './Studio.types';
 
 /**
  * The same functions for the browser, so the whole app can be tried without a phone.
- * Browsers cannot find a garment in a photo, so here only plain backgrounds are removed.
+ * Browsers cannot find a garment in a photo by themselves: here plain backgrounds are removed, unless the page helps.
  */
 type Listener = (e: { progress: number }) => void;
 const listeners = new Set<Listener>();
@@ -24,7 +24,7 @@ function canvasOf(w: number, h: number) {
   return { canvas, ctx: canvas.getContext('2d', { willReadFrequently: true })! };
 }
 
-function trim(source: HTMLCanvasElement): HTMLCanvasElement | null {
+function trim(source: HTMLCanvasElement): { canvas: HTMLCanvasElement; box: EditResult['box'] } | null {
   const { width: w, height: h } = source;
   const { data } = source.getContext('2d')!.getImageData(0, 0, w, h);
   let [minX, minY, maxX, maxY] = [w, h, -1, -1];
@@ -40,7 +40,7 @@ function trim(source: HTMLCanvasElement): HTMLCanvasElement | null {
   if (maxX - minX <= 8 || maxY - minY <= 8) return null;
   const { canvas, ctx } = canvasOf(maxX - minX + 1, maxY - minY + 1);
   ctx.drawImage(source, -minX, -minY);
-  return canvas;
+  return { canvas, box: [minX / w, minY / h, canvas.width / w, canvas.height / h] };
 }
 
 function describe(source: HTMLCanvasElement): Picture {
@@ -52,7 +52,11 @@ function describe(source: HTMLCanvasElement): Picture {
     const a = data[i + 3]!;
     pixels.push((data[i]! * a) / 255, (data[i + 1]! * a) / 255, (data[i + 2]! * a) / 255, a);
   }
-  return { width: source.width, height: source.height, pixels };
+  const small = canvasOf(48, 96).ctx;
+  small.drawImage(source, 0, 0, 48, 96);
+  const shape = small.getImageData(0, 0, 48, 96).data;
+  const mask = Array.from({ length: 48 * 96 }, (_, i) => shape[i * 4 + 3]!);
+  return { width: source.width, height: source.height, pixels, mask };
 }
 
 const save = (canvas: HTMLCanvasElement, output: string) =>
@@ -104,20 +108,45 @@ function clearBackground(canvas: HTMLCanvasElement): boolean {
   return share > 0.08 && share < 0.96;
 }
 
-async function cutout(input: string, output: string): Promise<CutoutResult> {
+declare global {
+  interface Window {
+    /** How much every pixel belongs to the person or the garment, from 0 to 1. The page of the browser copy may offer it: see `preview`. */
+    wardrobeEyes?: (picture: HTMLCanvasElement, what: 'person' | 'garment') => Promise<Float32Array | null>;
+  }
+}
+
+/** Takes the background away with the help of the page, when it offers any. */
+async function look(canvas: HTMLCanvasElement, what: 'person' | 'garment'): Promise<boolean> {
+  try {
+    const mask = await window.wardrobeEyes?.(canvas, what);
+    if (!mask) return false;
+    const ctx = canvas.getContext('2d')!;
+    const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    // A steeper slope takes off the thin veil of wall that is left around the edge.
+    for (let i = 0; i < mask.length; i++) image.data[i * 4 + 3] = 255 * Math.max(0, Math.min(1, (mask[i]! - 0.45) * 2.6));
+    ctx.putImageData(image, 0, 0);
+    return true;
+  } catch (error) {
+    console.warn('Could not look at the photo', error);
+    return false;
+  }
+}
+
+export async function cutout(input: string, output: string, what: 'person' | 'garment' = 'garment'): Promise<CutoutResult> {
   const img = await loadImage(input);
-  const k = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+  const k = Math.min(1, (window.wardrobeEyes ? 1300 : 900) / Math.max(img.naturalWidth, img.naturalHeight));
   const { canvas, ctx } = canvasOf(img.naturalWidth * k, img.naturalHeight * k);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   const work = canvasOf(canvas.width, canvas.height);
   work.ctx.drawImage(canvas, 0, 0);
-  const subject = clearBackground(work.canvas) ? trim(work.canvas) : null;
+  const found = (await look(work.canvas, what)) || clearBackground(work.canvas);
+  const subject = found ? trim(work.canvas)?.canvas : null;
   const final = subject ?? canvas;
   await save(final, output);
   return { ...describe(final), method: subject ? 'subject' : 'none', labels: [] };
 }
 
-async function edit(input: string, output: string, mode: 'keep' | 'erase', points: number[], width: number): Promise<Picture> {
+async function edit(input: string, output: string, mode: 'keep' | 'erase', points: number[], width: number): Promise<EditResult> {
   const img = await loadImage(input);
   const { canvas, ctx } = canvasOf(img.naturalWidth, img.naturalHeight);
   ctx.lineCap = 'round';
@@ -138,8 +167,8 @@ async function edit(input: string, output: string, mode: 'keep' | 'erase', point
   }
   const final = trim(canvas);
   if (!final) throw new Error('Nothing left in the picture');
-  await save(final, output);
-  return describe(final);
+  await save(final.canvas, output);
+  return { ...describe(final.canvas), box: final.box };
 }
 
 /** Draws one frame. Shared with the preview tests. */

@@ -32,7 +32,7 @@ import kotlin.math.roundToInt
 internal class Cutout(private val context: Context) {
   fun run(input: Uri, output: File): Map<String, Any> {
     val photo = load(input, 1800)
-    val subject = subject(photo)?.let(::trim)
+    val subject = subject(photo)?.let(::trim)?.image
     val final = shrink(subject ?: photo, MAX_SIDE)
     write(final, output)
     return describe(final) + mapOf("method" to if (subject != null) "subject" else "none", "labels" to labels(photo))
@@ -66,8 +66,8 @@ internal class Cutout(private val context: Context) {
       canvas.drawPath(path, paint)
     }
     val trimmed = trim(result) ?: throw StudioException("Nothing left in the picture")
-    write(trimmed, output)
-    return describe(trimmed)
+    write(trimmed.image, output)
+    return describe(trimmed.image) + mapOf("box" to trimmed.box)
   }
 
   // ML Kit ----------------------------------------------------------------------
@@ -155,8 +155,11 @@ internal class Cutout(private val context: Context) {
     return Bitmap.createScaledBitmap(image, max(1, (image.width * k).roundToInt()), max(1, (image.height * k).roundToInt()), true)
   }
 
+  /** What is left of a picture, and where it was: left, top, width and height from 0 to 1. */
+  private class Trimmed(val image: Bitmap, val box: List<Double>)
+
   /** Crops away the empty border. Null when nothing visible is left. */
-  private fun trim(image: Bitmap): Bitmap? {
+  private fun trim(image: Bitmap): Trimmed? {
     val (w, h) = image.width to image.height
     val pixels = IntArray(w * h)
     image.getPixels(pixels, 0, w, 0, 0, w, h)
@@ -173,7 +176,11 @@ internal class Cutout(private val context: Context) {
       }
     }
     if (maxX - minX <= 8 || maxY - minY <= 8) return null
-    return Bitmap.createBitmap(image, minX, minY, maxX - minX + 1, maxY - minY + 1)
+    val (width, height) = maxX - minX + 1 to maxY - minY + 1
+    return Trimmed(
+      Bitmap.createBitmap(image, minX, minY, width, height),
+      listOf(minX.toDouble() / w, minY.toDouble() / h, width.toDouble() / w, height.toDouble() / h),
+    )
   }
 
   private fun write(image: Bitmap, file: File) {
@@ -181,7 +188,7 @@ internal class Cutout(private val context: Context) {
     if (!written) throw StudioException("Could not write the picture")
   }
 
-  /** Size plus a 32x32 thumbnail, from which JavaScript works out the main colours. */
+  /** Size, a 32x32 thumbnail for the main colours, and a 48x96 silhouette for the shape. JavaScript works out the rest. */
   private fun describe(image: Bitmap): Map<String, Any> {
     val small = Bitmap.createScaledBitmap(image, 32, 32, true)
     val pixels = IntArray(32 * 32)
@@ -191,7 +198,9 @@ internal class Cutout(private val context: Context) {
       val a = p ushr 24
       listOf(((p shr 16) and 255) * a / 255, ((p shr 8) and 255) * a / 255, (p and 255) * a / 255, a)
     }
-    return mapOf("width" to image.width, "height" to image.height, "pixels" to rgba)
+    val shape = IntArray(48 * 96)
+    Bitmap.createScaledBitmap(image, 48, 96, true).getPixels(shape, 0, 48, 0, 0, 48, 96)
+    return mapOf("width" to image.width, "height" to image.height, "pixels" to rgba, "mask" to shape.map { it ushr 24 })
   }
 
   private companion object {

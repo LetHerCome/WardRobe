@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WardRobe, prova nel browser</title>
+<meta name="claude:search" content="Playable browser copy of WardRobe, a wardrobe app in Italian and English. Add a full-length photo of yourself, photograph your clothes, swipe them on your own figure, see today's weather and write appointments. On a computer it shows inside a phone frame; on a phone it fills the screen. Virtual closet, outfit planner.">
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:#DEDEDA;color:#17181B;font:17px/1.55 "Sofia Sans",system-ui,sans-serif}
+  iframe{border:0;display:block;width:100%;height:100%;background:#F3F3F1}
+  aside{display:none}
+  @media (min-width:700px){
+    body{display:flex;align-items:center;justify-content:center;gap:72px;padding:24px}
+    iframe{flex:none;width:390px;height:min(844px,calc(100vh - 48px));border-radius:46px;box-shadow:0 0 0 9px #17181B,0 50px 90px -40px rgba(23,24,27,.6)}
+  }
+  @media (min-width:960px){
+    aside{display:block;max-width:340px}
+    h1{font:500 58px/1.02 "Bodoni Moda","Didot",serif;letter-spacing:-1.4px;margin:0 0 22px}
+    p{margin:0 0 14px;color:#4C4F54}
+  }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500&family=Sofia+Sans:wght@400;500&display=swap">
+</head>
+<body>
+<aside>
+  <h1>Provala con la tua foto</h1>
+  <p>Metti una foto a figura intera, poi fotografa due o tre capi e scorrili con il dito, o con il mouse, sulla tua figura.</p>
+  <p>Le foto restano in questo browser: nessuno le riceve. Il meteo qui è di esempio, i promemoria suonano solo sul telefono e Premium si apre senza pagare.</p>
+</aside>
+<iframe src="app.html" title="WardRobe" allow="clipboard-write; fullscreen"></iframe>
+</body>
+</html>

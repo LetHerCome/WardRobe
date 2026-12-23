@@ -71,13 +71,13 @@ export default function Premium() {
         <View style={styles.list}>
           {(['pf1', 'pf2', 'pf3', 'pf4'] as const).map((key, i) => (
             <Animated.View key={key} entering={FadeInDown.delay(80 + i * 60)} style={styles.feature}>
-              <Icon name="check" color={LIME} size={22} weight={2.8} />
+              <Icon name="check" color={GOLD} size={22} weight={2.8} />
               <Txt color="#FFFFFF" style={styles.flex}>{t(key)}</Txt>
             </Animated.View>
           ))}
         </View>
         {active ? (
-          <Txt kind="heading" color={LIME}>{t('premiumActive')}</Txt>
+          <Txt kind="heading" color={GOLD}>{t('premiumActive')}</Txt>
         ) : status === 'unavailable' ? (
           <View style={styles.off}>
             <Txt color="#FFFFFF">{t('storeOff')}</Txt>
@@ -90,13 +90,13 @@ export default function Premium() {
             ))}
           </View>
         )}
-        <Txt kind="small" color="#A9B8B0">{t('freeStays')}</Txt>
+        <Txt kind="small" color="#A9ABB0">{t('freeStays')}</Txt>
       </ScrollView>
       <View style={[styles.foot, { paddingBottom: insets.bottom + 12 }]}>
         {!active && plan && status !== 'unavailable' && (
           <>
             <Button testID="buy" kind="accent" busy={busy} label={plan.trialDays ? t('startTrial', { n: plan.trialDays }) : t('subscribe')} onPress={purchase} />
-            <Txt kind="small" color="#A9B8B0" style={styles.legal}>
+            <Txt kind="small" color="#A9ABB0" style={styles.legal}>
               {plan.period === 'lifetime'
                 ? t('legalForever', { price: plan.price })
                 : t(plan.trialDays ? 'legalTrial' : 'legal', { plan: t(NAME[plan.period]).toLowerCase(), n: plan.trialDays, price: plan.price, period: t(EACH[plan.period]) })}
@@ -117,7 +117,7 @@ export default function Premium() {
   );
 }
 
-const LIME = '#CDE25A';
+const GOLD = '#D9B98A';
 
 /** Their own clothes on a runway: what Premium makes, not a stock picture of it. */
 function useShow() {
@@ -151,7 +151,7 @@ function PlanCard({ plan, on, onPress }: { plan: Plan; on: boolean; onPress: () 
   const dot = useAnimatedStyle(() => ({ transform: [{ scale: k.value }] }));
   const sub = [plan.trialDays ? t('trial', { n: plan.trialDays }) : null, plan.perMonth ? t('equals', { price: plan.perMonth }) : null].filter(Boolean).join('\n');
   return (
-    <Tap testID={`plan-${plan.period}`} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${t(NAME[plan.period])}, ${plan.price} ${t(EACH[plan.period])}${sub ? `, ${sub.replace('\n', ', ')}` : ''}`} onPress={onPress} style={[styles.plan, { borderColor: on ? LIME : 'rgba(255,255,255,0.22)' }]}>
+    <Tap testID={`plan-${plan.period}`} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${t(NAME[plan.period])}, ${plan.price} ${t(EACH[plan.period])}${sub ? `, ${sub.replace('\n', ', ')}` : ''}`} onPress={onPress} style={[styles.plan, { borderColor: on ? GOLD : 'rgba(255,255,255,0.22)' }]}>
       <View style={styles.top}>
         <Txt kind="strong" color="#FFFFFF" style={styles.flex}>{t(NAME[plan.period])}</Txt>
         <View style={styles.radio}>
@@ -159,15 +159,15 @@ function PlanCard({ plan, on, onPress }: { plan: Plan; on: boolean; onPress: () 
         </View>
       </View>
       <Txt kind="heading" color="#FFFFFF">{plan.price}</Txt>
-      <Txt kind="small" color="#A9B8B0">{t(EACH[plan.period])}</Txt>
-      {!!sub && <Txt kind="small" color={LIME} style={styles.sub}>{sub}</Txt>}
+      <Txt kind="small" color="#A9ABB0">{t(EACH[plan.period])}</Txt>
+      {!!sub && <Txt kind="small" color={GOLD} style={styles.sub}>{sub}</Txt>}
     </Tap>
   );
 }
 
 const Link = ({ label, onPress }: { label: string; onPress: () => void }) => (
   <Tap hitSlop={12} accessibilityRole="link" onPress={onPress}>
-    <Txt kind="small" color="#D5DED8" style={styles.link}>{label}</Txt>
+    <Txt kind="small" color="#D6D7DA" style={styles.link}>{label}</Txt>
   </Tap>
 );
 
@@ -185,8 +185,8 @@ const styles = StyleSheet.create({
   plan: { flexGrow: 1, flexBasis: 140, borderWidth: 2, borderRadius: 22, padding: 16 },
   top: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   sub: { marginTop: 8 },
-  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#D5DED8', alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: LIME },
+  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#D6D7DA', alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: GOLD },
   off: { gap: 14 },
   foot: { paddingHorizontal: 20, paddingTop: 12, gap: 10, width: '100%', maxWidth: 560, alignSelf: 'center' },
   legal: { textAlign: 'center' },

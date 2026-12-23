@@ -1,17 +1,18 @@
 import { useFonts } from 'expo-font';
-import * as ImagePicker from 'expo-image-picker';
-import { router, SplashScreen } from 'expo-router';
+import { Redirect, router, SplashScreen, usePathname } from 'expo-router';
 import Stack from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useWords } from '@/lib/i18n';
 import { leftBehind } from '@/lib/leftBehind';
 import { prepareImages, sweepImages } from '@/lib/media';
+import { photosLeftBehind } from '@/lib/photos';
 import { startPremium } from '@/lib/premium';
-import { useDisk, useStore } from '@/lib/store';
+import { onReminderTap, planReminders } from '@/lib/reminders';
+import { picturesOf, useDisk, useStore } from '@/lib/store';
 import { Button } from '@/ui/Button';
 import { Empty } from '@/ui/Screen';
 import { FONT_FILES } from '@/ui/fonts';
@@ -25,7 +26,7 @@ function useWardrobeReady() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const open = async () => {
-      const images = Object.values(useStore.getState().garments).map((g) => g.image);
+      const images = picturesOf(useStore.getState());
       // Only tidy up when the list of clothes was really there, or every picture would look left over.
       if (useDisk.getState().found) {
         try {
@@ -45,15 +46,35 @@ function useWardrobeReady() {
 
 /** Android may close the app behind the camera. The photo is still there when it opens again. */
 function usePhotosLeftBehind(ready: boolean) {
+  const [looked, setLooked] = useState(false);
   useEffect(() => {
-    if (!ready || Platform.OS !== 'android') return;
-    ImagePicker.getPendingResultAsync()
-      .then((result) => {
-        if (!result || !('assets' in result) || !result.assets?.length) return;
-        leftBehind.photos = result.assets.map((a) => a.uri);
-        router.push('/add');
+    if (!ready) return;
+    photosLeftBehind()
+      .then((found) => {
+        if (!found) return;
+        Object.assign(leftBehind, found);
+        // The first steps look for it by themselves.
+        if (useStore.getState().welcomed) setTimeout(() => router.push(found.purpose === 'you' ? '/you' : '/add'));
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setLooked(true));
+  }, [ready]);
+  return looked;
+}
+
+/** Reminders follow the appointments, and a tap on one opens its appointment. */
+function useReminders(ready: boolean) {
+  useEffect(() => {
+    if (!ready) return;
+    void planReminders();
+    const stop = useStore.subscribe((s, old) => {
+      if (s.appointments !== old.appointments || s.reminders !== old.reminders || s.language !== old.language || s.looks !== old.looks) void planReminders();
+    });
+    const untap = onReminderTap((appointment) => router.navigate({ pathname: '/', params: { appointment } }));
+    return () => {
+      stop();
+      untap();
+    };
   }, [ready]);
 }
 
@@ -69,15 +90,19 @@ export default function RootLayout() {
     void startPremium();
   }, []);
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
-  }, [ready]);
-
-  useEffect(() => {
     if (saveFailed) toast(t('saveFailed'));
   }, [saveFailed, t]);
-  usePhotosLeftBehind(ready && !unreadable);
+  const looked = usePhotosLeftBehind(ready && !unreadable);
+  const welcomed = useStore((s) => s.welcomed);
+  const path = usePathname();
+  useReminders(ready && !unreadable && welcomed);
 
-  if (!ready) return null;
+  const open = ready && (looked || unreadable);
+  useEffect(() => {
+    if (open) SplashScreen.hideAsync();
+  }, [open]);
+
+  if (!open) return null;
   if (unreadable) {
     return (
       <View style={styles.trouble}>
@@ -92,6 +117,8 @@ export default function RootLayout() {
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.paper } }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="you" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
         <Stack.Screen name="add" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
         <Stack.Screen name="video" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="premium" options={{ presentation: 'modal' }} />
@@ -100,6 +127,7 @@ export default function RootLayout() {
         <Stack.Screen name="garment/[id]" />
         <Stack.Screen name="look/[id]" />
       </Stack>
+      {!welcomed && path !== '/welcome' && path !== '/samples' && <Redirect href="/welcome" />}
       <ToastHost />
     </GestureHandlerRootView>
   );

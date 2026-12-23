@@ -7,18 +7,18 @@ const make = (id: string, bg: string, accent: string, premium: boolean): Ambient
   return { id, bg, accent, premium, ink, soft: ink === '#FFFFFF' ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.55)' };
 };
 
-/** The rooms a look can hang in. They colour the dressing room and every video. */
+/** The paper behind the person, and behind every video. */
 export const AMBIENTS: Ambient[] = [
-  make('sky', '#C9D8E6', '#EC5A32', false),
-  make('sage', '#C6D6BE', '#A3172E', false),
-  make('peach', '#F4C7AE', '#2B58D9', false),
-  make('chalk', '#EDECE6', '#EC5A32', true),
-  make('butter', '#F3DF8E', '#2F6B4F', true),
-  make('lime', '#CDE25A', '#C2331B', true),
-  make('lilac', '#CDBFF0', '#D13B1A', true),
-  make('coral', '#EE5A34', '#F6E27A', true),
-  make('cobalt', '#2B50D8', '#CDE25A', true),
-  make('night', '#14231D', '#F4C7AE', true),
+  make('studio', '#DDDDD9', '#741B2F', false),
+  make('pearl', '#C7CCD3', '#1D3A4C', false),
+  make('sage', '#BCC5B6', '#741B2F', false),
+  make('blush', '#DEC8C0', '#17181B', true),
+  make('butter', '#EADFBE', '#1E4A43', true),
+  make('leather', '#8A5338', '#F1E3CC', true),
+  make('bordeaux', '#5E1526', '#E9C8BE', true),
+  make('petrol', '#1D4148', '#E7C98B', true),
+  make('cobalt', '#23408F', '#E5E2D6', true),
+  make('night', '#17181B', '#D9B98A', true),
 ];
 
 export const DEFAULT_AMBIENT = AMBIENTS[0]!;

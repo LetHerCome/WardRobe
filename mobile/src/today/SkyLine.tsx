@@ -1,0 +1,161 @@
+import { useEffect, useMemo, useState } from 'react';
+import { AppState, FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+
+import { findCities, type City } from '@/lib/cities';
+import { useWords } from '@/lib/i18n';
+import { locate } from '@/lib/locate';
+import { hasServer } from '@/lib/server';
+import { readToday, type Today } from '@/lib/sky';
+import { useStore } from '@/lib/store';
+import { madeUp, refreshForecast, useForecast } from '@/lib/weather';
+import { Button } from '@/ui/Button';
+import { Input } from '@/ui/Field';
+import { Icon } from '@/ui/Icon';
+import { Sheet } from '@/ui/Sheet';
+import { Tap } from '@/ui/Tap';
+import { C } from '@/ui/theme';
+import { toast } from '@/ui/Toast';
+import { Txt } from '@/ui/Txt';
+
+/** Today's weather, asked again whenever the app comes back. */
+export function useSky(): Today | null {
+  const place = useStore((s) => s.place);
+  const kept = useStore((s) => s.forecast);
+  const live = useForecast();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const look = () => {
+      setNow(new Date());
+      void refreshForecast();
+    };
+    look();
+    const listener = AppState.addEventListener('change', (state) => state === 'active' && look());
+    const timer = setInterval(look, 600000);
+    return () => {
+      listener.remove();
+      clearInterval(timer);
+    };
+  }, [place]);
+  const hours = live.hours.length ? live.hours : kept && place && kept.for === `${place.lat},${place.lon}` ? kept.hours : [];
+  return useMemo(() => readToday(hours, now), [hours, now]);
+}
+
+/** The day and its sky, in two lines at the top of the home. */
+export function SkyLine({ today, ink }: { today: Today | null; ink: string }) {
+  const words = useWords();
+  const { t } = words;
+  const place = useStore((s) => s.place);
+  const failed = useForecast((s) => s.failed);
+  const [open, setOpen] = useState(false);
+  const says = today && words.sky(today);
+  const can = hasServer || madeUp;
+  const date = words.longDay(new Date());
+
+  return (
+    <>
+      <Tap testID="sky" to={0.985} disabled={!can} accessibilityLabel={says ? `${date}. ${says.title}. ${says.detail} ${says.wear}` : date} onPress={() => setOpen(true)} style={styles.box}>
+        {says ? (
+          <Animated.View key={says.title} entering={FadeIn.duration(320)} style={styles.lines}>
+            <Txt kind="small" color={ink}>{date}</Txt>
+            <View style={styles.title}>
+              <Txt kind="title" color={ink} numberOfLines={1} adjustsFontSizeToFit style={styles.shrink}>{says.title}</Txt>
+              <Icon name={today.sky} size={26} color={ink} weight={1.5} />
+            </View>
+            <Txt kind="small" color={ink} numberOfLines={2}>{says.detail} {says.wear}</Txt>
+          </Animated.View>
+        ) : (
+          <View style={styles.lines}>
+            <Txt kind="title" color={ink} numberOfLines={1} adjustsFontSizeToFit>{date}</Txt>
+            {can && (
+              <View style={styles.ask}>
+                <Icon name="pin" size={15} color={ink} />
+                <Txt kind="small" color={ink}>{t(place && failed ? 'weatherOff' : 'choosePlace')}</Txt>
+              </View>
+            )}
+          </View>
+        )}
+      </Tap>
+      <SkySheet open={open} onClose={() => setOpen(false)} today={today} />
+    </>
+  );
+}
+
+function SkySheet({ open, onClose, today }: { open: boolean; onClose: () => void; today: Today | null }) {
+  const { t } = useWords();
+  const place = useStore((s) => s.place);
+  const [changing, setChanging] = useState(false);
+  const asking = changing || !today;
+  return (
+    <Sheet open={open} onClose={() => { onClose(); setChanging(false); }} closeLabel={t('close')} title={asking ? t('placeTitle') : t('nextHours')}>
+      {asking ? (
+        <Places onDone={() => { setChanging(false); onClose(); }} />
+      ) : (
+        <View style={styles.sheet}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.hours}>
+            {today.hours.map((h, i) => (
+              <View key={i} style={styles.hour}>
+                <Txt kind="small" color={C.muted}>{h.hour}:00</Txt>
+                <Icon name={h.sky} size={26} color={C.ink} weight={1.5} />
+                <Txt kind="heading">{h.temp}°</Txt>
+              </View>
+            ))}
+          </ScrollView>
+          <Txt kind="small" color={C.muted}>{t(madeUp ? 'weatherExample' : 'weatherCredit')}</Txt>
+          {!madeUp && <Button kind="quiet" icon="pin" label={place?.name ?? t('choosePlace')} onPress={() => setChanging(true)} />}
+        </View>
+      )}
+    </Sheet>
+  );
+}
+
+function Places({ onDone }: { onDone: () => void }) {
+  const { t } = useWords();
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const found = findCities(text);
+  const choose = (place: City) => {
+    useStore.getState().set({ place });
+    onDone();
+  };
+  const here = async () => {
+    setBusy(true);
+    const place = await locate();
+    setBusy(false);
+    if (place) choose(place);
+    else toast(t('placeDenied'));
+  };
+  return (
+    <View style={styles.sheet}>
+      <Button testID="use-place" icon="pin" label={t('usePlace')} busy={busy} onPress={here} />
+      <Txt kind="small" color={C.muted}>{t('placeNote')}</Txt>
+      <Input value={text} onChangeText={setText} placeholder={t('searchCity')} accessibilityLabel={t('searchCity')} autoCorrect={false} />
+      <FlatList
+        data={found}
+        keyExtractor={(c) => c.name}
+        keyboardShouldPersistTaps="handled"
+        style={styles.cities}
+        ListEmptyComponent={<Txt color={C.muted}>{t('noCity')}</Txt>}
+        renderItem={({ item }) => (
+          <Tap to={0.98} accessibilityLabel={item.name} onPress={() => choose(item)} style={styles.city}>
+            <Txt>{item.name}</Txt>
+          </Tap>
+        )}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { flex: 1 },
+  lines: { gap: 1 },
+  title: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  shrink: { flexShrink: 1 },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  sheet: { gap: 14 },
+  bleed: { marginHorizontal: -20 },
+  hours: { gap: 22, paddingHorizontal: 20, paddingVertical: 6 },
+  hour: { alignItems: 'center', gap: 8 },
+  cities: { height: 240 },
+  city: { minHeight: 48, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: C.line },
+});

@@ -1,8 +1,10 @@
 import Studio from '@/modules/studio';
+import { cutout as cutPicture } from '@/modules/studio/src/Studio.web';
 
-import { blobUrl, deleteBlob, getBlob, preloadBlobs } from './blobs.web';
+import { blobUrl, deleteBlob, getBlob, preloadBlobs, putBlob } from './blobs.web';
+import { plainBody, readBody } from './body';
 import { guessCategory } from './labels';
-import type { Cut } from './media';
+import type { Cut, Piece, Portrait } from './media';
 import { dominantColors } from './palette';
 import { SAMPLES } from './samples';
 import { sampleFile } from './sampleFile';
@@ -24,10 +26,33 @@ export async function cutout(photo: string): Promise<Cut> {
   return { image, ratio, colors: dominantColors(r.pixels), category: guessCategory(r.labels, ratio), clean: r.method === 'subject' };
 }
 
-export async function editCut(source: string, mode: 'keep' | 'erase', points: number[], width: number) {
+export async function editCut(source: string, mode: 'keep' | 'erase', points: number[], width: number): Promise<Piece> {
   const image = fresh();
   const r = await Studio.edit(source, image, mode, points, width);
-  return { image, ratio: r.width / r.height, colors: dominantColors(r.pixels) };
+  return { image, ratio: r.width / r.height, colors: dominantColors(r.pixels), box: r.box };
+}
+
+export async function portrait(photo: string): Promise<Portrait> {
+  const image = fresh();
+  const r = await cutPicture(photo, image, 'person');
+  const ratio = r.width / r.height;
+  const cut = r.method === 'subject';
+  return { image, ratio, cut, body: cut ? readBody(r.mask, ratio) : plainBody(ratio) };
+}
+
+export async function saveMade(base64: string, mime: string, transparent: boolean): Promise<Portrait> {
+  const source = `data:${mime};base64,${base64}`;
+  if (!transparent) return portrait(source);
+  const image = fresh();
+  const r = await Studio.edit(source, image, 'erase', [], 0);
+  const ratio = r.width / r.height;
+  return { image, ratio, cut: true, body: readBody(r.mask, ratio) };
+}
+
+export async function keepPhoto(uri: string): Promise<string> {
+  const image = fresh();
+  await putBlob(image, await (await fetch(uri)).blob());
+  return image;
 }
 
 export function deleteImage(image: string) {

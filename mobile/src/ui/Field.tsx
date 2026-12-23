@@ -14,7 +14,7 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 }
 
 export function Input({ style, ...props }: TextInputProps) {
-  return <TextInput placeholderTextColor="#7C8A83" selectionColor={C.accent} maxFontSizeMultiplier={1.5} {...props} style={[styles.input, style]} />;
+  return <TextInput placeholderTextColor="#808388" selectionColor={C.accent} maxFontSizeMultiplier={1.5} {...props} style={[styles.input, style]} />;
 }
 
 const styles = StyleSheet.create({

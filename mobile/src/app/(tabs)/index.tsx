@@ -1,294 +1,288 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, {
-  Easing, FadeIn, FadeOut, interpolate, interpolateColor, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming,
-} from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInUp, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { scheduleOnRN } from 'react-native-worklets';
 
+import { FORMAL, type Kind } from '@/lib/agenda';
 import { ambient } from '@/lib/ambients';
 import { challengeOf, streak } from '@/lib/challenges';
 import { dayKey } from '@/lib/days';
 import { useWords } from '@/lib/i18n';
-import { FRAME_RATIO } from '@/lib/layout';
-import { uid, useStore } from '@/lib/store';
+import { usePremium } from '@/lib/premium';
+import { seasonFor } from '@/lib/sky';
+import { madeKey, uid, useStore } from '@/lib/store';
 import { byCategory, outfitItems, outfitKey, seasonOf, shuffle } from '@/lib/style';
+import { askLeft, canTryOn, photograph, useTryOn } from '@/lib/tryOn';
 import type { Category, Outfit, Season } from '@/lib/types';
+import { useAgenda } from '@/lib/useAgenda';
 import { useToday } from '@/lib/useToday';
 import { AmbientPicker } from '@/room/AmbientPicker';
-import { ChallengePill } from '@/room/ChallengePill';
-import { Stage } from '@/room/Stage';
-import { Button, Chip, RoundButton } from '@/ui/Button';
-import { OutfitView } from '@/ui/Garment';
+import { AppointmentSheet, type Open } from '@/today/AppointmentSheet';
+import { Backdrop } from '@/today/Backdrop';
+import { Figure } from '@/today/Figure';
+import { FitLayer } from '@/today/FitLayer';
+import { NextUp } from '@/today/NextUp';
+import { Rail } from '@/today/Rail';
+import { NOBODY } from '@/today/Silhouette';
+import { SkyLine, useSky } from '@/today/SkyLine';
+import { Button, RoundButton } from '@/ui/Button';
+import { confirm } from '@/ui/confirm';
 import { haptic } from '@/ui/haptics';
 import { hopTab } from '@/ui/TabBar';
-import { SPRING } from '@/ui/theme';
+import { C } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
 
 const FLIP: Record<Season, Season> = { spring: 'autumn', summer: 'winter', autumn: 'spring', winter: 'summer' };
+/** With Premium the photo is made by itself, once the finger has been still this long. */
+const STILL = 2200;
 
-export default function DressingRoom() {
-  const { t, challenge: challengeText } = useWords();
+export default function Today() {
+  const words = useWords();
+  const { t, challenge: challengeText } = words;
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const state = useStore();
-  const { outfit, garments, looks, challengeDays, hints } = state;
+  const { outfit, garments, looks, challengeDays, hints, avatar } = state;
+  const premium = usePremium((s) => s.active);
   const room = ambient(state.ambient);
+  const params = useLocalSearchParams<{ appointment?: string; suggest?: Kind; what?: string }>();
 
   const items = useMemo(() => Object.values(garments), [garments]);
   const rows = useMemo(() => byCategory(items), [items]);
-  const [stage, setStage] = useState({ w: 0, h: 0 });
-  const [locked, setLocked] = useState<ReadonlySet<Category>>(new Set());
+  const [stage, setStage] = useState({ y: 0, w: 0, h: 0 });
   const [spin, setSpin] = useState(0);
   const [painting, setPainting] = useState(false);
-  const [flying, setFlying] = useState<Outfit | null>(null);
+  const [fitting, setFitting] = useState<string | null>(null);
+  const [open, setOpen] = useState<Open>(null);
   const recent = useRef<string[]>([]);
-  const pulls = useRef(0);
+  /** The hint covers the shoes: it shows for a moment only. */
+  const [telling, setTelling] = useState(false);
 
-  const now = new Date();
   const today = useToday();
+  const sky = useSky();
+  const { list } = useAgenda();
+  const now = new Date();
+
+  // A reminder brings here, with its appointment open.
+  useEffect(() => {
+    if (!params.appointment) return;
+    setOpen(useStore.getState().appointments.find((a) => a.id === params.appointment) ?? null);
+    router.setParams({ appointment: undefined });
+  }, [params.appointment]);
+
+  const dressable = Object.keys(outfit).length > 0 && !!avatar;
+  useEffect(() => {
+    if (!dressable) return;
+    const timers = [setTimeout(() => setTelling(true), 900), setTimeout(() => setTelling(false), 6500)];
+    return () => timers.forEach(clearTimeout);
+  }, [dressable]);
+
   // Fixed for the day, even while clothes are being added.
   const challenge = useMemo(() => challengeOf(new Date(), items), [today, items.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const won = challengeDays.includes(today);
-
   /** Only an outfit somebody put together today can win, not the one found on opening the app. */
   const judge = useCallback((next: Outfit) => {
     const s = useStore.getState();
     const date = new Date();
     if (!challenge || s.challengeDays.includes(dayKey(date))) return;
-    if (challenge.won(outfitItems(next, s.garments), { wears: s.wears, now: date })) {
-      s.winChallenge(dayKey(date));
-      haptic.win();
-    }
-  }, [challenge]);
+    if (!challenge.won(outfitItems(next, s.garments), { wears: s.wears, now: date })) return;
+    s.winChallenge(dayKey(date));
+    haptic.win();
+    toast(t('challengeWon'));
+  }, [challenge, t]);
 
-  const onSwipe = useCallback((slot: Category, id: string) => {
-    useStore.getState().setSlot(slot, id);
-    useStore.getState().learn('swipe');
+  const pick = useCallback((slot: Category, id: string | undefined) => {
+    const s = useStore.getState();
+    if (id) s.setSlot(slot, id);
+    else s.takeOff(slot);
+    s.learn('swipe');
     judge(useStore.getState().outfit);
   }, [judge]);
-
-  const onTap = useCallback((slot: Category) => {
-    const s = useStore.getState();
-    const name = s.garments[s.outfit[slot] ?? '']?.name ?? '';
-    setLocked((old) => {
-      const next = new Set(old);
-      if (!next.delete(slot)) next.add(slot);
-      return next;
-    });
-    toast(t(locked.has(slot) ? 'unlocked' : 'locked', { name }));
-    s.learn('lock');
-  }, [locked, t]);
-
+  const openPiece = useCallback((slot: Category) => {
+    const id = useStore.getState().outfit[slot];
+    if (id) router.push({ pathname: '/garment/[id]', params: { id } });
+  }, []);
   const onHold = useCallback((id: string) => {
     haptic.tap();
-    router.push({ pathname: '/garment/[id]', params: { id } });
+    setFitting(id);
   }, []);
 
-  const wheel = useSharedValue(0);
-  const mix = () => {
-    const season = seasonOf(new Date());
-    const next = shuffle(items, { season: state.south ? FLIP[season] : season, locked, current: outfit, recent: recent.current });
+  const dress = (wear: { formal?: number } = {}) => {
+    const season = sky ? seasonFor(sky.temp) : state.south ? FLIP[seasonOf(new Date())] : seasonOf(new Date());
+    const next = shuffle(items, { season, layer: sky?.wear.layer, formal: wear.formal, current: outfit, recent: recent.current });
     recent.current = [outfitKey(next), ...recent.current].slice(0, 12);
-    wheel.value = withSequence(withTiming(1, { duration: 520, easing: Easing.out(Easing.cubic) }), withTiming(0, { duration: 0 }));
     setSpin((n) => n + 1);
-    pulls.current++;
     state.setOutfit(next);
     state.learn('swipe');
     // Wait for the last row to stop before calling it.
-    setTimeout(() => {
-      const s = useStore.getState();
-      if (outfitKey(s.outfit) === outfitKey(next)) judge(next);
-      if (pulls.current === 2 && !s.hints.includes('lock')) toast(t('hintLock'));
-    }, 1300);
+    setTimeout(() => outfitKey(useStore.getState().outfit) === outfitKey(next) && judge(next), 1300);
   };
-  const wheelStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${interpolate(wheel.value, [0, 1], [0, 8])}deg` }, { scale: 1 - Math.sin(wheel.value * Math.PI) * 0.04 }] }));
+  const suggest = (kind: Kind, what: string) => {
+    dress({ formal: FORMAL[kind] });
+    toast(t('suggested', { what }));
+  };
+  // Asked from the diary: the answer is here, on the person.
+  useEffect(() => {
+    if (!params.suggest) return;
+    suggest(params.suggest, params.what ?? '');
+    router.setParams({ suggest: undefined, what: undefined });
+    // Once for every request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.suggest]);
 
-  const flight = useSharedValue(0);
+  const saved = looks.find((l) => outfitKey(l.outfit) === outfitKey(outfit));
   const save = () => {
-    if (flying) return;
-    const same = looks.find((l) => outfitKey(l.outfit) === outfitKey(outfit) && l.ambient === room.id);
-    if (same) return router.push({ pathname: '/look/[id]', params: { id: same.id } });
+    if (saved) return router.push({ pathname: '/look/[id]', params: { id: saved.id } });
     const look = { id: uid(), name: t('lookNo', { n: looks.length + 1 }), outfit, ambient: room.id, createdAt: Date.now() };
-    setFlying(outfit);
-    haptic.tap();
-    flight.value = 0;
-    flight.value = withTiming(1, { duration: 520, easing: Easing.bezier(0.5, 0, 0.75, 0) }, (finished) => {
-      if (finished) scheduleOnRN(land);
-    });
-    function land() {
-      setFlying(null);
-      useStore.getState().addLook(look);
-      hopTab('looks');
-      haptic.win();
-      toast(t('lookSaved'), { label: t('see'), onPress: () => router.push({ pathname: '/look/[id]', params: { id: look.id } }) });
+    state.addLook(look);
+    hopTab('looks');
+    haptic.win();
+    toast(t('lookSaved'), { label: t('see'), onPress: () => router.push({ pathname: '/look/[id]', params: { id: look.id } }) });
+  };
+
+  // Real photos, when the service is there.
+  const key = avatar ? madeKey(avatar.id, outfit, garments) : '';
+  const made = state.made[key];
+  const { drawing, trouble, left } = useTryOn();
+  const pieces = outfitItems(outfit, garments).length;
+  const canPhotograph = canTryOn && !!avatar && pieces > 0 && !made;
+  // The photo leaves the phone only after a yes, and only an adult can give it.
+  const agreed = hints.includes('adult');
+  const makeReal = async () => {
+    if (left === 0) return router.push('/premium');
+    if (!agreed) {
+      if (!(await confirm({ title: t('realTitle'), text: t('realText'), yes: t('itsMe'), no: t('cancel') }))) return;
+      state.learn('adult');
     }
+    void photograph(outfit);
   };
-  // The look shrinks and drops into the Looks tab, the third of four.
-  const flyer = useAnimatedStyle(() => ({
-    opacity: interpolate(flight.value, [0, 0.8, 1], [1, 1, 0]),
-    transform: [
-      { translateX: interpolate(flight.value, [0, 1], [0, width * 0.125]) },
-      { translateY: interpolate(flight.value, [0, 0.25, 1], [0, -24, stage.h * 0.5 + 150]) },
-      { scale: interpolate(flight.value, [0, 0.25, 1], [1, 1.03, 0.07]) },
-      { rotate: `${interpolate(flight.value, [0, 1], [0, 14])}deg` },
-    ],
-  }));
+  useEffect(() => {
+    if (canTryOn && avatar) void askLeft();
+  }, [avatar, premium]);
+  useEffect(() => {
+    if (!premium || !agreed || !canPhotograph || fitting || left === 0) return;
+    const timer = setTimeout(() => void photograph(useStore.getState().outfit), STILL);
+    return () => clearTimeout(timer);
+  }, [premium, agreed, canPhotograph, key, fitting, left]);
+  useEffect(() => {
+    if (!trouble) return;
+    toast(t(`t-${trouble.why}`), trouble.why === 'quota' && !premium ? { label: 'Premium', onPress: () => router.push('/premium') } : undefined);
+  }, [trouble, premium, t]);
 
-  const wall = useSharedValue(1);
-  const [walls, setWalls] = useState({ from: room.bg, to: room.bg });
-  if (walls.to !== room.bg) setWalls({ from: walls.to, to: room.bg });
-  const paint = (id: string) => {
-    if (id === room.id) return;
-    wall.value = 0;
-    state.setAmbient(id);
-    wall.value = withTiming(1, { duration: 420 });
-  };
-  const wallStyle = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(wall.value, [0, 1], [walls.from, walls.to]) }), [walls]);
-
-  const toggle = (slot: Category) => {
-    const next = { ...outfit };
-    if (slot === 'dress') {
-      if (outfit.dress) {
-        delete next.dress;
-        next.top = rows.top[0]?.id;
-        next.bottom = rows.bottom[0]?.id;
-      } else {
-        delete next.top;
-        delete next.bottom;
-        next.dress = rows.dress[0]?.id;
-      }
-    } else if (outfit[slot]) delete next[slot];
-    else next[slot] = rows[slot][0]?.id;
-    setLocked((old) => new Set([...old].filter((s) => s !== slot && (slot !== 'dress' || (s !== 'top' && s !== 'bottom')))));
-    state.setOutfit(next);
-    judge(useStore.getState().outfit);
-  };
-
-  const canWear = rows.dress.length > 0 || (rows.top.length > 0 && rows.bottom.length > 0);
-  const empty = items.length === 0;
-  const missing = (['top', 'bottom', 'shoes'] as const).filter((c) => !rows[c].length && !(c !== 'shoes' && rows.dress.length));
-  const toggles = ([['dress', 'dressMode'], ['outer', 'withOuter'], ['bag', 'withBag'], ['accessory', 'withAccessory']] as const).filter(
-    ([c]) => rows[c].length > 0 && (c !== 'dress' || (rows.top.length > 0 && rows.bottom.length > 0)),
-  );
-  const unit = Math.min(stage.w, stage.h / FRAME_RATIO);
-  const canSave = Object.keys(outfit).length > 1;
+  const fit = fitting ? garments[fitting] : undefined;
+  const has = pieces > 0;
+  const thumb = Math.min(52, Math.max(40, (stage.h - 8 * 7) / 7));
+  const person = avatar ?? NOBODY;
 
   return (
-    <Animated.View style={[styles.screen, { paddingTop: insets.top + 8 }, wallStyle]}>
+    <View style={styles.screen}>
       <StatusBar style={room.ink === '#FFFFFF' ? 'light' : 'dark'} />
-      <View style={styles.header}>
-        <Txt kind="title" color={room.ink}>{t('room')}</Txt>
-        <Tapper bg={room.accent} ring={room.ink} label={t('changeRoom')} onPress={() => setPainting((p) => !p)} />
+      <Backdrop width={width} height={height} color={room.bg} floor={stage.y + stage.h} />
+      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+        <SkyLine today={sky} ink={room.ink} />
+        <RoundButton testID="ambient" icon="paint" label={t('changeRoom')} size={42} bg={room.soft} color={room.ink} onPress={() => setPainting((p) => !p)} />
       </View>
-
-      {painting ? (
-        <Animated.View key="paint" entering={FadeIn.duration(160)} exiting={FadeOut.duration(100)} style={styles.strip}>
-          <AmbientPicker value={room.id} onChange={paint} ring={room.ink} />
+      {painting && (
+        <Animated.View entering={FadeInUp.duration(180)} exiting={FadeOut.duration(100)} style={styles.strip}>
+          <AmbientPicker value={room.id} onChange={(id) => state.setAmbient(id)} ring={room.ink} />
         </Animated.View>
-      ) : !hints.includes('swipe') && canWear ? (
-        <Animated.View key="hint" entering={FadeIn.delay(500)} exiting={FadeOut.duration(100)} style={[styles.strip, styles.padded]}>
-          <View style={[styles.hint, { backgroundColor: room.ink }]}>
-            <Txt kind="small" color={room.bg}>{t('hintSwipe')}</Txt>
-          </View>
-        </Animated.View>
-      ) : challenge && canWear ? (
-        <Animated.View key="challenge" entering={FadeIn.duration(160)} exiting={FadeOut.duration(100)} style={[styles.strip, styles.padded]}>
-          <ChallengePill
-            id={challenge.id}
-            won={won}
-            streak={streak(challengeDays, now)}
-            ambient={room}
-            onPress={() => router.push({ pathname: '/video', params: { hook: t('hookChallenge', { what: challengeText(challenge.id) }) } })}
-          />
-        </Animated.View>
-      ) : null}
-
-      <View style={styles.stage} onLayout={(e) => setStage({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-        {empty ? (
-          <View style={styles.empty}>
-            <Txt kind="title" color={room.ink} style={styles.centered}>{t('emptyRoomTitle')}</Txt>
-            <Txt color={room.ink} style={styles.centered}>{t('emptyRoom')}</Txt>
-            <Button icon="camera" label={t('addClothes')} onPress={() => router.push('/add')} />
-          </View>
-        ) : stage.h > 0 ? (
-          <>
-            <View style={flying ? styles.away : undefined}>
-              <Stage width={stage.w} height={stage.h} ambient={room} spin={spin} locked={locked} onSwipe={onSwipe} onTap={onTap} onHold={onHold} />
-            </View>
-            {flying && (
-              <Animated.View pointerEvents="none" style={[styles.flyer, flyer]}>
-                <OutfitView outfit={flying} wardrobe={garments} width={unit} />
-              </Animated.View>
-            )}
-          </>
-        ) : null}
-      </View>
-
-      {!empty && (
-        <>
-          <View style={styles.toggles}>
-            {missing.map((c) => (
-              <Chip key={c} icon="plus" label={t('missing', { what: missingWord(c) })} bg={room.soft} ink={room.ink} onPress={() => router.push('/add')} />
-            ))}
-            {toggles.map(([slot, label]) => (
-              <Chip key={slot} testID={`toggle-${slot}`} label={t(label)} on={!!outfit[slot]} bg={room.soft} ink={room.ink} onBg={room.ink} onInk={room.bg} onPress={() => toggle(slot)} />
-            ))}
-          </View>
-          <View style={styles.actions}>
-            <RoundButton testID="save-look" icon="looks" label={t('saveLook')} size={58} onPress={save} disabled={!canSave} />
-            <Animated.View style={[styles.mix, wheelStyle]}>
-              <Button testID="shuffle" icon="shuffle" label={t('shuffle')} onPress={mix} disabled={!canWear} style={styles.mixButton} />
-            </Animated.View>
-            <RoundButton testID="make-video" icon="video" label={t('makeVideo')} size={58} onPress={() => router.push('/video')} disabled={!canSave} />
-          </View>
-        </>
       )}
-    </Animated.View>
+
+      <View style={styles.stage} onLayout={(e) => setStage({ y: e.nativeEvent.layout.y, w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+        {stage.h > 0 && (
+          <Figure width={stage.w} height={stage.h} avatar={person} ink={room.ink} made={fit ? undefined : made} drawing={!!drawing && drawing === key} spin={spin} without={fit?.id} onSwipe={pick} onTap={openPiece} onHold={onHold} />
+        )}
+        {fit ? (
+          <FitLayer
+            key={fit.id}
+            width={stage.w}
+            height={stage.h}
+            avatar={person}
+            garment={fit}
+            ink={room.ink}
+            onDone={() => setFitting(null)}
+            onOpen={() => {
+              setFitting(null);
+              router.push({ pathname: '/garment/[id]', params: { id: fit.id } });
+            }}
+          />
+        ) : (
+          <>
+            <View style={styles.tools} pointerEvents="box-none">
+              <RoundButton testID="save-look" icon="looks" label={t(saved ? 'openLook' : 'saveLook')} size={46} bg={GLASS} fill={saved ? C.accent : undefined} color={saved ? C.accent : C.ink} onPress={save} disabled={!has} style={!has && styles.dim} />
+              <RoundButton testID="shuffle" icon="shuffle" label={t('shuffle')} size={46} bg={GLASS} onPress={() => dress()} disabled={items.length < 2} style={items.length < 2 && styles.dim} />
+              <RoundButton testID="make-video" icon="video" label={t('makeVideo')} size={46} bg={GLASS} onPress={() => router.push('/video')} disabled={!has} style={!has && styles.dim} />
+            </View>
+            <View style={styles.rail} pointerEvents="box-none">
+              <Rail rows={rows} size={thumb} onPick={pick} />
+            </View>
+            <View style={styles.call} pointerEvents="box-none">
+              {!avatar ? (
+                <Invite title={t('noAvatarTitle')} text={t('noAvatar')} testID="add-you" label={t('addYou')} onPress={() => router.push('/you')} />
+              ) : !items.length ? (
+                <Invite title={t('firstClothes')} text={t('firstClothesText')} testID="first-clothes" label={t('addClothes')} onPress={() => router.push('/add')} />
+              ) : drawing ? (
+                <Animated.View entering={FadeIn} exiting={FadeOut} style={styles.pill} accessibilityLiveRegion="polite"><Txt kind="small" color="#FFFFFF">{t('drawing')}</Txt></Animated.View>
+              ) : canPhotograph && (!premium || !agreed) ? (
+                <Button testID="photograph" icon="camera" label={left === null ? t('seeReal') : `${t('seeReal')} · ${t(left === 1 ? 'photoLeft' : 'photosLeft', { n: left })}`} onPress={makeReal} style={styles.real} />
+              ) : telling && !hints.includes('swipe') && has ? (
+                <Animated.View entering={FadeIn.duration(300)} exiting={FadeOut} style={styles.pill}><Txt kind="small" color="#FFFFFF">{t('swipeHere')}</Txt></Animated.View>
+              ) : null}
+            </View>
+          </>
+        )}
+      </View>
+
+      <NextUp
+        list={list}
+        onOpen={setOpen}
+        onNew={() => setOpen('new')}
+        challenge={
+          challenge && {
+            text: `${t(won ? 'challengeWon' : 'challenge')}: ${challengeText(challenge.id)}`,
+            note: won ? t('challengeVideo') : streakNote(),
+            won,
+            onPress: () => (won ? router.push({ pathname: '/video', params: { hook: t('hookChallenge', { what: challengeText(challenge.id) }) } }) : dress()),
+          }
+        }
+      />
+      <AppointmentSheet open={open} onClose={() => setOpen(null)} onSuggest={items.length > 1 ? (a) => suggest(a.kind, a.title) : undefined} />
+    </View>
   );
 
-  function missingWord(c: Category) {
-    return t(c === 'shoes' ? 'missingShoes' : c === 'top' ? 'missingTop' : 'missingBottom');
+  function streakNote() {
+    const n = streak(challengeDays, now);
+    return n === 0 ? t('shuffle') : t(n === 1 ? 'streakOne' : 'streak', { n });
   }
 }
 
-function Tapper({ bg, ring, label, onPress }: { bg: string; ring: string; label: string; onPress: () => void }) {
-  const turn = useSharedValue(0);
-  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
+const GLASS = 'rgba(255,255,255,0.88)';
+
+function Invite({ title, text, label, onPress, testID }: { title: string; text: string; label: string; onPress: () => void; testID: string }) {
   return (
-    <Animated.View style={style}>
-      <RoundButton
-        testID="ambient"
-        icon="paint"
-        label={label}
-        size={44}
-        bg={bg}
-        color={ring}
-        onPress={() => {
-          turn.value = withSequence(withTiming(-18, { duration: 90 }), withSpring(0, SPRING.bouncy));
-          onPress();
-        }}
-      />
+    <Animated.View entering={FadeIn.delay(200).duration(300)} style={styles.invite}>
+      <Txt kind="heading" style={styles.centered}>{title}</Txt>
+      <Txt kind="small" color={C.muted} style={styles.centered}>{text}</Txt>
+      <Button testID={testID} icon="camera" label={label} onPress={onPress} style={styles.inviteButton} />
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, overflow: 'hidden' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
-  strip: { height: 62, justifyContent: 'center' },
-  padded: { paddingHorizontal: 20 },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 20, paddingBottom: 6 },
+  strip: { height: 58, justifyContent: 'center' },
   stage: { flex: 1 },
-  away: { opacity: 0 },
-  flyer: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 36 },
+  tools: { position: 'absolute', left: 14, top: 6, gap: 10 },
+  rail: { position: 'absolute', right: 12, top: 6 },
+  dim: { opacity: 0.45 },
+  call: { position: 'absolute', left: 20, right: 20, bottom: 12, alignItems: 'center' },
+  pill: { minHeight: 38, borderRadius: 19, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: 'rgba(23,24,27,0.86)' },
+  real: { minHeight: 46, borderRadius: 23, paddingHorizontal: 20 },
+  invite: { backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 20, padding: 18, gap: 6, width: '100%', maxWidth: 340 },
+  inviteButton: { marginTop: 8 },
   centered: { textAlign: 'center' },
-  hint: { minHeight: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  toggles: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 6 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 },
-  mix: { flex: 1 },
-  mixButton: { minHeight: 58, borderRadius: 29 },
 });

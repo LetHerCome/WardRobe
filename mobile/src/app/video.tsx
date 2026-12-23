@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
   body: { paddingBottom: 24, gap: 18 },
   preview: { alignSelf: 'center' },
   phone: { borderRadius: 24 },
-  play: { position: 'absolute', alignSelf: 'center', top: '42%', width: 76, height: 76, borderRadius: 38, backgroundColor: 'rgba(20,35,29,0.72)', alignItems: 'center', justifyContent: 'center', paddingLeft: 4 },
+  play: { position: 'absolute', alignSelf: 'center', top: '42%', width: 76, height: 76, borderRadius: 38, backgroundColor: 'rgba(23,24,27,0.72)', alignItems: 'center', justifyContent: 'center', paddingLeft: 4 },
   panel: { paddingHorizontal: 20, gap: 12, width: '100%', maxWidth: 560, alignSelf: 'center' },
   rail: { height: 12, borderRadius: 6, backgroundColor: C.chip, overflow: 'hidden', marginVertical: 8 },
   fill: { height: 12, borderRadius: 6, backgroundColor: C.accent },

@@ -1,11 +1,14 @@
+import { KINDS, type Appointment } from './agenda';
 import { sanitize } from './layout';
 import type { Data } from './store';
 import { CATEGORIES, SEASONS, type Garment, type Look, type Outfit, type Wardrobe, type Wear } from './types';
 
-export type Backup = Pick<Data, 'garments' | 'looks' | 'wears' | 'plan'>;
+export type Backup = Pick<Data, 'garments' | 'looks' | 'wears' | 'plan' | 'appointments'>;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+const isNumbers = <K extends string>(v: unknown, keys: K[]): v is Record<K, number> => isObject(v) && keys.every((k) => Number.isFinite(v[k]) && Math.abs(v[k] as number) < 5);
 
 /** A picture name safe to write to disk. */
 export const isImageName = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9]{4,40}\.png$/.test(v);
@@ -33,6 +36,8 @@ export function parseBackup(json: string, known: (sample: string) => boolean): B
       ratio: g.ratio,
       ...(typeof g.price === 'number' && g.price >= 0 ? { price: g.price } : {}),
       ...(g.favorite === true ? { favorite: true } : {}),
+      ...(isNumbers(g.worn, ['x', 'y', 'w', 'h']) ? { worn: g.worn } : {}),
+      ...(isNumbers(g.fit, ['x', 'y', 'k']) ? { fit: g.fit } : {}),
       createdAt: typeof g.createdAt === 'number' ? g.createdAt : Date.now(),
     };
   }
@@ -45,7 +50,7 @@ export function parseBackup(json: string, known: (sample: string) => boolean): B
       id: l.id,
       name: typeof l.name === 'string' ? l.name.slice(0, 60) : '',
       outfit: o,
-      ambient: typeof l.ambient === 'string' ? l.ambient : 'sky',
+      ambient: typeof l.ambient === 'string' ? l.ambient : 'studio',
       ...(l.favorite === true ? { favorite: true } : {}),
       createdAt: typeof l.createdAt === 'number' ? l.createdAt : Date.now(),
     }];
@@ -57,8 +62,17 @@ export function parseBackup(json: string, known: (sample: string) => boolean): B
   const plan = Object.fromEntries(
     Object.entries(isObject(raw.plan) ? raw.plan : {}).filter((e): e is [string, string] => isDay(e[0]) && typeof e[1] === 'string' && ids.has(e[1])),
   );
-  return { garments, looks, wears, plan };
+  const appointments = (Array.isArray(raw.appointments) ? raw.appointments : []).flatMap((a: unknown): Appointment[] => {
+    if (!isObject(a) || typeof a.id !== 'string' || typeof a.title !== 'string' || !isDay(a.day)) return [];
+    return [{
+      id: a.id, title: a.title.slice(0, 120), day: a.day, remind: a.remind !== false,
+      kind: KINDS.find((k) => k === a.kind) ?? 'other',
+      ...(typeof a.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(a.time) ? { time: a.time } : {}),
+      ...(typeof a.lookId === 'string' && ids.has(a.lookId) ? { lookId: a.lookId } : {}),
+    }];
+  });
+  return { garments, looks, wears, plan, appointments };
 }
 
 export const writeBackup = (d: Backup): string =>
-  JSON.stringify({ app: 'wardrobe', version: 1, garments: d.garments, looks: d.looks, wears: d.wears, plan: d.plan });
+  JSON.stringify({ app: 'wardrobe', version: 1, garments: d.garments, looks: d.looks, wears: d.wears, plan: d.plan, appointments: d.appointments });

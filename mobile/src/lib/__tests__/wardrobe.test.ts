@@ -165,4 +165,4 @@ test('labels from the phone become categories', () => {
   expect(guessCategory([], 0.9)).toBeUndefined();
 });
 
-test('an unknown room falls back to the first one', () => expect(ambient('gone').id).toBe('sky'));
+test('an unknown room falls back to the first one', () => expect(ambient('gone').id).toBe('studio'));

@@ -4,13 +4,17 @@ import { Platform } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 
+import { inOrder, type Appointment } from './agenda';
 import { DEFAULT_AMBIENT } from './ambients';
+import type { City } from './cities';
 import { dayKey } from './days';
 import { sanitize } from './layout';
 import { fillBody } from './style';
 import { deleteImage } from './media';
 import { isSample, sampleGarments, sampleLooks } from './samples';
-import type { Category, Garment, Look, Outfit, Wardrobe, Wear } from './types';
+import { CATEGORIES } from './types';
+import type { Avatar, Category, Garment, Look, Made, Outfit, Style, Wardrobe, Wear } from './types';
+import type { Hour } from './sky';
 
 export type Language = 'it' | 'en';
 
@@ -29,15 +33,32 @@ export type Data = {
   reels: number;
   /** Hints already understood, so they are shown once. */
   hints: string[];
+  /** Whether the first steps are over. */
+  welcomed: boolean;
+  style?: Style;
+  avatar?: Avatar;
+  /** Photos of the person already made, by avatar and outfit. */
+  made: Record<string, Made>;
+  appointments: Appointment[];
+  /** Where to look at the sky, rounded to about ten kilometres. */
+  place?: City;
+  forecast?: { hours: Hour[]; for: string; at: number };
+  /** Show the phone's own calendar too, and copy new appointments there. */
+  phoneCalendar: boolean;
+  reminders: boolean;
 };
 
 type Actions = {
   setOutfit: (outfit: Outfit) => void;
   setSlot: (slot: Category, id: string | undefined) => void;
+  /** Leaves a part of the body as it is in the photo. */
+  takeOff: (slot: Category) => void;
   setAmbient: (id: string) => void;
   addGarments: (items: Garment[]) => void;
   updateGarment: (id: string, change: Partial<Omit<Garment, 'id'>>) => void;
   removeGarment: (id: string) => void;
+  /** Drawn clothes, for trying a copy that is not for the stores. */
+  addSamples: () => void;
   removeSamples: () => void;
   addLook: (look: Look) => void;
   updateLook: (id: string, change: Partial<Omit<Look, 'id'>>) => void;
@@ -48,8 +69,13 @@ type Actions = {
   winChallenge: (day: string) => void;
   countReel: () => void;
   learn: (hint: string) => void;
-  set: (change: Partial<Pick<Data, 'language' | 'south' | 'haptics'>>) => void;
-  restore: (data: Pick<Data, 'garments' | 'looks' | 'wears' | 'plan'>) => void;
+  set: (change: Partial<Pick<Data, 'language' | 'south' | 'haptics' | 'welcomed' | 'style' | 'place' | 'phoneCalendar' | 'reminders'>>) => void;
+  keepForecast: (forecast: Data['forecast']) => void;
+  setAvatar: (avatar: Avatar | undefined) => void;
+  keepMade: (key: string, made: Made) => void;
+  putAppointment: (a: Appointment) => void;
+  removeAppointment: (id: string) => void;
+  restore: (data: Pick<Data, 'garments' | 'looks' | 'wears' | 'plan' | 'appointments'>) => void;
   reset: () => void;
 };
 
@@ -57,17 +83,18 @@ export type Store = Data & Actions;
 
 export const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
 
+/** Photos of the person take room: beyond these, the oldest that no look uses go away. */
+const KEEP_MADE = 120;
+
 function initial(): Data {
-  const now = Date.now();
   const locale = getLocales()[0];
   const language: Language = locale?.languageCode === 'it' ? 'it' : 'en';
-  const looks = sampleLooks(language, now);
   return {
-    garments: Object.fromEntries(sampleGarments(language, now).map((g) => [g.id, g])),
-    looks,
+    garments: {},
+    looks: [],
     wears: [],
     plan: {},
-    outfit: looks[0]!.outfit,
+    outfit: {},
     ambient: DEFAULT_AMBIENT.id,
     challengeDays: [],
     language,
@@ -75,6 +102,15 @@ function initial(): Data {
     haptics: true,
     reels: 0,
     hints: [],
+    welcomed: false,
+    style: undefined,
+    avatar: undefined,
+    made: {},
+    appointments: [],
+    place: undefined,
+    forecast: undefined,
+    phoneCalendar: false,
+    reminders: true,
   };
 }
 
@@ -92,6 +128,17 @@ function without(state: Data, gone: (g: Garment) => boolean): Partial<Data> {
     plan: Object.fromEntries(Object.entries(state.plan).filter(([, id]) => ids.has(id))),
   };
 }
+
+/** Every picture the app still needs. */
+export const picturesOf = (d: Pick<Data, 'garments' | 'avatar' | 'made'>): string[] => [
+  ...Object.values(d.garments).map((g) => g.image),
+  ...(d.avatar ? [d.avatar.image, d.avatar.photo] : []),
+  ...Object.values(d.made).map((m) => m.image),
+];
+
+/** Names one outfit on one avatar. The pictures are part of it: a corrected cutout asks for a new photo. */
+export const madeKey = (avatar: string, outfit: Outfit, garments: Wardrobe): string =>
+  [avatar, ...CATEGORIES.map((c) => (outfit[c] ? (garments[outfit[c]]?.image ?? '') : ''))].join('|');
 
 /** What happened when the wardrobe was read at start, and whether the last change reached the disk. */
 export const useDisk = create<{ found: boolean; unreadable: boolean; saveFailed: number }>(() => ({ found: false, unreadable: false, saveFailed: 0 }));
@@ -133,6 +180,12 @@ export const useStore = create<Store>()(
           if (id && (slot === 'top' || slot === 'bottom')) delete outfit.dress;
           return { outfit: fillBody(outfit, s.garments) };
         }),
+      takeOff: (slot) =>
+        set((s) => {
+          const outfit = { ...s.outfit };
+          delete outfit[slot];
+          return { outfit };
+        }),
       setAmbient: (ambient) => set({ ambient }),
       addGarments: (items) =>
         set((s) => {
@@ -154,6 +207,15 @@ export const useStore = create<Store>()(
         set((s) => without(s, (x) => x.id === id));
         deleteImage(g.image);
       },
+      addSamples: () =>
+        set((s) => {
+          const [now, looks] = [Date.now(), sampleLooks(s.language, Date.now())];
+          return {
+            garments: { ...s.garments, ...Object.fromEntries(sampleGarments(s.language, now).map((g) => [g.id, g])) },
+            looks: [...looks, ...s.looks.filter((l) => !looks.some((x) => x.id === l.id))],
+            outfit: looks[0]!.outfit,
+          };
+        }),
       removeSamples: () => set((s) => without(s, isSample)),
       addLook: (look) => set((s) => ({ looks: [look, ...s.looks] })),
       updateLook: (id, change) => set((s) => ({ looks: s.looks.map((l) => (l.id === id ? { ...l, ...change } : l)) })),
@@ -179,6 +241,28 @@ export const useStore = create<Store>()(
       countReel: () => set((s) => ({ reels: s.reels + 1 })),
       learn: (hint) => set((s) => (s.hints.includes(hint) ? {} : { hints: [...s.hints, hint] })),
       set: (change) => set(change),
+      keepForecast: (forecast) => set({ forecast }),
+      setAvatar: (avatar) => {
+        const { avatar: old, made } = get();
+        set({ avatar, made: {} });
+        for (const m of Object.values(made)) deleteImage(m.image);
+        if (!old) return;
+        if (old.image !== avatar?.image) deleteImage(old.image);
+        if (old.photo !== avatar?.photo) deleteImage(old.photo);
+      },
+      keepMade: (key, one) =>
+        set((s) => {
+          const made = { ...s.made, [key]: one };
+          const used = new Set(s.looks.map((l) => madeKey(s.avatar?.id ?? '', l.outfit, s.garments)));
+          const old = Object.entries(made).sort((a, b) => a[1].at - b[1].at).filter(([k]) => k !== key && !used.has(k));
+          for (const [k, m] of old.slice(0, Math.max(0, Object.keys(made).length - KEEP_MADE))) {
+            deleteImage(m.image);
+            delete made[k];
+          }
+          return { made };
+        }),
+      putAppointment: (a) => set((s) => ({ appointments: [...s.appointments.filter((x) => x.id !== a.id), a].sort(inOrder) })),
+      removeAppointment: (id) => set((s) => ({ appointments: s.appointments.filter((a) => a.id !== id) })),
       restore: (data) =>
         set((s) => {
           const garments = { ...s.garments, ...data.garments };
@@ -190,19 +274,23 @@ export const useStore = create<Store>()(
             looks: [...data.looks, ...kept],
             wears: [...data.wears, ...s.wears.filter((w) => !days.has(w.date))],
             plan: { ...s.plan, ...data.plan },
+            appointments: [...s.appointments.filter((a) => !data.appointments.some((x) => x.id === a.id)), ...data.appointments].sort(inOrder),
           };
         }),
       reset: () => {
-        for (const g of Object.values(get().garments)) deleteImage(g.image);
+        for (const image of picturesOf(get())) deleteImage(image);
         set({ ...initial(), language: get().language, hints: get().hints });
       },
     }),
     {
       name: 'wardrobe',
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => storage),
-      // A wardrobe from another version is merged as it is: never thrown away.
-      migrate: (saved) => saved as Store,
+      migrate: (saved, version) => {
+        const old = { ...initial(), ...(saved as Partial<Store>) } as Store;
+        // The first trial copies came with drawn clothes. What people added themselves is never thrown away.
+        return version < 2 ? { ...old, ...without(old, isSample) } : old;
+      },
       onRehydrateStorage: () => (_state, error) => useDisk.setState({ unreadable: !!error }),
     },
   ),

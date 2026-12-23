@@ -1,26 +1,28 @@
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CutDemo } from '@/closet/CutDemo';
 import { CutEditor } from '@/closet/CutEditor';
 import { GarmentForm, type Draft } from '@/closet/GarmentForm';
 import { Hanging } from '@/closet/Hanging';
+import { WornPicker } from '@/closet/WornPicker';
+import { insideSpot, type Spot } from '@/lib/body';
 import { colorName } from '@/lib/color';
 import { useWords } from '@/lib/i18n';
-import { leftBehind } from '@/lib/leftBehind';
-import { cutout, deleteImage, type Cut } from '@/lib/media';
+import { takeLeftBehind } from '@/lib/leftBehind';
+import { cutout, deleteImage, portrait, type Cut, type Portrait } from '@/lib/media';
+import { pickPhotos, takePhoto } from '@/lib/photos';
 import { uid, useStore } from '@/lib/store';
-import type { Garment, Outfit } from '@/lib/types';
+import type { Category, Garment, Outfit } from '@/lib/types';
 import { confirm } from '@/ui/confirm';
-import { Button } from '@/ui/Button';
+import { Button, Chip } from '@/ui/Button';
 import { GarmentImage } from '@/ui/Garment';
 import { haptic } from '@/ui/haptics';
 import { Icon } from '@/ui/Icon';
+import { Scanner } from '@/ui/Scanner';
 import { goBack, TopBar } from '@/ui/Screen';
 import { C } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
@@ -29,7 +31,9 @@ import { useBack } from '@/ui/useBack';
 
 const LIMIT = 20;
 
-type Job = { photo: string; result?: Promise<Cut | null> };
+/** `worn` is the garment's place on the body, when the photo shows it being worn. */
+type Job = { photo: string; result?: Promise<Cut | null>; worn?: Spot };
+type Wearing = { photo: string; person?: Portrait };
 
 const start = (job: Job): Promise<Cut | null> =>
   (job.result ??= cutout(job.photo).catch((error) => {
@@ -42,17 +46,21 @@ export default function AddClothes() {
   const { t } = words;
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const demo = Math.min(width - 40, height * 0.32, 420);
+  const [mode, setMode] = useState<'laid' | 'worn'>('laid');
+  const [wearing, setWearing] = useState<Wearing | null>(null);
+  const [taken, setTaken] = useState<Category[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [at, setAt] = useState(0);
   const [added, setAdded] = useState<Garment[]>([]);
   const alive = useRef(true);
   const waiting = useRef<Job[]>([]);
+  const people = useRef<string[]>([]);
 
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
+      people.current.forEach(deleteImage);
       // Cutouts nobody confirmed.
       for (const job of waiting.current) void job.result?.then((cut) => cut && deleteImage(cut.image));
     };
@@ -66,8 +74,40 @@ export default function AddClothes() {
     setJobs(next);
   };
 
+  /** The person is cut out once, then as many pieces as wanted are taken from them. */
+  const beginWorn = async (photo: string | undefined) => {
+    if (!photo) return;
+    setAdded([]);
+    setTaken([]);
+    setWearing({ photo });
+    const person = await portrait(photo).catch((error) => {
+      console.warn('No portrait', error);
+      return null;
+    });
+    if (!alive.current) return person && deleteImage(person.image);
+    if (!person) {
+      setWearing(null);
+      return toast(t('failedPhoto'));
+    }
+    people.current.push(person.image);
+    if (!person.cut) toast(t('notCut'));
+    setWearing({ photo, person });
+  };
+  const take = (cut: Cut, worn: Spot) => {
+    const next: Job = { photo: cut.image, result: Promise.resolve(cut), worn };
+    waiting.current = [next];
+    setAt(0);
+    setJobs([next]);
+  };
+
   useEffect(() => {
-    if (leftBehind.photos.length) begin(leftBehind.photos.splice(0));
+    const found = takeLeftBehind('laid', 'worn');
+    if (!found) return;
+    setMode(found.purpose === 'worn' ? 'worn' : 'laid');
+    if (found.purpose === 'worn') void beginWorn(found.photos[0]);
+    else begin(found.photos);
+    // Only what was waiting when the screen opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Two photos ahead: ready when they are needed, without keeping a correction by hand waiting for all twenty.
@@ -75,27 +115,13 @@ export default function AddClothes() {
     for (const next of jobs.slice(at, at + 3)) void start(next);
   }, [jobs, at]);
 
-  const pick = async () => {
-    try {
-      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: LIMIT, orderedSelection: true, quality: 1 });
-      if (!r.canceled) begin(r.assets.slice(0, LIMIT).map((a) => a.uri));
-    } catch (error) {
-      console.warn('Could not open the photos', error);
-      toast(t('failedPhoto'));
-    }
+  const receive = (photos: string[]) => {
+    if (!photos.length) return;
+    if (mode === 'worn') void beginWorn(photos[0]);
+    else begin(photos);
   };
-
-  const shoot = async () => {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) return toast(t('noCamera'), permission.canAskAgain ? undefined : { label: t('openSettings'), onPress: () => void Linking.openSettings() });
-    try {
-      const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
-      if (!r.canceled) begin(r.assets.map((a) => a.uri));
-    } catch (error) {
-      console.warn('Could not take a photo', error);
-      toast(t('failedPhoto'));
-    }
-  };
+  const pick = async () => receive(await pickPhotos(t, mode === 'worn' ? 1 : LIMIT));
+  const shoot = async () => receive(await takePhoto(t, mode));
 
   const job = jobs[at];
   const advance = (garment?: Garment) => {
@@ -103,23 +129,50 @@ export default function AddClothes() {
     if (garment) {
       useStore.getState().addGarments([garment]);
       setAdded((a) => [...a, garment]);
+      setTaken((a) => [...a, garment.category]);
       haptic.win();
     }
+    // Back to the person, to take another piece from the same photo.
+    if (wearing && !garment) return setJobs([]);
     if (at + 1 >= jobs.length && !garment && !added.length) setJobs([]);
     setAt(at + 1);
   };
 
   const leave = async () => {
+    if (job && wearing) {
+      void job.result?.then((cut) => cut && deleteImage(cut.image));
+      return advance();
+    }
     if (job && !(await confirm({ title: t('leaveTitle'), text: t('leave'), yes: t('leaveYes'), no: t('leaveNo') }))) return;
     goBack();
   };
-  useBack(leave, !!job);
+  const finished = jobs.length > 0 && !job;
+  useBack(leave, !!job || (!!wearing && !finished));
 
   if (job) {
     return <Review key={at} job={job} step={jobs.length > 1 ? t('photoOf', { n: at + 1, total: jobs.length }) : t('addTitle')} onLeave={leave} onAdd={advance} onSkip={() => advance()} />;
   }
 
-  if (jobs.length) {
+  if (wearing && !finished) {
+    return (
+      <View style={styles.screen}>
+        <TopBar close onBack={leave} />
+        {wearing.person ? (
+          <WornPicker key={taken.length} person={wearing.person} taken={taken} onTake={take} />
+        ) : (
+          <View style={[styles.waiting, { paddingBottom: insets.bottom + 24 }]}>
+            <View style={styles.photo}>
+              <Image source={{ uri: wearing.photo }} style={StyleSheet.absoluteFill} contentFit="cover" />
+              <Scanner height={height * 0.6} />
+            </View>
+            <Txt kind="heading">{t('cutting')}</Txt>
+          </View>
+        )}
+      </View>
+    );
+  }
+
+  if (finished) {
     const piece = Math.min(170, Math.sqrt(((width - 40) * height * 0.3) / Math.max(1, added.length)) * 0.8);
     const tryOn = () => {
       const s = useStore.getState();
@@ -149,7 +202,11 @@ export default function AddClothes() {
         </ScrollView>
         <View style={[styles.foot, { paddingBottom: insets.bottom + 16 }]}>
           <Button testID="try-on" icon="hanger" label={t('tryRoom')} onPress={tryOn} />
-          <Button kind="quiet" icon="plus" label={t('addMore')} onPress={() => setJobs([])} />
+          {wearing ? (
+            <Button testID="more-pieces" kind="quiet" icon="plus" label={t('morePieces')} onPress={() => setJobs([])} />
+          ) : (
+            <Button kind="quiet" icon="plus" label={t('addMore')} onPress={() => setJobs([])} />
+          )}
         </View>
       </View>
     );
@@ -160,10 +217,13 @@ export default function AddClothes() {
       <TopBar close />
       <ScrollView contentContainerStyle={styles.pick}>
         <Txt kind="hero">{t('addTitle')}</Txt>
-        <Txt color={C.muted}>{t('addLead')}</Txt>
-        <CutDemo size={demo} />
-        <View style={styles.tips}>
-          {([['closet', 'tip1'], ['star', 'tip2'], ['photos', 'tip3']] as const).map(([icon, key], i) => (
+        <View style={styles.modes} accessibilityRole="tablist">
+          <Chip testID="mode-laid" icon="closet" label={t('laid')} on={mode === 'laid'} onPress={() => setMode('laid')} />
+          <Chip testID="mode-worn" icon="me" label={t('worn_')} on={mode === 'worn'} onPress={() => setMode('worn')} />
+        </View>
+        <Txt color={C.muted}>{t(mode === 'laid' ? 'addLead' : 'wornLead')}</Txt>
+        <View key={mode} style={styles.tips}>
+          {(mode === 'laid' ? ([['closet', 'tip1'], ['clear', 'tip2'], ['photos', 'tip3']] as const) : ([['me', 'wornTip1'], ['clear', 'wornTip2'], ['plus', 'wornTip3']] as const)).map(([icon, key], i) => (
             <Animated.View key={key} entering={FadeInDown.delay(80 + i * 60)} style={styles.tip}>
               <Icon name={icon} color={C.ink} size={22} />
               <Txt style={styles.flex}>{t(key)}</Txt>
@@ -227,9 +287,10 @@ function Review({ job, step, onLeave, onAdd, onSkip }: { job: Job; step: string;
         title={t(cut.clean ? 'fixCut' : 'uncleanTitle')}
         help={cut.clean ? undefined : t('unclean')}
         onCancel={() => setEditing(false)}
-        onDone={(piece) => {
+        onDone={(piece, box) => {
           if (piece.image !== cut.image) {
             deleteImage(cut.image);
+            if (job.worn) job.worn = insideSpot(job.worn, box);
             // The job owns its picture: hand over the new one, so that leaving still cleans up.
             job.result = Promise.resolve({ ...cut, ...piece, clean: true });
             setCut({ ...cut, ...piece, clean: true });
@@ -243,7 +304,7 @@ function Review({ job, step, onLeave, onAdd, onSkip }: { job: Job; step: string;
 
   const add = () => {
     if (!cut || !draft.category) return;
-    onAdd({ id: uid(), name: draft.name.trim() || nameFor(draft), category: draft.category, colors: draft.colors, seasons: draft.seasons, image: cut.image, ratio: cut.ratio, createdAt: Date.now() });
+    onAdd({ id: uid(), name: draft.name.trim() || nameFor(draft), category: draft.category, colors: draft.colors, seasons: draft.seasons, image: cut.image, ratio: cut.ratio, createdAt: Date.now(), ...(job.worn && { worn: job.worn }) });
   };
   const skip = () => {
     if (cut) deleteImage(cut.image);
@@ -252,7 +313,7 @@ function Review({ job, step, onLeave, onAdd, onSkip }: { job: Job; step: string;
 
   return (
     <View style={styles.screen}>
-      <TopBar close title={step} onBack={onLeave} />
+      <TopBar close={!job.worn} title={step} onBack={onLeave} />
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.review}>
         <View style={[styles.stage, { width: side, height: side * 0.86 }]}>
           {cut ? (
@@ -281,25 +342,10 @@ function Review({ job, step, onLeave, onAdd, onSkip }: { job: Job; step: string;
         )}
       </ScrollView>
       <View style={[styles.foot, styles.row, { paddingBottom: insets.bottom + 16 }]}>
-        <Button testID="skip" kind="quiet" label={t('skipPhoto')} onPress={skip} />
+        <Button testID="skip" kind="quiet" label={t(job.worn ? 'back' : 'skipPhoto')} onPress={skip} />
         <Button testID="put-away" label={t('putAway')} disabled={!cut || !draft.category} onPress={add} style={styles.flex} />
       </View>
     </View>
-  );
-}
-
-/** A bright line going up and down while the phone looks for the garment. */
-function Scanner({ height }: { height: number }) {
-  const y = useSharedValue(0);
-  useEffect(() => {
-    y.value = withRepeat(withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.quad) }), -1, true);
-    return () => cancelAnimation(y);
-  }, [y]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value * height }] }));
-  return (
-    <Animated.View entering={FadeIn} style={[styles.scan, style]}>
-      <View style={styles.scanLine} />
-    </Animated.View>
   );
 }
 
@@ -308,17 +354,18 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   fill: { flex: 1 },
   centered: { textAlign: 'center' },
-  pick: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 12 },
+  pick: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 14 },
+  modes: { flexDirection: 'row', gap: 8, paddingTop: 6 },
+  waiting: { flex: 1, paddingHorizontal: 20, gap: 16 },
+  photo: { flex: 1, borderRadius: 24, overflow: 'hidden', backgroundColor: C.chip },
   tips: { gap: 0 },
   tip: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line },
   foot: { paddingHorizontal: 20, paddingTop: 12, gap: 10 },
   row: { flexDirection: 'row' },
   review: { paddingHorizontal: 20, paddingBottom: 24, gap: 22, alignSelf: 'center', width: '100%', maxWidth: 560 },
-  stage: { borderRadius: 28, backgroundColor: '#FFFFFF', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  stage: { borderRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 8 },
   fixButton: { minHeight: 42, borderRadius: 21, paddingHorizontal: 16 },
   status: { gap: 6 },
-  scan: { position: 'absolute', left: 0, right: 0, top: -3 },
-  scanLine: { height: 6, backgroundColor: C.accent },
   finish: { paddingHorizontal: 20, paddingTop: 12, gap: 28 },
   pile: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 },
 });

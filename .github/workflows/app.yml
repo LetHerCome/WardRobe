@@ -2,7 +2,7 @@ name: App
 
 on:
   push:
-    paths: ['mobile/**', '.github/workflows/app.yml']
+    paths: ['mobile/**', 'server/**', '.github/workflows/app.yml']
   workflow_dispatch:
 
 permissions:
@@ -28,6 +28,18 @@ jobs:
       - run: npm ci
       - run: npx expo customize tsconfig.json && npm run typecheck
       - run: npm test -- --ci
+
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm, cache-dependency-path: server/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
 
   android:
     runs-on: ubuntu-24.04

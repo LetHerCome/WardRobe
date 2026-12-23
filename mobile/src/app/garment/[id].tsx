@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CutEditor } from '@/closet/CutEditor';
 import { GarmentForm, type Draft } from '@/closet/GarmentForm';
 import { Hanging } from '@/closet/Hanging';
+import { insideSpot } from '@/lib/body';
 import { useWords } from '@/lib/i18n';
 import { timesWorn } from '@/lib/insights';
 import { deleteImage } from '@/lib/media';
@@ -63,10 +64,10 @@ export default function GarmentScreen() {
           tool="erase"
           title={t('fixCut')}
           onCancel={() => setEditing(false)}
-          onDone={(piece) => {
+          onDone={(piece, box) => {
             if (piece.image !== garment.image) {
               const old = garment.image;
-              update(garment.id, piece);
+              update(garment.id, { ...piece, ...(garment.worn && { worn: insideSpot(garment.worn, box) }) });
               deleteImage(old);
             }
             setEditing(false);

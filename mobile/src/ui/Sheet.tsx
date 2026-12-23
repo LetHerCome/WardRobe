@@ -56,8 +56,8 @@ export function Sheet({ open, onClose, title, closeLabel, children }: { open: bo
 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
-  shade: { backgroundColor: 'rgba(20,35,29,0.42)' },
-  panel: { backgroundColor: C.paper, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  shade: { backgroundColor: 'rgba(23,24,27,0.44)' },
+  panel: { backgroundColor: C.paper, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, width: '100%', maxWidth: 560, alignSelf: 'center' },
   grip: { paddingTop: 10, paddingBottom: 14, gap: 14 },
-  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#C3CCC6' },
+  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#C6C6C2' },
 });

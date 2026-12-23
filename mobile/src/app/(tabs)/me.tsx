@@ -82,7 +82,7 @@ export default function Me() {
         items.length > 0 && (
           <View style={styles.locked}>
             <Txt kind="heading" color="#FFFFFF">{t('insightsTitle')}</Txt>
-            <Txt color="#D5DED8">{t('insightsText')}</Txt>
+            <Txt color="#D6D7DA">{t('insightsText')}</Txt>
             <Button kind="white" icon="star" label={t('unlock')} onPress={() => router.push('/premium')} style={styles.cta} />
           </View>
         )
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.paper },
   body: { paddingHorizontal: 20, paddingBottom: 32, gap: 26, width: '100%', maxWidth: 620, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  hero: { backgroundColor: '#CDE25A', borderRadius: 28, padding: 22 },
+  hero: { backgroundColor: C.card, borderRadius: 20, padding: 22 },
   huge: { fontSize: 128, lineHeight: 112, letterSpacing: -2 },
   cta: { marginTop: 18, alignSelf: 'flex-start' },
   facts: { flexDirection: 'row', gap: 16 },

@@ -10,6 +10,8 @@ adb logcat -c
 adb logcat -v time '*:E' ReactNativeJS:V WardrobeStudio:V > walk/log.txt &
 watcher=$!
 adb install -r WardRobe-prova.apk || exit 1
+# The picker shows the newest first: the person, then the clothes.
+touch -d '2 hours ago' art/photos/*; touch -d '1 hour ago' art/photos/person.jpg
 adb push art/photos/. /sdcard/Pictures/ >/dev/null
 adb shell 'for f in /sdcard/Pictures/*.jpg; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://$f; done' >/dev/null
 status=0
@@ -23,11 +25,13 @@ maestro test .maestro/add.yaml || status=1
 layout picker
 maestro test .maestro/pick.yaml || status=1
 layout picked
+maestro test .maestro/you.yaml || status=1
+layout you
 cp -R ~/.maestro/tests walk/screens
 adb exec-out screencap -p > walk/99-last.png
 
 adb shell wm size
-for tab in index closet looks me; do
+for tab in index closet looks agenda me; do
   printf 'appId: %s\n---\n- launchApp\n- tapOn: { id: tab-%s }\n- waitForAnimationToEnd: { timeout: 2000 }\n' $app $tab > walk/tab.yaml
   maestro test walk/tab.yaml >/dev/null && layout $tab
 done

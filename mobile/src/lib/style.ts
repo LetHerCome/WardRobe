@@ -1,4 +1,4 @@
-import { harmony } from './color';
+import { harmony, isNeutral } from './color';
 import { CATEGORIES, type Category, type Garment, type Outfit, type Season, type Wardrobe } from './types';
 
 export type Random = () => number;
@@ -56,14 +56,25 @@ type ShuffleOptions = {
   locked?: ReadonlySet<Category>;
   current?: Outfit;
   recent?: string[];
+  /** What the weather asks for over the rest. Without it, the season decides. */
+  layer?: 'coat' | 'jacket' | 'none';
+  /** How dressed up the occasion is, 0 to 3. */
+  formal?: number;
   rnd?: Random;
 };
+
+/** Dark and quiet colours, a dress or a jacket are what people reach for when the evening matters. */
+function dressiness(items: Garment[]): number {
+  if (!items.length) return 0;
+  const quiet = items.filter((g) => g.colors[0] && isNeutral(g.colors[0])).length / items.length;
+  return quiet + (items.some((g) => g.category === 'dress' || g.category === 'outer') ? 0.6 : 0);
+}
 
 /**
  * Picks an outfit that goes together: draws many at random and keeps one of the best,
  * so it is never the same "perfect" answer twice in a row.
  */
-export function shuffle(items: Garment[], { season, locked, current = {}, recent = [], rnd = Math.random }: ShuffleOptions = {}): Outfit {
+export function shuffle(items: Garment[], { season, locked, current = {}, recent = [], layer, formal = 1, rnd = Math.random }: ShuffleOptions = {}): Outfit {
   const all = byCategory(items);
   const pool = (c: Category) => {
     const inSeason = season ? all[c].filter((g) => !g.seasons.length || g.seasons.includes(season)) : all[c];
@@ -88,7 +99,7 @@ export function shuffle(items: Garment[], { season, locked, current = {}, recent
         continue;
       }
       if (useDress ? c === 'top' || c === 'bottom' : c === 'dress') continue;
-      const chance = c === 'outer' ? (season === 'summer' ? 0.1 : 0.5) : c === 'bag' ? 0.6 : c === 'accessory' ? 0.35 : 1;
+      const chance = c === 'outer' ? (layer ? { coat: 1, jacket: 0.7, none: 0 }[layer] : season === 'summer' ? 0.1 : 0.5) : c === 'bag' ? 0.6 : c === 'accessory' ? 0.35 : 1;
       if (chance < 1 && rnd() > chance) continue;
       const g = pick(c);
       if (g) o[c] = g.id;
@@ -102,7 +113,7 @@ export function shuffle(items: Garment[], { season, locked, current = {}, recent
     const outfit = draw();
     const key = outfitKey(outfit);
     const penalty = key === now ? 1 : seen.has(key) ? 0.4 : 0;
-    return { outfit, score: outfitScore(outfitItems(outfit, wardrobe)) - penalty };
+    return { outfit, score: outfitScore(outfitItems(outfit, wardrobe)) + dressiness(outfitItems(outfit, wardrobe)) * (formal - 1) * 0.2 - penalty };
   }).sort((a, b) => b.score - a.score);
   return drawn[Math.floor(rnd() * 6)]!.outfit;
 }

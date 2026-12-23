@@ -2,6 +2,8 @@ import { Platform } from 'react-native';
 import Purchases, { INTRO_ELIGIBILITY_STATUS, PACKAGE_TYPE, type CustomerInfo, type PurchasesPackage } from 'react-native-purchases';
 import { create } from 'zustand';
 
+import { ownId } from './ownId';
+
 /** The name of the entitlement in RevenueCat. */
 const ENTITLEMENT = 'premium';
 const KEY = Platform.select({ ios: process.env.EXPO_PUBLIC_REVENUECAT_IOS, android: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID });
@@ -113,6 +115,18 @@ export async function restorePurchases(): Promise<'done' | 'none' | 'failed'> {
   } catch {
     return 'failed';
   }
+}
+
+/** Who is asking, for the server: the anonymous code RevenueCat gave this phone, or one of our own. */
+export async function personId(): Promise<string> {
+  if (started) {
+    try {
+      return await Purchases.getAppUserID();
+    } catch {
+      // Falls back to our own code.
+    }
+  }
+  return ownId();
 }
 
 export const stopDemoPremium = () => DEMO && usePremium.setState({ active: false });

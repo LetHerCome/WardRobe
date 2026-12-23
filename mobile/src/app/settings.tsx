@@ -6,8 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { canBackup, exportWardrobe, importWardrobe } from '@/lib/backup';
 import { useWords } from '@/lib/i18n';
 import { SUBSCRIPTIONS } from '@/lib/links';
+import { hasPhoneCalendar } from '@/lib/phoneCalendar';
 import { DEMO, stopDemoPremium, usePremium } from '@/lib/premium';
+import { allowReminders, planReminders } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
+import { showPhoneCalendar } from '@/lib/useAgenda';
 import { Chip } from '@/ui/Button';
 import { confirm } from '@/ui/confirm';
 import { haptic } from '@/ui/haptics';
@@ -52,17 +55,41 @@ export default function Settings() {
       setBusy(false);
     }
   };
+  const removePhoto = async () => {
+    if (await confirm({ title: t('removePhoto'), text: t('removePhotoText'), yes: t('removePhoto'), no: t('cancel'), danger: true })) state.setAvatar(undefined);
+  };
+  const remind = async (reminders: boolean) => {
+    state.set({ reminders });
+    if (reminders && !(await allowReminders()) && Platform.OS !== 'web') toast(t('remindersDenied'), { label: t('openSettings'), onPress: () => void Linking.openSettings() });
+    else void planReminders();
+  };
   const reset = async () => {
     if (!(await confirm({ title: t('resetTitle'), text: t('resetText'), yes: t('reset'), no: t('cancel'), danger: true }))) return;
     state.reset();
     toast(t('resetDone'));
-    router.dismissTo('/');
+    router.dismissAll();
   };
 
   return (
     <View style={styles.screen}>
       <TopBar title={t('settings')} />
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]}>
+        <Row testID="your-photo" label={t('yourPhoto')} note={t(state.avatar ? 'yourPhotoNote' : 'noAvatarNote')} onPress={() => router.push('/you')} />
+        {state.avatar && <Row testID="remove-photo" label={t('removePhoto')} onPress={removePhoto} />}
+        <Row label={t('dressFor')}>
+          <View style={styles.pair}>
+            <Chip label={t('woman')} on={state.style === 'woman'} onPress={() => state.set({ style: 'woman' })} />
+            <Chip label={t('man')} on={state.style === 'man'} onPress={() => state.set({ style: 'man' })} />
+          </View>
+        </Row>
+        <Row label={t('reminders')} note={t('remindersNote')}>
+          <Toggle label={t('reminders')} value={state.reminders} onChange={remind} />
+        </Row>
+        {hasPhoneCalendar && (
+          <Row label={t('phoneCalendar')} note={t('phoneCalendarNote')}>
+            <Toggle label={t('phoneCalendar')} value={state.phoneCalendar} onChange={(on) => void showPhoneCalendar(on, t('calendarDenied'), t('openSettings'))} />
+          </Row>
+        )}
         <Row label={t('language')}>
           <View style={styles.pair}>
             <Chip testID="lang-it" label="Italiano" on={language === 'it'} onPress={() => state.set({ language: 'it' })} />
@@ -112,7 +139,7 @@ function Row({ label, note, onPress, disabled, danger, children, testID }: { lab
 }
 
 const Toggle = ({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) => (
-  <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: C.ink, false: '#C3CCC6' }} thumbColor="#FFFFFF" {...(Platform.OS === 'web' && { activeThumbColor: '#FFFFFF' })} />
+  <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: C.ink, false: '#C6C6C2' }} thumbColor="#FFFFFF" {...(Platform.OS === 'web' && { activeThumbColor: '#FFFFFF' })} />
 );
 
 const styles = StyleSheet.create({

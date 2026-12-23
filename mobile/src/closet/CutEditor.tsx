@@ -22,16 +22,20 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 const BRUSH = 34;
 
 type Piece = Pick<Cut, 'image' | 'ratio' | 'colors'>;
+type Box = [left: number, top: number, w: number, h: number];
+const WHOLE: Box = [0, 0, 1, 1];
+/** Where a cut of a cut is in the first picture. */
+const inside = ([l, t, w, h]: Box, [l2, t2, w2, h2]: Box): Box => [l + l2 * w, t + t2 * h, w * w2, h * h2];
 
 /** Cutting by hand: draw around the garment, or rub away what does not belong. */
 export function CutEditor({ start, tool: first, title, help, onDone, onCancel }: {
-  start: Piece; tool: 'keep' | 'erase'; title: string; help?: string; onDone: (piece: Piece) => void; onCancel: () => void;
+  start: Piece; tool: 'keep' | 'erase'; title: string; help?: string; onDone: (piece: Piece, box: Box) => void; onCancel: () => void;
 }) {
   const { t } = useWords();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [tool, setTool] = useState(first);
-  const [steps, setSteps] = useState<Piece[]>([start]);
+  const [steps, setSteps] = useState<(Piece & { at: Box })[]>([{ image: start.image, ratio: start.ratio, colors: start.colors, at: WHOLE }]);
   const [busy, setBusy] = useState(false);
   const now = steps[steps.length - 1]!;
   const size = contain(now.ratio, { w: Math.min(width, 560) - 40, h: Math.max(220, height - insets.top - insets.bottom - 330) });
@@ -52,9 +56,9 @@ export function CutEditor({ start, tool: first, title, help, onDone, onCancel }:
     setBusy(true);
     try {
       const relative = stroke.map((v, i) => v / (i % 2 ? size.h : size.w));
-      const next = await editCut(await imageFile(now.image), tool, relative, BRUSH / size.w);
+      const { image, ratio, colors, box } = await editCut(await imageFile(now.image), tool, relative, BRUSH / size.w);
       haptic.tap();
-      setSteps((s) => [...s, next]);
+      setSteps((s) => [...s, { image, ratio, colors, at: inside(now.at, box) }]);
       // After the outline, what is left to do is tidying up.
       if (tool === 'keep') setTool('erase');
     } catch {
@@ -102,7 +106,7 @@ export function CutEditor({ start, tool: first, title, help, onDone, onCancel }:
             <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
               <AnimatedPath
                 animatedProps={line}
-                fill={tool === 'keep' ? 'rgba(236,90,50,0.18)' : 'none'}
+                fill={tool === 'keep' ? 'rgba(116,27,47,0.16)' : 'none'}
                 stroke={tool === 'keep' ? C.accent : C.paper}
                 strokeWidth={tool === 'keep' ? 4 : BRUSH}
                 strokeLinecap="round"
@@ -124,7 +128,7 @@ export function CutEditor({ start, tool: first, title, help, onDone, onCancel }:
           busy={busy}
           onPress={() => {
             kept.current = now.image;
-            onDone(now);
+            onDone({ image: now.image, ratio: now.ratio, colors: now.colors }, now.at);
           }}
         />
       </View>

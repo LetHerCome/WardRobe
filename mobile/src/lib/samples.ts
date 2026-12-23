@@ -42,8 +42,8 @@ const s = (id: string) => `sample-${id}`;
 export function sampleLooks(language: 'it' | 'en', now: number): Look[] {
   const name = (it: string, en: string) => (language === 'it' ? it : en);
   return [
-    { id: 'sample-look-1', name: name('Domenica', 'Sunday'), ambient: 'sky', createdAt: now, outfit: { top: s('knit-stripe'), bottom: s('jeans-wide'), shoes: s('sneakers'), bag: s('bag-lime') } },
-    { id: 'sample-look-2', name: name('In ufficio', 'Office'), ambient: 'peach', createdAt: now - 1, outfit: { top: s('shirt-blue'), bottom: s('trousers-sand'), outer: s('blazer-green'), shoes: s('loafers') } },
+    { id: 'sample-look-1', name: name('Domenica', 'Sunday'), ambient: 'studio', createdAt: now, outfit: { top: s('knit-stripe'), bottom: s('jeans-wide'), shoes: s('sneakers'), bag: s('bag-lime') } },
+    { id: 'sample-look-2', name: name('In ufficio', 'Office'), ambient: 'pearl', createdAt: now - 1, outfit: { top: s('shirt-blue'), bottom: s('trousers-sand'), outer: s('blazer-green'), shoes: s('loafers') } },
     { id: 'sample-look-3', name: name('Cena fuori', 'Dinner'), ambient: 'sage', createdAt: now - 2, outfit: { dress: s('dress-slip'), outer: s('jacket-leather'), shoes: s('boots-black'), bag: s('bag-black') } },
   ];
 }

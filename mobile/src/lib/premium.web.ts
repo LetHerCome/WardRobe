@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { ownId } from './ownId';
 import type { BuyResult, Plan } from './premium';
 
 /** The browser version is only for trying the app: nothing can be bought here. */
@@ -26,4 +27,5 @@ export async function buy(_plan: Plan): Promise<BuyResult> {
 export async function restorePurchases(): Promise<'done' | 'none' | 'failed'> {
   return usePremium.getState().active ? 'done' : 'none';
 }
+export const personId = ownId;
 export const stopDemoPremium = () => DEMO && usePremium.setState({ active: false });

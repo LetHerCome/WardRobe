@@ -13,7 +13,7 @@ enum Cutout {
     var method = "none"
     var picture = photo
     if let subject = cut(photo), let trimmed = trim(subject) {
-      picture = trimmed
+      picture = trimmed.image
       method = "subject"
     }
     let final = shrink(picture, maxSide: maxSide)
@@ -51,8 +51,8 @@ enum Cutout {
       }
     }
     guard let cg = drawn.cgImage, let trimmed = trim(cg) else { throw StudioError("Nothing left in the picture") }
-    try write(trimmed, to: output)
-    return describe(trimmed)
+    try write(trimmed.image, to: output)
+    return describe(trimmed.image).merging(["box": trimmed.box]) { a, _ in a }
   }
 
   // MARK: - Vision
@@ -130,8 +130,8 @@ enum Cutout {
     return data
   }
 
-  /// Crops away the empty border. Nil when nothing visible is left.
-  private static func trim(_ image: CGImage) -> CGImage? {
+  /// Crops away the empty border, and says where the rest was: left, top, width and height from 0 to 1. Nil when nothing visible is left.
+  private static func trim(_ image: CGImage) -> (image: CGImage, box: [Double])? {
     let (w, h) = (image.width, image.height)
     let data = rgba(image, width: w, height: h)
     var (minX, minY, maxX, maxY) = (w, h, -1, -1)
@@ -144,7 +144,9 @@ enum Cutout {
       }
     }
     guard maxX - minX > 8, maxY - minY > 8 else { return nil }
-    return image.cropping(to: CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1))
+    let (width, height) = (maxX - minX + 1, maxY - minY + 1)
+    guard let cropped = image.cropping(to: CGRect(x: minX, y: minY, width: width, height: height)) else { return nil }
+    return (cropped, [Double(minX) / Double(w), Double(minY) / Double(h), Double(width) / Double(w), Double(height) / Double(h)])
   }
 
   private static func shrink(_ image: CGImage, maxSide: Int) -> CGImage {
@@ -167,8 +169,13 @@ enum Cutout {
     guard CGImageDestinationFinalize(out) else { throw StudioError("Could not write the picture") }
   }
 
-  /// Size plus a 32x32 thumbnail, from which JavaScript works out the main colours.
+  /// Size, a 32x32 thumbnail for the main colours, and a 48x96 silhouette for the shape. JavaScript works out the rest.
   private static func describe(_ image: CGImage) -> [String: Any] {
-    ["width": image.width, "height": image.height, "pixels": rgba(image, width: 32, height: 32).map { Int($0) }]
+    let shape = rgba(image, width: 48, height: 96)
+    return [
+      "width": image.width, "height": image.height,
+      "pixels": rgba(image, width: 32, height: 32).map { Int($0) },
+      "mask": stride(from: 3, to: shape.count, by: 4).map { Int(shape[$0]) },
+    ]
   }
 }

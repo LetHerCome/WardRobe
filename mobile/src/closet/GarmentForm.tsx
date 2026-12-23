@@ -71,5 +71,5 @@ const styles = StyleSheet.create({
   form: { gap: 20 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   swatch: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 10 },
-  dot: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(20,35,29,0.14)' },
+  dot: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(23,24,27,0.14)' },
 });

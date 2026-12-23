@@ -5,14 +5,16 @@ import { Tap } from './Tap';
 import { C } from './theme';
 import { Txt } from './Txt';
 
-type Kind = 'ink' | 'accent' | 'white' | 'quiet' | 'danger';
+type Kind = 'ink' | 'accent' | 'white' | 'quiet' | 'bare' | 'danger';
 
 const LOOK: Record<Kind, { bg: string; fg: string }> = {
   ink: { bg: C.ink, fg: '#FFFFFF' },
-  accent: { bg: C.accent, fg: C.ink },
+  accent: { bg: C.accent, fg: '#FFFFFF' },
   white: { bg: '#FFFFFF', fg: C.ink },
   quiet: { bg: C.chip, fg: C.ink },
-  danger: { bg: '#F6DEDB', fg: C.danger },
+  /** For the way out, which should not look like the way on. */
+  bare: { bg: 'transparent', fg: C.muted },
+  danger: { bg: '#F3E0DE', fg: C.danger },
 };
 
 export function Button({ label, icon, kind = 'ink', busy, style, ...props }: {
@@ -52,9 +54,9 @@ export function Chip({ label, on, onPress, icon, bg = C.chip, ink = C.ink, onBg 
 export const Line = () => <View style={styles.line} />;
 
 const styles = StyleSheet.create({
-  button: { minHeight: 56, borderRadius: 28, paddingHorizontal: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  button: { minHeight: 54, borderRadius: 16, paddingHorizontal: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   label: { flexShrink: 1 },
   round: { alignItems: 'center', justifyContent: 'center' },
-  chip: { minHeight: 40, borderRadius: 20, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  chip: { minHeight: 40, borderRadius: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6 },
   line: { height: 1, backgroundColor: C.line },
 });

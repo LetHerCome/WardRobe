@@ -38,6 +38,6 @@ export function AmbientPicker({ value, onChange, ring = C.ink }: { value: string
 const styles = StyleSheet.create({
   row: { gap: 4, paddingHorizontal: 16, paddingVertical: 4 },
   ring: { width: 54, height: 54, borderRadius: 27, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 42, height: 42, borderRadius: 21, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(20,35,29,0.12)' },
+  dot: { width: 42, height: 42, borderRadius: 21, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(23,24,27,0.12)' },
   half: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 10 },
 });

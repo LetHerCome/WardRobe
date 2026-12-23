@@ -1,7 +1,10 @@
 {
   "ios": {
-    "NSCameraUsageDescription": "WardRobe uses the camera to photograph your clothes.",
-    "NSPhotoLibraryUsageDescription": "WardRobe uses the photos you pick to put clothes in your closet.",
-    "NSPhotoLibraryAddUsageDescription": "WardRobe saves the videos you create to your photos."
+    "NSCameraUsageDescription": "WardRobe uses the camera to photograph you and your clothes.",
+    "NSPhotoLibraryUsageDescription": "WardRobe uses the photos you pick to see you and your clothes.",
+    "NSPhotoLibraryAddUsageDescription": "WardRobe saves the videos you create to your photos.",
+    "NSCalendarsFullAccessUsageDescription": "WardRobe shows the appointments in your calendar and copies there the ones you write here.",
+    "NSCalendarsUsageDescription": "WardRobe shows the appointments in your calendar and copies there the ones you write here.",
+    "NSLocationWhenInUseUsageDescription": "WardRobe uses the area you are in to tell you today’s weather."
   }
 }

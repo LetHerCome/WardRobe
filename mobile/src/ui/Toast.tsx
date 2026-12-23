@@ -40,7 +40,7 @@ export function ToastHost() {
               useToast.setState({ message: null });
               message.action!.onPress();
             }}>
-            <Txt kind="small" color="#F4C7AE" style={styles.action}>{message.action.label}</Txt>
+            <Txt kind="small" color="#E9C8BE" style={styles.action}>{message.action.label}</Txt>
           </Tap>
         )}
       </Animated.View>

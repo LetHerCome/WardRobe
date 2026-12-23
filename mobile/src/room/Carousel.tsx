@@ -2,18 +2,17 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  cancelAnimation, Easing, interpolate, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue,
+  cancelAnimation, Easing, interpolate, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue,
   withDelay, withSequence, withSpring, withTiming, type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { contain } from '@/lib/layout';
 import type { Garment } from '@/lib/types';
-import { GarmentImage } from '@/ui/Garment';
+import { Worn } from '@/ui/Garment';
 import { haptic } from '@/ui/haptics';
 import { SPRING } from '@/ui/theme';
 
-export type Rect = { x: number; y: number; w: number; h: number; rot: number };
+export type Rect = { x: number; y: number; w: number; h: number };
 
 /** One pull of the shuffle. `order` makes the rows stop one after the other. */
 export type Spin = { nonce: number; order: number };
@@ -21,13 +20,15 @@ export type Spin = { nonce: number; order: number };
 type Props = {
   items: Garment[];
   value: string;
-  /** Where the garment hangs, in stage pixels. */
-  box: Rect;
+  /** Where each garment sits on the body: its centre and size, in stage pixels. */
+  place: (g: Garment) => Rect;
   /** The touch area, in stage pixels. */
   area: { x: number; y: number; w: number; h: number };
   gap: number;
-  /** How visible the neighbours are, 0 to 1. */
-  peek: number;
+  /** The photo underneath already wears this garment, so the row shows only while it moves. */
+  hidden: boolean;
+  /** 1 while a finger is on any row. */
+  held: SharedValue<number>;
   spin: Spin;
   accessibilityLabel: string;
   onChange: (id: string) => void;
@@ -35,7 +36,7 @@ type Props = {
   onHold: (id: string) => void;
 };
 
-const REACH = 5;
+const REACH = 3;
 /** Longest trip along the row. With hundreds of clothes the rest is skipped, or the phone would draw them all. */
 const LONGEST = 12;
 const mod = (k: number, n: number) => ((k % n) + n) % n;
@@ -48,7 +49,7 @@ const itemAt = (k: number, s: Strip, n: number) => mod(k + (Math.abs(k - s.seam)
  * An endless row of garments. Positions are whole numbers that keep growing in both directions,
  * and garment `k` is `items[(k + offset) mod n]`: nothing jumps when the row wraps around.
  */
-export const Carousel = memo(function Carousel({ items, value, box, area, gap, peek, spin, accessibilityLabel, onChange, onTap, onHold }: Props) {
+export const Carousel = memo(function Carousel({ items, value, place, area, gap, hidden, held, spin, accessibilityLabel, onChange, onTap, onHold }: Props) {
   const n = items.length;
   const indexOf = Math.max(0, items.findIndex((g) => g.id === value));
   const [strip, setStrip] = useState<Strip>({ from: indexOf - REACH, to: indexOf + REACH, offset: 0, seam: indexOf, before: 0 });
@@ -59,15 +60,23 @@ export const Carousel = memo(function Carousel({ items, value, box, area, gap, p
   const sway = useSharedValue(0);
   const pop = useSharedValue(1);
   const drop = useSharedValue(1);
+  /** How much the neighbours show: only while the row is moving, or they would clutter the figure. */
+  const peek = useSharedValue(0);
+  const shown = useSharedValue(hidden ? 0 : 1);
   /** Where the row is, or is heading. */
   const target = useRef(indexOf);
   const lastSpin = useRef(0);
   const single = n < 2;
 
+  useEffect(() => {
+    shown.value = withTiming(hidden ? 0 : 1, { duration: hidden ? 420 : 120 });
+  }, [hidden, shown]);
+
   const land = (order: number) => {
     haptic.thud();
-    pop.value = withSequence(withTiming(1.07, { duration: 70 }), withSpring(1, SPRING.bouncy));
-    sway.value = withSequence(withTiming(order % 2 ? 5 : -5, { duration: 70 }), withSpring(0, SPRING.sway));
+    peek.value = withTiming(0, { duration: 220 });
+    pop.value = withSequence(withTiming(1.03, { duration: 70 }), withSpring(1, SPRING.bouncy));
+    sway.value = withSequence(withTiming(order % 2 ? 2 : -2, { duration: 70 }), withSpring(0, SPRING.sway));
     around(target.current);
   };
   /** Once the row is still, every cell follows the same offset again. */
@@ -95,7 +104,8 @@ export const Carousel = memo(function Carousel({ items, value, box, area, gap, p
       target.current = next;
       setStrip({ from: current - 2, to: next + 2, offset: indexOf - next, seam: current, before: offset });
       const duration = 620 + spin.order * 260;
-      sway.value = withTiming(-9, { duration: 160 });
+      sway.value = withTiming(-4, { duration: 160 });
+      peek.value = withTiming(0.55, { duration: 160 });
       pos.value = withDelay(40, withTiming(next, { duration, easing: Easing.bezier(0.16, 0.7, 0.24, 1) }, (finished) => finished && scheduleOnRN(land, spin.order)));
       return;
     }
@@ -136,10 +146,13 @@ export const Carousel = memo(function Carousel({ items, value, box, area, gap, p
     .onStart(() => {
       cancelAnimation(pos);
       start.value = pos.value;
+      shown.value = withTiming(1, { duration: 90 });
+      peek.value = withTiming(0.72, { duration: 140 });
+      held.value = withTiming(1, { duration: 140 });
     })
     .onUpdate((e) => {
       pos.value = start.value - e.translationX / (single ? gap * 5 : gap);
-      sway.value = Math.max(-13, Math.min(13, -e.velocityX / 110));
+      sway.value = Math.max(-6, Math.min(6, -e.velocityX / 240));
     })
     .onEnd((e) => {
       const from = Math.round(start.value);
@@ -147,6 +160,9 @@ export const Carousel = memo(function Carousel({ items, value, box, area, gap, p
       const k = single ? from : Math.max(from - 3, Math.min(from + 3, aim));
       pos.value = withSpring(k, { ...SPRING.settle, velocity: -e.velocityX / gap });
       sway.value = withSpring(0, SPRING.sway);
+      peek.value = withDelay(120, withTiming(0, { duration: 260 }));
+      held.value = withTiming(0, { duration: 260 });
+      if (hidden && k === from) shown.value = withDelay(200, withTiming(0, { duration: 260 }));
       scheduleOnRN(settle, k);
     });
   const tap = Gesture.Tap().onEnd(() => {
@@ -178,7 +194,7 @@ export const Carousel = memo(function Carousel({ items, value, box, area, gap, p
         onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'activate' ? onTap(value) : step(e.nativeEvent.actionName === 'increment' ? 1 : -1))}
         style={[styles.area, { left: area.x, top: area.y, width: area.w, height: area.h }]}>
         {cells.map((k) => (
-          <Cell key={k} k={k} garment={items[itemAt(k, strip, n)]!} box={box} originX={box.x - area.x} originY={box.y - area.y} gap={gap} peek={peek} pos={pos} sway={sway} pop={pop} drop={drop} />
+          <Cell key={k} k={k} garment={items[itemAt(k, strip, n)]!} place={place} left={area.x} top={area.y} gap={gap} peek={peek} shown={shown} pos={pos} sway={sway} pop={pop} drop={drop} />
         ))}
       </View>
     </GestureDetector>
@@ -186,46 +202,36 @@ export const Carousel = memo(function Carousel({ items, value, box, area, gap, p
 });
 
 type CellProps = {
-  k: number; garment: Garment; box: Rect; originX: number; originY: number; gap: number; peek: number;
+  k: number; garment: Garment; place: (g: Garment) => Rect; left: number; top: number; gap: number; peek: SharedValue<number>; shown: SharedValue<number>;
   pos: SharedValue<number>; sway: SharedValue<number>; pop: SharedValue<number>; drop: SharedValue<number>;
 };
 
-const Cell = memo(function Cell({ k, garment, box, originX, originY, gap, peek, pos, sway, pop, drop }: CellProps) {
-  const size = contain(garment.ratio, box);
-  const [w, h] = [size.w, size.h];
-  // When a jacket joins, the rest makes room for it instead of jumping aside.
-  const x = useDerivedValue(() => withSpring(originX, SPRING.settle), [originX]);
-  const y = useDerivedValue(() => withSpring(originY, SPRING.settle), [originY]);
-  const turn = useDerivedValue(() => withSpring(box.rot, SPRING.settle), [box.rot]);
-
-  const place = useAnimatedStyle(() => {
+const Cell = memo(function Cell({ k, garment, place, left, top, gap, peek, shown, pos, sway, pop, drop }: CellProps) {
+  const { x, y, w, h } = place(garment);
+  const style = useAnimatedStyle(() => {
     const d = k - pos.value;
     const far = Math.abs(d);
     const near = 1 - Math.min(1, far);
     return {
-      opacity: interpolate(far, [0, 1, 1.7, 2.2], [1, peek, peek * 0.8, 0], 'clamp') * (1 - Math.max(0, drop.value)),
+      opacity: interpolate(far, [0, 0.9, 1.5, 2], [1, peek.value, peek.value * 0.6, 0], 'clamp') * shown.value * (1 - Math.max(0, drop.value)),
       zIndex: far < 0.5 ? 1 : 0,
       transform: [
-        { translateX: x.value + d * gap - w / 2 },
-        { translateY: y.value - h / 2 - drop.value * 46 },
-        { scale: (0.76 + near * 0.24) * (1 + (pop.value - 1) * near) },
+        { translateX: x - left + d * gap - w / 2 },
+        { translateY: y - top - h / 2 - drop.value * 24 },
+        { scale: (0.84 + near * 0.16) * (1 + (pop.value - 1) * near) },
+        { rotate: `${sway.value}deg` },
       ],
     };
   });
-  const swing = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value + sway.value}deg` }] }));
 
   return (
-    <Animated.View pointerEvents="none" style={[styles.cell, { width: w, height: h }, place]}>
-      <Animated.View style={[styles.hang, swing]}>
-        <GarmentImage image={garment.image} style={styles.fill} />
-      </Animated.View>
+    <Animated.View pointerEvents="none" style={[styles.cell, { width: w, height: h }, style]}>
+      <Worn image={garment.image} height={h} />
     </Animated.View>
   );
 });
 
 const styles = StyleSheet.create({
   area: { position: 'absolute' },
-  cell: { position: 'absolute', left: 0, top: 0 },
-  hang: { flex: 1, transformOrigin: 'top' },
-  fill: { flex: 1 },
+  cell: { position: 'absolute', left: 0, top: 0, transformOrigin: 'top' },
 });

@@ -35,7 +35,7 @@ export async function refreshForecast(): Promise<void> {
   if (old.for === key && now - old.at < 1800000 && !old.failed) return;
   asking = true;
   try {
-    const { hours } = await call<{ hours: Hour[] }>(`weather?lat=${place.lat}&lon=${place.lon}`);
+    const { hours } = await call<{ hours: Hour[] }>(`weather?lat=${place.lat}&lon=${place.lon}`, { nameless: true });
     useForecast.setState({ hours, for: key, at: now, failed: false });
     useStore.getState().keepForecast({ hours, for: key, at: now });
   } catch {

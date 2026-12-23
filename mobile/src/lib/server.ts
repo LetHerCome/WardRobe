@@ -19,7 +19,14 @@ export class ServerError extends Error {
 
 const TROUBLES: Record<string, Trouble> = { off: 'off', quota: 'quota', refused: 'refused' };
 
-export async function call<T>(path: string, { body, timeout = 20000 }: { body?: object; timeout?: number } = {}): Promise<T> {
+type Request = {
+  body?: object;
+  timeout?: number;
+  /** Leaves out the phone's anonymous code, for answers that are the same for everybody. */
+  nameless?: boolean;
+};
+
+export async function call<T>(path: string, { body, timeout = 20000, nameless }: Request = {}): Promise<T> {
   if (!BASE) throw new ServerError('off');
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), timeout);
@@ -27,7 +34,7 @@ export async function call<T>(path: string, { body, timeout = 20000 }: { body?: 
   try {
     const r = await fetch(`${BASE}/v1/${path}`, {
       method: body ? 'POST' : 'GET',
-      headers: { 'x-wardrobe-id': await personId(), 'x-wardrobe-phone': Platform.OS, ...(body && { 'content-type': 'application/json' }) },
+      headers: { ...(!nameless && { 'x-wardrobe-id': await personId(), 'x-wardrobe-phone': Platform.OS }), ...(body && { 'content-type': 'application/json' }) },
       body: body && JSON.stringify(body),
       signal: stop.signal,
     });

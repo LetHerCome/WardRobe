@@ -152,7 +152,7 @@ export const Carousel = memo(function Carousel({ items, value, place, area, gap,
     })
     .onUpdate((e) => {
       pos.value = start.value - e.translationX / (single ? gap * 5 : gap);
-      sway.value = Math.max(-6, Math.min(6, -e.velocityX / 240));
+      sway.value = Math.max(-5, Math.min(5, -e.velocityX / 300));
     })
     .onEnd((e) => {
       const from = Math.round(start.value);
@@ -218,8 +218,8 @@ const Cell = memo(function Cell({ k, garment, place, left, top, gap, peek, shown
       transform: [
         { translateX: x - left + d * gap - w / 2 },
         { translateY: y - top - h / 2 - drop.value * 24 },
-        { scale: (0.84 + near * 0.16) * (1 + (pop.value - 1) * near) },
-        { rotate: `${sway.value}deg` },
+        { scale: (0.8 + near * 0.2) * (1 + (pop.value - 1) * near) },
+        { rotate: `${sway.value + interpolate(d, [-1, 0, 1], [-3, 0, 3], 'clamp')}deg` },
       ],
     };
   });

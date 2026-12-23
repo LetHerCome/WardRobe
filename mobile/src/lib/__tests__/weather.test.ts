@@ -17,7 +17,7 @@ test('says when the rain comes and what to take', () => {
   expect(d).toMatchObject({ temp: 9, sky: 'cloudy', change: { to: 'wet', sky: 'rain', hour: 18 }, wear: { umbrella: true, layer: 'coat' } });
   expect(d.hours[0]!.hour).toBe(10);
   expect(d.hours).toHaveLength(14);
-  expect(words('it').sky(d)).toEqual({ title: '9°, nuvoloso', detail: 'Pioggia dalle 18.', wear: 'Servono cappotto e ombrello.' });
+  expect(words('it').sky(d)).toEqual({ title: '9°, nuvoloso', name: 'Nuvoloso', detail: 'Pioggia dalle 18.', wear: 'Servono cappotto e ombrello.' });
   expect(words('en').sky(d).detail).toBe('Rain from 18.');
 });
 

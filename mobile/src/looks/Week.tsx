@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import { ambient } from '@/lib/ambients';
 import { addDays, dayKey, fromDayKey } from '@/lib/days';
@@ -12,9 +12,10 @@ import { Button } from '@/ui/Button';
 import { OutfitView } from '@/ui/Garment';
 import { haptic } from '@/ui/haptics';
 import { Icon } from '@/ui/Icon';
+import { appear } from '@/ui/motion';
 import { Sheet } from '@/ui/Sheet';
 import { Tap } from '@/ui/Tap';
-import { C } from '@/ui/theme';
+import { C, round, shine } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
 
 import { LookTile } from './LookTile';
@@ -49,17 +50,20 @@ export function Week({ busy }: { busy: Set<string> }) {
           const look = looks.find((l) => l.id === plan[d]);
           const date = fromDayKey(d);
           return (
-            <Tap key={d} testID={`day-${i}`} to={0.92} accessibilityLabel={`${weekday(date, true)} ${date.getDate()}${look ? `, ${look.name}` : ''}`} onPress={() => (looks.length ? setDay(d) : router.navigate('/'))} style={styles.day}>
-              <View style={[styles.slot, look ? { backgroundColor: ambient(look.ambient).bg } : styles.free]}>
+            <Tap key={d} testID={`day-${i}`} to={0.94} accessibilityLabel={`${weekday(date, true)} ${date.getDate()}${look ? `, ${look.name}` : ''}`} onPress={() => (looks.length ? setDay(d) : router.navigate('/'))} style={styles.day}>
+              <View style={[styles.slot, look ? shine(ambient(look.ambient).bg) : styles.free]}>
                 {look ? (
-                  <Animated.View key={look.id} entering={ZoomIn.springify().damping(12).stiffness(200)}>
+                  <Animated.View key={look.id} entering={appear()}>
                     <OutfitView outfit={look.outfit} wardrobe={garments} width={58} />
                   </Animated.View>
                 ) : (
                   <Icon name="plus" size={22} color={C.muted} />
                 )}
               </View>
-              <Txt kind="small" color={i ? C.muted : C.ink}>{i ? `${weekday(date)} ${date.getDate()}` : t('today')}</Txt>
+              <View style={styles.date}>
+                <Txt kind="tiny" color={i ? C.muted : C.accent}>{i ? weekday(date) : t('today')}</Txt>
+                <Txt kind="strong" color={i ? C.ink : C.accent}>{date.getDate()}</Txt>
+              </View>
               <View style={[styles.dot, busy.has(d) && styles.busy]} />
             </Tap>
           );
@@ -106,10 +110,11 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   bleed: { marginHorizontal: -20, flexGrow: 0 },
   week: { gap: 10, paddingHorizontal: 20 },
-  day: { alignItems: 'center', gap: 6 },
-  slot: { width: 74, height: 112, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  free: { backgroundColor: C.chip },
-  dot: { width: 5, height: 5, borderRadius: 3 },
+  day: { alignItems: 'center', gap: 7 },
+  slot: { width: 76, height: 116, ...round(24), alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  free: { backgroundColor: 'rgba(118,118,128,0.12)' },
+  date: { alignItems: 'center', gap: 1 },
+  dot: { width: 5, height: 5, borderRadius: 3, marginTop: -2 },
   busy: { backgroundColor: C.accent },
   sheet: { flexGrow: 0, marginHorizontal: -20 },
   options: { gap: 10, paddingBottom: 18, paddingHorizontal: 20 },

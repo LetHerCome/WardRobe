@@ -7,12 +7,19 @@ import { SPRING } from './theme';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-type Props = Omit<PressableProps, 'style' | 'children'> & { style?: StyleProp<ViewStyle>; children?: ReactNode; to?: number; silent?: boolean };
+type Props = Omit<PressableProps, 'style' | 'children'> & {
+  style?: StyleProp<ViewStyle>; children?: ReactNode;
+  /** Size under the finger. Cards shrink a little; glass swells. */
+  to?: number;
+  /** Fade under the finger, for words and signs with nothing around them. */
+  fade?: boolean;
+  silent?: boolean;
+};
 
-/** Anything that can be pressed: it gives under the finger and springs back. */
-export function Tap({ style, children, to = 0.95, silent, onPressIn, onPressOut, onPress, disabled, ...props }: Props) {
-  const scale = useSharedValue(1);
-  const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+/** Anything that can be pressed: it answers at once and springs back, even when let go halfway. */
+export function Tap({ style, children, to = 0.965, fade, silent, onPressIn, onPressOut, onPress, disabled, ...props }: Props) {
+  const down = useSharedValue(0);
+  const animated = useAnimatedStyle(() => ({ transform: [{ scale: 1 + (to - 1) * down.value }], ...(fade && { opacity: 1 - 0.55 * down.value }) }));
   return (
     <AnimatedPressable
       accessibilityRole="button"
@@ -20,11 +27,11 @@ export function Tap({ style, children, to = 0.95, silent, onPressIn, onPressOut,
       disabled={disabled}
       accessibilityState={{ disabled: !!disabled, ...props.accessibilityState }}
       onPressIn={(e) => {
-        scale.value = withSpring(to, SPRING.snappy);
+        down.value = withSpring(1, SPRING.touch);
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        scale.value = withSpring(1, SPRING.bouncy);
+        down.value = withSpring(0, SPRING.bouncy);
         onPressOut?.(e);
       }}
       onPress={(e) => {

@@ -1,14 +1,20 @@
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
-import { C, F } from './theme';
+import { C, tight, W } from './theme';
 
+const line = (fontSize: number, lineHeight: number) => ({ fontSize, lineHeight, letterSpacing: tight(fontSize) });
+
+/** The sizes of iOS, by what they are for. */
 const styles = StyleSheet.create({
-  hero: { fontFamily: F.display, fontSize: 42, lineHeight: 46, letterSpacing: -0.8 },
-  title: { fontFamily: F.display, fontSize: 32, lineHeight: 38, letterSpacing: -0.5 },
-  heading: { fontFamily: F.display, fontSize: 22, lineHeight: 28, letterSpacing: -0.2 },
-  body: { fontFamily: F.regular, fontSize: 16, lineHeight: 23 },
-  strong: { fontFamily: F.bold, fontSize: 16, lineHeight: 21 },
-  small: { fontFamily: F.medium, fontSize: 14, lineHeight: 19 },
+  hero: { ...W.bold, ...line(38, 43) },
+  title: { ...W.bold, ...line(34, 41) },
+  heading: { ...W.bold, ...line(22, 28) },
+  body: { ...W.regular, ...line(17, 23) },
+  strong: { ...W.semibold, ...line(17, 22) },
+  sub: { ...W.regular, ...line(15, 20) },
+  small: { ...W.regular, ...line(13, 18) },
+  label: { ...W.semibold, ...line(13, 18) },
+  tiny: { ...W.medium, ...line(11, 13) },
 });
 
 export type TxtKind = keyof typeof styles;

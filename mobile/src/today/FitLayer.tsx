@@ -8,10 +8,14 @@ import { limitFit, spotOf } from '@/lib/body';
 import { useWords } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
 import type { Avatar, Fit, Garment } from '@/lib/types';
-import { Button, Chip } from '@/ui/Button';
+import { Button } from '@/ui/Button';
 import { Worn } from '@/ui/Garment';
+import { Glass } from '@/ui/Glass';
 import { haptic } from '@/ui/haptics';
-import { SPRING } from '@/ui/theme';
+import { Icon } from '@/ui/Icon';
+import { rise } from '@/ui/motion';
+import { Tap } from '@/ui/Tap';
+import { C, SPRING } from '@/ui/theme';
 
 import { figureOf } from './Figure';
 
@@ -67,12 +71,12 @@ export function FitLayer({ width, height, avatar, garment, ink, onDone, onOpen }
           </Animated.View>
         </View>
       </GestureDetector>
-      <View style={styles.tools}>
-        <View style={styles.row}>
-          <Chip icon="minus" label={t('smaller')} bg="#FFFFFF" onPress={() => settle({ ...fit, k: fit.k * 0.95 })} />
-          <Chip icon="plus" label={t('bigger')} bg="#FFFFFF" onPress={() => settle({ ...fit, k: fit.k * 1.05 })} />
-          <Chip icon="undo" label={t('fitReset')} bg="#FFFFFF" onPress={() => settle(NONE)} />
-        </View>
+      <Animated.View entering={rise()} style={styles.tools}>
+        <Glass radius={24} style={styles.sizes}>
+          <Tap accessibilityLabel={t('smaller')} fade onPress={() => settle({ ...fit, k: fit.k * 0.95 })} style={styles.size}><Icon name="minus" size={22} color={C.ink} weight={2} /></Tap>
+          <Tap accessibilityLabel={t('fitReset')} fade onPress={() => settle(NONE)} style={styles.size}><Icon name="undo" size={21} color={C.ink} weight={1.9} /></Tap>
+          <Tap accessibilityLabel={t('bigger')} fade onPress={() => settle({ ...fit, k: fit.k * 1.05 })} style={styles.size}><Icon name="plus" size={22} color={C.ink} weight={2} /></Tap>
+        </Glass>
         <View style={styles.row}>
           <Button kind="white" label={t('seePiece')} onPress={onOpen} style={styles.flex} />
           <Button
@@ -87,14 +91,16 @@ export function FitLayer({ width, height, avatar, garment, ink, onDone, onOpen }
             }}
           />
         </View>
-      </View>
+      </Animated.View>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  piece: { position: 'absolute', left: 0, top: 0, borderWidth: 1, borderStyle: 'dashed', borderRadius: 6 },
+  piece: { position: 'absolute', left: 0, top: 0, borderWidth: 1.5, borderRadius: 10 },
   tools: { position: 'absolute', left: 16, right: 16, bottom: 12, gap: 10 },
+  sizes: { flexDirection: 'row', alignSelf: 'center', height: 48, paddingHorizontal: 6 },
+  size: { width: 58, height: 48, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
   flex: { flex: 1 },
 });

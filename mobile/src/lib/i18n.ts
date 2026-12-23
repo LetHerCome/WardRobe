@@ -33,7 +33,7 @@ const it = {
   today_: 'Oggi', agenda: 'Agenda', appointments: 'Appuntamenti',
   dryUntil: '{what} dalle {h}.', wetUntil: 'Smette verso le {h}.', between: 'Tra {low}° e {high}°.', always: 'Tutto il giorno intorno ai {high}°.',
   wCoatU: 'Servono cappotto e ombrello.', wCoat: 'Serve il cappotto.', wJacketU: 'Servono una giacca e l’ombrello.', wJacket: 'Basta una giacca.', wNoneU: 'Porta l’ombrello.', wNone: 'Si sta bene senza giacca.',
-  nextHours: 'Le prossime ore', weatherCredit: 'Previsioni di MET Norway', weatherExample: 'Meteo di esempio: nella prova non c’è quello vero.', weatherOff: 'Il meteo non risponde. Riprovo tra poco.',
+  nextHours: 'Le prossime ore', nowHour: 'Ora', weatherCredit: 'Previsioni di MET Norway', weatherExample: 'Meteo di esempio: nella prova non c’è quello vero.', weatherOff: 'Il meteo non risponde. Riprovo tra poco.',
   choosePlace: 'Scegli il luogo per il meteo', placeTitle: 'Dove guardo il cielo?', usePlace: 'Usa la mia posizione', placeNote: 'Basta la zona, a circa dieci chilometri. Il punto esatto non esce dal telefono.', searchCity: 'Cerca una città', placeDenied: 'Non ho la posizione. Scegli la città qui sotto.', noCity: 'Non la trovo. Prova con una città vicina.',
   noAvatarTitle: 'Qui ci sei tu', noAvatar: 'Carica una tua foto a figura intera e prova i tuoi vestiti con un dito.', addYou: 'Metti la tua foto',
   firstClothes: 'Fotografa i tuoi vestiti', firstClothesText: 'Bastano due maglie per cominciare a scorrerle.',
@@ -85,7 +85,7 @@ const it = {
 
   // Looks
   week: 'La tua settimana', planHint: 'Tocca un giorno per scegliere cosa mettere', planFor: 'Cosa metti {day}?', noPlan: 'Togli il look', openLook: 'Vedi il look', myLooks: 'I tuoi look',
-  emptyLooksTitle: 'Nessun look salvato', emptyLooks: 'Componi un abbinamento su di te e tocca il cuore.', goRoom: 'Componi un look',
+  looksNote: 'I tuoi abbinamenti preferiti', emptyLooksTitle: 'Nessun look salvato', emptyLooks: 'Componi un abbinamento su di te e tocca il cuore.', goRoom: 'Componi un look',
   wearToday: 'Lo metto oggi', wornToday: 'Messo oggi', deleteLook: 'Eliminare questo look?', deleteLookText: 'I capi restano nell’armadio.', openInRoom: 'Mettilo su di te', lookNo: 'Look {n}', lookGone: 'Questo look non c’è più', today: 'Oggi',
 
   // Video
@@ -110,7 +110,7 @@ const it = {
 
   // Premium
   premiumTitle: 'WardRobe Premium',
-  pf1: 'Tutti gli stili: sfilata, un pezzo alla volta, il mio armadio', pf2: 'Video in Full HD, senza scritta WardRobe', pf3: 'Dieci fondali per te e per i video', pf4: 'Statistiche: cosa metti, cosa dimentichi, quanto ti costa',
+  pf1: 'Tutti gli stili: sfilata, un pezzo alla volta, il mio armadio', pf2: 'Video in Full HD, senza scritta WardRobe', pf3: 'Tutti i fondali, per te e per i video', pf4: 'Statistiche: cosa metti, cosa dimentichi, quanto ti costa',
   perYear: 'all’anno', perMonth: 'al mese', forever: 'una volta sola', monthly: 'Mensile', yearly: 'Annuale', lifetime: 'Per sempre', equals: '{price} al mese', trial: '{n} giorni gratis',
   startTrial: 'Prova {n} giorni gratis', subscribe: 'Passa a Premium', restoreBuy: 'Ripristina acquisti', terms: 'Termini', 
   legalTrial: 'WardRobe Premium {plan}: dopo {n} giorni paghi {price} {period}. Si rinnova da solo finché non lo annulli dallo store, almeno 24 ore prima della fine del periodo.', legal: 'WardRobe Premium {plan}: paghi {price} {period}. Si rinnova da solo finché non lo annulli dallo store, almeno 24 ore prima della fine del periodo.', legalForever: 'WardRobe Premium per sempre: paghi {price} una volta sola.',
@@ -141,7 +141,7 @@ const en: Record<Key, string> = {
   today_: 'Today', agenda: 'Diary', appointments: 'Appointments',
   dryUntil: '{what} from {h}.', wetUntil: 'It stops around {h}.', between: 'Between {low}° and {high}°.', always: 'Around {high}° all day.',
   wCoatU: 'Take a coat and an umbrella.', wCoat: 'You need a coat.', wJacketU: 'Take a jacket and an umbrella.', wJacket: 'A jacket is enough.', wNoneU: 'Take an umbrella.', wNone: 'No jacket needed.',
-  nextHours: 'The next hours', weatherCredit: 'Forecast by MET Norway', weatherExample: 'Sample weather: the test copy doesn’t have the real one.', weatherOff: 'The weather isn’t answering. I’ll try again shortly.',
+  nextHours: 'The next hours', nowHour: 'Now', weatherCredit: 'Forecast by MET Norway', weatherExample: 'Sample weather: the test copy doesn’t have the real one.', weatherOff: 'The weather isn’t answering. I’ll try again shortly.',
   choosePlace: 'Choose a place for the weather', placeTitle: 'Where should I look at the sky?', usePlace: 'Use my location', placeNote: 'The area is enough, to about ten kilometres. The exact point stays on your phone.', searchCity: 'Search for a city', placeDenied: 'I don’t have your location. Choose a city below.', noCity: 'I can’t find it. Try a city nearby.',
   noAvatarTitle: 'This is your place', noAvatar: 'Add a full-length photo of yourself and try your clothes on with a finger.', addYou: 'Add your photo',
   firstClothes: 'Photograph your clothes', firstClothesText: 'Two tops are enough to start swiping.',
@@ -185,7 +185,7 @@ const en: Record<Key, string> = {
   allSeasons: 'All year', perWear: '{price} per wear', deleteGarment: 'Delete this piece?', deleteGarmentText: 'It will also leave the looks that use it.', wearIt: 'Try it on', notFound: 'This piece is gone', moveTitle: 'Change category?', moveText: 'It will leave the looks that use it: {n}.', move: 'Change', addedOn: 'Added on {date}',
 
   week: 'Your week', planHint: 'Tap a day to choose what to wear', planFor: 'What will you wear {day}?', noPlan: 'Remove the look', openLook: 'View the look', myLooks: 'Your looks',
-  emptyLooksTitle: 'No saved looks', emptyLooks: 'Put an outfit together on yourself and tap the heart.', goRoom: 'Put a look together',
+  looksNote: 'Your favourite outfits', emptyLooksTitle: 'No saved looks', emptyLooks: 'Put an outfit together on yourself and tap the heart.', goRoom: 'Put a look together',
   wearToday: 'Wearing it today', wornToday: 'Worn today', deleteLook: 'Delete this look?', deleteLookText: 'The clothes stay in your closet.', openInRoom: 'Put it on', lookNo: 'Look {n}', lookGone: 'This look is gone', today: 'Today',
 
   video: 'Video', styleSlot: 'Slot', styleVersus: 'This or that', styleBuild: 'Piece by piece', styleRunway: 'Runway', styleRecap: 'My closet',
@@ -207,7 +207,7 @@ const en: Record<Key, string> = {
   premiumActive: 'You have Premium', premiumManage: 'Manage subscription', demoStop: 'Turn off trial Premium',
 
   premiumTitle: 'WardRobe Premium',
-  pf1: 'Every style: runway, piece by piece, my closet', pf2: 'Full HD videos with no WardRobe mark', pf3: 'Ten backdrops for you and your videos', pf4: 'Stats: what you wear, what you forget, what it costs you',
+  pf1: 'Every style: runway, piece by piece, my closet', pf2: 'Full HD videos with no WardRobe mark', pf3: 'Every backdrop, for you and your videos', pf4: 'Stats: what you wear, what you forget, what it costs you',
   perYear: 'per year', perMonth: 'per month', forever: 'one time', monthly: 'Monthly', yearly: 'Yearly', lifetime: 'Lifetime', equals: '{price} per month', trial: '{n} days free',
   startTrial: 'Try {n} days free', subscribe: 'Go Premium', restoreBuy: 'Restore purchases', terms: 'Terms',
   legalTrial: 'WardRobe Premium, {plan}: after {n} days you pay {price} {period}. It renews by itself until you cancel in the store, at least 24 hours before the period ends.', legal: 'WardRobe Premium, {plan}: you pay {price} {period}. It renews by itself until you cancel in the store, at least 24 hours before the period ends.', legalForever: 'WardRobe Premium, lifetime: you pay {price} once.',
@@ -271,6 +271,7 @@ export function words(language: Language) {
     /** What a weather sentence needs: a headline, and what to do about it. */
     sky: (d: Today) => ({
       title: `${d.temp}°, ${SKY[language][d.sky][0]}`,
+      name: capital(SKY[language][d.sky][0]),
       detail: d.change ? (d.change.to === 'wet' ? t('dryUntil', { what: SKY[language][d.change.sky][1], h: d.change.hour }) : t('wetUntil', { h: d.change.hour })) : d.high - d.low < 3 ? t('always', { high: d.high }) : t('between', { low: d.low, high: d.high }),
       wear: t(`w${d.wear.layer === 'coat' ? 'Coat' : d.wear.layer === 'jacket' ? 'Jacket' : 'None'}${d.wear.umbrella ? 'U' : ''}`),
     }),
@@ -286,6 +287,7 @@ export function words(language: Language) {
       return language === 'it' ? `${what} ${italianColor(color, c)}` : `${capital(COLOR.en[color])} ${what.toLowerCase()}`;
     },
     number: (n: number) => n.toLocaleString(locale),
+    pieces: (n: number) => (language === 'it' ? `${n.toLocaleString(locale)} ${n === 1 ? 'capo' : 'capi'}` : `${n.toLocaleString(locale)} ${n === 1 ? 'piece' : 'pieces'}`),
     money: (n: number) => n.toLocaleString(locale, { style: 'currency', currency: CURRENCY, maximumFractionDigits: n < 100 ? 2 : 0 }),
     percent: (n: number) => `${Math.round(n * 100)}%`,
     weekday: (d: Date, long = false) => d.toLocaleDateString(locale, { weekday: long ? 'long' : 'short' }).replace('.', ''),

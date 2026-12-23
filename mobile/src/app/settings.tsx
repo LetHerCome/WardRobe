@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { canBackup, exportWardrobe, importWardrobe } from '@/lib/backup';
 import { useWords } from '@/lib/i18n';
@@ -11,19 +10,18 @@ import { DEMO, stopDemoPremium, usePremium } from '@/lib/premium';
 import { allowReminders, planReminders } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
 import { showPhoneCalendar } from '@/lib/useAgenda';
-import { Chip } from '@/ui/Button';
 import { confirm } from '@/ui/confirm';
 import { haptic } from '@/ui/haptics';
-import { Icon } from '@/ui/Icon';
-import { TopBar } from '@/ui/Screen';
-import { Tap } from '@/ui/Tap';
+import { Group, Row } from '@/ui/List';
+import { Page } from '@/ui/Page';
+import { Segmented } from '@/ui/Segmented';
 import { C } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
+import { Toggle } from '@/ui/Toggle';
 import { Txt } from '@/ui/Txt';
 
 export default function Settings() {
   const { t, language } = useWords();
-  const insets = useSafeAreaInsets();
   const state = useStore();
   const premium = usePremium((s) => s.active);
   const [busy, setBusy] = useState(false);
@@ -71,82 +69,59 @@ export default function Settings() {
   };
 
   return (
-    <View style={styles.screen}>
-      <TopBar title={t('settings')} />
-      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]}>
-        <Row testID="your-photo" label={t('yourPhoto')} note={t(state.avatar ? 'yourPhotoNote' : 'noAvatarNote')} onPress={() => router.push('/you')} />
-        {state.avatar && <Row testID="remove-photo" label={t('removePhoto')} onPress={removePhoto} />}
-        <Row label={t('dressFor')}>
-          <View style={styles.pair}>
-            <Chip label={t('woman')} on={state.style === 'woman'} onPress={() => state.set({ style: 'woman' })} />
-            <Chip label={t('man')} on={state.style === 'man'} onPress={() => state.set({ style: 'man' })} />
-          </View>
-        </Row>
-        <Row label={t('reminders')} note={t('remindersNote')}>
+    <Page back title={t('settings')}>
+      <Group inset={59}>
+        <Row testID="your-photo" icon="today" tint={C.accent} label={t('yourPhoto')} note={t(state.avatar ? 'yourPhotoNote' : 'noAvatarNote')} onPress={() => router.push('/you')} />
+        {state.avatar && <Row testID="remove-photo" danger icon="trash" tint={C.danger} label={t('removePhoto')} onPress={removePhoto} />}
+        <Choice label={t('dressFor')}>
+          <Segmented label={t('dressFor')} value={state.style ?? 'woman'} onChange={(style) => state.set({ style })} options={[{ value: 'woman', label: t('woman') }, { value: 'man', label: t('man') }]} />
+        </Choice>
+      </Group>
+      {!premium && (
+        <Group inset={59}>
+          <Row testID="go-premium" icon="star" tint="#B08A4E" label="WardRobe Premium" onPress={() => router.push('/premium')} />
+        </Group>
+      )}
+      <Group inset={59} note={hasPhoneCalendar ? t('phoneCalendarNote') : undefined}>
+        <Row icon="bell" tint="#D23B3B" label={t('reminders')} note={t('remindersNote')}>
           <Toggle label={t('reminders')} value={state.reminders} onChange={remind} />
         </Row>
         {hasPhoneCalendar && (
-          <Row label={t('phoneCalendar')} note={t('phoneCalendarNote')}>
+          <Row icon="agenda" tint="#2F6FD6" label={t('phoneCalendar')}>
             <Toggle label={t('phoneCalendar')} value={state.phoneCalendar} onChange={(on) => void showPhoneCalendar(on, t('calendarDenied'), t('openSettings'))} />
           </Row>
         )}
-        <Row label={t('language')}>
-          <View style={styles.pair}>
-            <Chip testID="lang-it" label="Italiano" on={language === 'it'} onPress={() => state.set({ language: 'it' })} />
-            <Chip testID="lang-en" label="English" on={language === 'en'} onPress={() => state.set({ language: 'en' })} />
-          </View>
-        </Row>
-        <Row label={t('haptics')}>
+      </Group>
+      <Group inset={59}>
+        <Choice label={t('language')}>
+          <Segmented label={t('language')} value={language} onChange={(next) => state.set({ language: next })} options={[{ value: 'it', label: 'Italiano', testID: 'lang-it' }, { value: 'en', label: 'English', testID: 'lang-en' }]} />
+        </Choice>
+        <Row icon="fit" tint="#6A55D8" label={t('haptics')}>
           <Toggle label={t('haptics')} value={state.haptics} onChange={(haptics) => state.set({ haptics })} />
         </Row>
-        <Row label={t('south')}>
+        <Row icon="clear" tint="#E08A00" label={t('south')}>
           <Toggle label={t('south')} value={state.south} onChange={(south) => state.set({ south })} />
         </Row>
-        {canBackup && (
-          <>
-            <Row label={t('backup')} note={t('backupText')} onPress={backup} disabled={busy} />
-            <Row label={t('restore')} onPress={restore} disabled={busy} />
-          </>
-        )}
-        {premium ? (
-          DEMO ? <Row label={t('demoStop')} onPress={() => stopDemoPremium()} /> : <Row label={t('premiumManage')} onPress={() => void Linking.openURL(SUBSCRIPTIONS)} />
-        ) : (
-          <Row label="Premium" onPress={() => router.push('/premium')} />
-        )}
-        <Row label={t('privacy')} note={t('privacyShort')} onPress={() => router.push('/privacy')} />
+      </Group>
+      <Group inset={59}>
+        {canBackup && <Row icon="download" tint="#2A9A4B" label={t('backup')} note={t('backupText')} onPress={backup} disabled={busy} />}
+        {canBackup && <Row icon="undo" tint="#1C8FA8" label={t('restore')} onPress={restore} disabled={busy} />}
+        <Row icon="lock" tint="#5B6472" label={t('privacy')} note={t('privacyShort')} onPress={() => router.push('/privacy')} />
+        {premium && (DEMO ? <Row icon="star" tint="#B08A4E" label={t('demoStop')} onPress={() => stopDemoPremium()} /> : <Row icon="star" tint="#B08A4E" label={t('premiumManage')} onPress={() => void Linking.openURL(SUBSCRIPTIONS)} />)}
+      </Group>
+      <Group>
         <Row testID="reset" label={t('reset')} danger onPress={reset} />
-      </ScrollView>
-    </View>
+      </Group>
+    </Page>
   );
 }
 
-function Row({ label, note, onPress, disabled, danger, children, testID }: { label: string; note?: string; onPress?: () => void; disabled?: boolean; danger?: boolean; children?: ReactNode; testID?: string }) {
-  const content = (
-    <>
-      <View style={styles.text}>
-        <Txt kind="strong" color={danger ? C.danger : C.ink}>{label}</Txt>
-        {note && <Txt kind="small" color={C.muted}>{note}</Txt>}
-      </View>
-      {children ?? <Icon name="next" size={20} color={danger ? C.danger : C.muted} />}
-    </>
-  );
-  if (!onPress) return <View style={styles.row}>{content}</View>;
-  return (
-    <Tap testID={testID} to={0.98} accessibilityLabel={label} disabled={disabled} onPress={onPress} style={[styles.row, disabled && styles.dim]}>
-      {content}
-    </Tap>
-  );
-}
-
-const Toggle = ({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) => (
-  <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: C.ink, false: '#C6C6C2' }} thumbColor="#FFFFFF" {...(Platform.OS === 'web' && { activeThumbColor: '#FFFFFF' })} />
+/** A question with two answers that are always both in sight. */
+const Choice = ({ label, children }: { label: string; children: ReactNode }) => (
+  <View style={styles.choice}>
+    <Txt>{label}</Txt>
+    {children}
+  </View>
 );
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.paper },
-  body: { paddingHorizontal: 20, width: '100%', maxWidth: 620, alignSelf: 'center' },
-  row: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line },
-  text: { flex: 1, gap: 2 },
-  pair: { flexDirection: 'row', gap: 8 },
-  dim: { opacity: 0.5 },
-});
+const styles = StyleSheet.create({ choice: { paddingHorizontal: 16, paddingTop: 13, paddingBottom: 14, gap: 10 } });

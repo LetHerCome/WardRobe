@@ -3,7 +3,7 @@ import { Redirect, router, SplashScreen, usePathname } from 'expo-router';
 import Stack from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useWords } from '@/lib/i18n';
@@ -14,8 +14,10 @@ import { startPremium } from '@/lib/premium';
 import { onReminderTap, planReminders } from '@/lib/reminders';
 import { picturesOf, useDisk, useStore } from '@/lib/store';
 import { AboveHost } from '@/ui/Above';
+import { Arrive } from '@/ui/Arrive';
 import { Button } from '@/ui/Button';
 import { Empty } from '@/ui/Screen';
+import { FlyHost } from '@/ui/Fly';
 import { FONT_FILES } from '@/ui/fonts';
 import { C } from '@/ui/theme';
 import { toast, ToastHost } from '@/ui/Toast';
@@ -79,6 +81,14 @@ function useReminders(ready: boolean) {
   }, [ready]);
 }
 
+/** In a browser the screen underneath has to stay drawn, or there would be nothing behind the one sliding in. */
+const OVER = Platform.OS === 'web' ? ('transparentModal' as const) : undefined;
+/** Sideways, with the page behind moving too: what iPhones do by themselves, on Android as well. */
+const PUSH = { presentation: OVER, ...(Platform.OS === 'android' && { animation: 'ios_from_right' as const }) };
+const RISE = { presentation: OVER ?? ('fullScreenModal' as const), animation: 'slide_from_bottom' as const, gestureEnabled: false };
+/** These grow out of their tile, which stays underneath. See `useZoom`. */
+const GROW = { presentation: 'transparentModal' as const, animation: 'none' as const, contentStyle: { backgroundColor: 'transparent' } };
+
 export default function RootLayout() {
   const [fonts, fontError] = useFonts(FONT_FILES);
   const wardrobe = useWardrobeReady();
@@ -117,20 +127,21 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <StatusBar style="auto" />
       <AboveHost>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.paper } }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.paper }, ...PUSH }} screenLayout={({ route, children }) => <Arrive name={route.name}>{children}</Arrive>}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
-          <Stack.Screen name="you" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
-          <Stack.Screen name="add" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
-          <Stack.Screen name="video" options={{ animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="premium" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="you" options={RISE} />
+          <Stack.Screen name="add" options={RISE} />
+          <Stack.Screen name="video" options={RISE} />
+          <Stack.Screen name="premium" options={{ presentation: OVER ?? 'modal' }} />
           <Stack.Screen name="settings" />
           <Stack.Screen name="privacy" />
-          <Stack.Screen name="garment/[id]" />
-          <Stack.Screen name="look/[id]" />
+          <Stack.Screen name="garment/[id]" options={GROW} />
+          <Stack.Screen name="look/[id]" options={GROW} />
         </Stack>
         {!welcomed && path !== '/welcome' && path !== '/samples' && <Redirect href="/welcome" />}
       </AboveHost>
+      <FlyHost />
       <ToastHost />
     </GestureHandlerRootView>
   );

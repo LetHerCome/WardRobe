@@ -1,18 +1,24 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { contain } from '@/lib/layout';
 import { GarmentImage } from '@/ui/Garment';
 import { SPRING } from '@/ui/theme';
 
-/** A garment on an invisible hanger: it drops in, and swings when pushed. */
-export function Hanging({ image, ratio, width, height, label }: { image: string; ratio: number; width: number; height: number; label?: string }) {
+/** A garment on an invisible hanger: it drops in, and swings when pushed. `there` is for one that was already hanging: it only stirs. */
+export function Hanging({ image, ratio, width, height, label, there }: { image: string; ratio: number; width: number; height: number; label?: string; there?: boolean }) {
   const size = contain(ratio, { w: width, h: height });
-  const drop = useSharedValue(1);
+  const drop = useSharedValue(there ? 0 : 1);
+  const settled = useRef(there);
   const sway = useSharedValue(0);
   useEffect(() => {
+    if (settled.current) {
+      settled.current = false;
+      sway.value = withDelay(200, withSequence(withTiming(-3.5, { duration: 170 }), withSpring(0, SPRING.sway)));
+      return;
+    }
     drop.value = 1;
     sway.value = -9;
     drop.value = withSpring(0, SPRING.bouncy);

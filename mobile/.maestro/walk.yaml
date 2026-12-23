@@ -49,9 +49,22 @@ appId: app.wardrobe.mobile
 - tapOn: { id: tab-closet }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: walk/10-closet
+# A garment opens out of its tile and goes back into it.
+- tapOn: { id: "garment-sample-.*", index: 0 }
+- extendedWaitUntil: { visible: { id: wear }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: walk/10-garment
+- tapOn: { id: back }
+- extendedWaitUntil: { notVisible: { id: wear }, timeout: 10000 }
 - tapOn: { id: tab-looks }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: walk/11-looks
+- tapOn: { id: look-0 }
+- extendedWaitUntil: { visible: { id: look-video }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: walk/11-look
+- swipe: { start: "50%, 25%", end: "50%, 75%", duration: 250 }
+- extendedWaitUntil: { notVisible: { id: look-video }, timeout: 10000 }
 - tapOn: { id: tab-me }
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: walk/12-you

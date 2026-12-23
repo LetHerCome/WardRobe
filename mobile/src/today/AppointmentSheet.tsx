@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Linking, Platform, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
+import { FlatList, Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
 
 import { KINDS, readQuick, remindAt, type Appointment, type Kind } from '@/lib/agenda';
 import { addDays, dayKey, fromDayKey } from '@/lib/days';
@@ -12,12 +12,15 @@ import { LookTile } from '@/looks/LookTile';
 import { Button, Chip } from '@/ui/Button';
 import { confirm } from '@/ui/confirm';
 import { haptic } from '@/ui/haptics';
-import { Icon, type IconName } from '@/ui/Icon';
-import { KIND_ICON } from '@/ui/kinds';
+import type { IconName } from '@/ui/Icon';
+import { KIND_COLOR, KIND_ICON } from '@/ui/kinds';
+import { Group, Row } from '@/ui/List';
+import { appear } from '@/ui/motion';
 import { Sheet } from '@/ui/Sheet';
 import { Tap } from '@/ui/Tap';
-import { C, F } from '@/ui/theme';
+import { C, round, tight, W } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
+import { Toggle } from '@/ui/Toggle';
 import { Txt } from '@/ui/Txt';
 
 type Part = 'kind' | 'day' | 'time' | 'look' | null;
@@ -97,7 +100,7 @@ function Form({ start, onClose, onSuggest }: { start: Appointment | null; onClos
   if (start?.fromPhone) {
     return (
       <View style={styles.form}>
-        <Txt kind="title">{start.title}</Txt>
+        <Txt kind="heading">{start.title}</Txt>
         <Txt>{words.when(start, now)}</Txt>
         <Txt kind="small" color={C.muted}>{t('fromPhone')}</Txt>
         {onSuggest && <Button icon="hanger" label={t('suggest')} onPress={() => { onClose(); onSuggest(start); }} />}
@@ -117,7 +120,7 @@ function Form({ start, onClose, onSuggest }: { start: Appointment | null; onClos
           returnKeyType="done"
           maxLength={120}
           placeholder={t('quick1')}
-          placeholderTextColor="#94979B"
+          placeholderTextColor="#A0A0A6"
           selectionColor={C.accent}
           accessibilityLabel={t('quick')}
           style={styles.input}
@@ -125,7 +128,7 @@ function Form({ start, onClose, onSuggest }: { start: Appointment | null; onClos
         {!start && !text && <Txt kind="small" color={C.muted}>{t('quickHelp')}</Txt>}
         {ready && (
           <Animated.View entering={FadeIn.duration(180)} style={styles.facts}>
-            <Fact testID="fact-kind" icon={KIND_ICON[value.kind]} label={words.kind(value.kind)} on={part === 'kind'} onPress={() => setPart(part === 'kind' ? null : 'kind')} />
+            <Fact testID="fact-kind" icon={KIND_ICON[value.kind]} tint={KIND_COLOR[value.kind]} label={words.kind(value.kind)} on={part === 'kind'} onPress={() => setPart(part === 'kind' ? null : 'kind')} />
             <Fact testID="fact-day" icon="agenda" label={words.dayName(value.day, now)} on={part === 'day'} onPress={() => setPart(part === 'day' ? null : 'day')} />
             <Fact testID="fact-time" label={value.time ? value.time.replace(/^0/, '') : t('allDay')} on={part === 'time'} onPress={() => setPart(part === 'time' ? null : 'time')} />
           </Animated.View>
@@ -169,21 +172,12 @@ function Form({ start, onClose, onSuggest }: { start: Appointment | null; onClos
 
         {ready && (
           <Animated.View entering={FadeIn.duration(220)} style={styles.more}>
-            <View style={styles.line}>
-              <Icon name="bell" size={20} color={C.ink} />
-              <View style={styles.flex}>
-                <Txt kind="strong">{t('remindMe')}</Txt>
-                {value.remind && <Txt kind="small" color={C.muted}>{rings ? t('remindAt', { when: lower(words.when({ day: dayKey(rings), time: `${String(rings.getHours()).padStart(2, '0')}:${String(rings.getMinutes()).padStart(2, '0')}` }, now)) }) : t('remindLate')}</Txt>}
-              </View>
-              <Switch accessibilityLabel={t('remindMe')} value={value.remind} onValueChange={(remind) => setSet({ ...set, remind })} trackColor={{ true: C.ink, false: '#C6C6C2' }} thumbColor="#FFFFFF" {...(Platform.OS === 'web' && { activeThumbColor: '#FFFFFF' })} />
-            </View>
-            {looks.length > 0 && (
-              <Tap testID="fact-look" to={0.98} onPress={() => setPart(part === 'look' ? null : 'look')} accessibilityLabel={t('chooseLook')} style={styles.line}>
-                <Icon name="hanger" size={20} color={C.ink} />
-                <Txt kind="strong" style={styles.flex}>{look?.name ?? t('whatToWear')}</Txt>
-                <Icon name="next" size={18} color={C.muted} />
-              </Tap>
-            )}
+            <Group inset={59}>
+              <Row icon="bell" tint="#D23B3B" label={t('remindMe')} note={!value.remind ? undefined : rings ? t('remindAt', { when: lower(words.when({ day: dayKey(rings), time: `${String(rings.getHours()).padStart(2, '0')}:${String(rings.getMinutes()).padStart(2, '0')}` }, now)) }) : t('remindLate')}>
+                <Toggle label={t('remindMe')} value={value.remind} onChange={(remind) => setSet({ ...set, remind })} />
+              </Row>
+              {looks.length > 0 && <Row testID="fact-look" icon="hanger" tint={C.accent} label={look?.name ?? t('whatToWear')} onPress={() => setPart(part === 'look' ? null : 'look')} />}
+            </Group>
             {part === 'look' && (
               <FlatList
                 horizontal
@@ -208,11 +202,11 @@ function Form({ start, onClose, onSuggest }: { start: Appointment | null; onClos
 
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
-function Fact({ icon, label, on, onPress, testID }: { icon?: IconName; label: string; on: boolean; onPress: () => void; testID: string }) {
+function Fact({ icon, tint, label, on, onPress, testID }: { icon?: IconName; tint?: string; label: string; on: boolean; onPress: () => void; testID: string }) {
   return (
     // A new word lands with a small push: that is how the app says «understood».
-    <Animated.View key={label} entering={ZoomIn.springify().damping(17).stiffness(260)}>
-      <Chip testID={testID} icon={icon} label={label} on={on} bg="#FFFFFF" onPress={onPress} />
+    <Animated.View key={label} entering={appear()} layout={LinearTransition.duration(200)}>
+      <Chip testID={testID} icon={icon} label={label} on={on} bg={tint ?? '#FFFFFF'} ink={tint ? '#FFFFFF' : C.ink} onPress={onPress} />
     </Animated.View>
   );
 }
@@ -225,7 +219,7 @@ function Strip({ items, value, size, label, render, onPick }: { items: string[];
         {items.map((x) => {
           const on = x === value;
           return (
-            <Tap key={x} accessibilityLabel={label(x)} accessibilityState={{ selected: on }} onPress={() => onPick(x)} style={[styles.cell, { width: size, backgroundColor: on ? C.ink : C.card }]}>
+            <Tap key={x} accessibilityLabel={label(x)} accessibilityState={{ selected: on }} onPress={() => onPick(x)} style={[styles.cell, { width: size, backgroundColor: on ? C.accent : C.card }]}>
               {render(x, on)}
             </Tap>
           );
@@ -238,16 +232,15 @@ function Strip({ items, value, size, label, render, onPick }: { items: string[];
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   centered: { textAlign: 'center' },
-  form: { gap: 16, flexShrink: 1 },
+  form: { gap: 14, flexShrink: 1 },
   scroll: { flexGrow: 0, flexShrink: 1, marginHorizontal: -20 },
-  fields: { gap: 16, paddingHorizontal: 20 },
-  input: { fontFamily: F.display, fontSize: 22, color: C.ink, minHeight: 52, padding: 0, outlineWidth: 0, borderBottomWidth: 1, borderBottomColor: C.ink },
+  fields: { gap: 14, paddingHorizontal: 20, paddingBottom: 2 },
+  input: { ...W.semibold, fontSize: 20, letterSpacing: tight(20), color: C.ink, minHeight: 58, paddingHorizontal: 18, paddingVertical: 0, outlineWidth: 0, backgroundColor: C.card, ...round(22) },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   bleed: { marginHorizontal: -20, flexGrow: 0 },
   strip: { gap: 8, paddingHorizontal: 20 },
-  cell: { height: 66, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  more: { gap: 0 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58, borderTopWidth: 1, borderTopColor: C.line },
+  cell: { height: 66, ...round(20), alignItems: 'center', justifyContent: 'center' },
+  more: { gap: 14 },
   actions: { flexDirection: 'row', gap: 10 },
 });

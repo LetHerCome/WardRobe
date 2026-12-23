@@ -1,26 +1,26 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
-/** Studio paper: light falling from above, and a floor that starts without a line. */
-export const Backdrop = memo(function Backdrop({ width, height, color, floor }: { width: number; height: number; color: string; floor: number }) {
+import type { Heaven } from '@/lib/heaven';
+
+/** A sky, or a coloured wall, with light gathering where the person stands and a floor that starts without a line. */
+export const Backdrop = memo(function Backdrop({ heaven, floor, children }: { heaven: Heaven; floor: number; children?: React.ReactNode }) {
+  const [top, middle, low] = heaven.colors;
+  const glow = heaven.dark ? 0.2 : 0.38;
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color }]}>
-      <Svg width={width} height={height}>
-        <Defs>
-          <RadialGradient id="light" cx="50%" cy="34%" rx="75%" ry="55%">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.5} />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-          </RadialGradient>
-          <LinearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#000000" stopOpacity={0} />
-            <Stop offset="0.35" stopColor="#000000" stopOpacity={0.07} />
-            <Stop offset="1" stopColor="#000000" stopOpacity={0.02} />
-          </LinearGradient>
-        </Defs>
-        <Rect width={width} height={height} fill="url(#light)" />
-        <Rect y={floor - 90} width={width} height={Math.max(0, height - floor + 90)} fill="url(#floor)" />
-      </Svg>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.all]}>
+      <Animated.View
+        key={heaven.colors.join()}
+        entering={FadeIn.duration(700)}
+        // The old one waits under the new one until it is covered.
+        exiting={FadeOut.delay(700).duration(1)}
+        style={[StyleSheet.absoluteFill, { backgroundImage: `linear-gradient(${top} 0%, ${top} 7%, ${middle} 44%, ${low} 82%)` }]}
+      />
+      {children}
+      <View style={[StyleSheet.absoluteFill, { backgroundImage: `radial-gradient(ellipse 62% 40% at 50% 46%, rgba(255,255,255,${glow}), rgba(255,255,255,0))` }]} />
+      <View style={[styles.floor, { top: floor - 70, backgroundImage: `linear-gradient(rgba(0,0,0,0), rgba(0,0,0,${heaven.dark ? 0.16 : 0.07}) 40%, rgba(0,0,0,0.02))` }]} />
     </View>
   );
 });
@@ -40,4 +40,9 @@ export const Ground = memo(function Ground({ width }: { width: number }) {
       <Ellipse cx={width / 2} cy={h / 2} rx={width / 2} ry={h / 2} fill="url(#ground)" />
     </Svg>
   );
+});
+
+const styles = StyleSheet.create({
+  all: { overflow: 'hidden' },
+  floor: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });

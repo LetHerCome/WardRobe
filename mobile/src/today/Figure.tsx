@@ -16,7 +16,7 @@ import { Ground } from './Backdrop';
 import { Silhouette } from './Silhouette';
 
 /** The person fills this much of the stage, and the rest is air above the head and floor under the feet. */
-const TALL = 0.95;
+const TALL = 0.96;
 /** Rows stop from the head down. */
 const STOP: Record<Category, number> = { accessory: 0, top: 0, dress: 0, outer: 1, bottom: 1, bag: 2, shoes: 2 };
 
@@ -38,7 +38,7 @@ type Props = {
 
 export function figureOf(width: number, height: number, avatar: Avatar) {
   const h = Math.min(height * TALL, (width * 0.92) / avatar.ratio);
-  const top = height * 0.985 - h;
+  const top = height * 0.982 - h;
   const left = (width - h * avatar.ratio) / 2;
   return { h, top, left, middle: left + avatar.body.axis * h };
 }
@@ -65,7 +65,7 @@ export function Figure({ width, height, avatar, ink, made, drawing, spin, withou
 
   /** The strip of the body that answers to a finger, leaving the sides to the buttons. */
   const zone = (slot: Category): Rect | null => {
-    const band = (from: number, to: number): Rect => ({ x: 64, y: top + from * h, w: width - 132, h: (to - from) * h });
+    const band = (from: number, to: number): Rect => ({ x: 68, y: top + from * h, w: width - 140, h: (to - from) * h });
     const dressed = !!outfit.dress;
     switch (slot) {
       case 'outer': return band(0.13, dressed ? 0.46 : 0.45);

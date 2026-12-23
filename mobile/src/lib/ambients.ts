@@ -7,11 +7,15 @@ const make = (id: string, bg: string, accent: string, premium: boolean): Ambient
   return { id, bg, accent, premium, ink, soft: ink === '#FFFFFF' ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.55)' };
 };
 
-/** The paper behind the person, and behind every video. */
+/** On the home this one is the real sky, right now. Looks and videos, which last, get a calm version of it. */
+export const SKY = 'sky';
+
+/** What is behind the person, and behind every video. */
 export const AMBIENTS: Ambient[] = [
-  make('studio', '#DDDDD9', '#741B2F', false),
+  make(SKY, '#C3D3E3', '#9E1B3C', false),
+  make('studio', '#DDDDD9', '#9E1B3C', false),
   make('pearl', '#C7CCD3', '#1D3A4C', false),
-  make('sage', '#BCC5B6', '#741B2F', false),
+  make('sage', '#BCC5B6', '#9E1B3C', false),
   make('blush', '#DEC8C0', '#17181B', true),
   make('butter', '#EADFBE', '#1E4A43', true),
   make('leather', '#8A5338', '#F1E3CC', true),

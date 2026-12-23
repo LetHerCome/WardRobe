@@ -5,7 +5,7 @@ import * as Sharing from 'expo-sharing';
 import * as StoreReview from 'expo-store-review';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Linking, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ambient } from '@/lib/ambients';
@@ -22,11 +22,14 @@ import { AmbientPicker } from '@/room/AmbientPicker';
 import Studio from '@/modules/studio';
 import { Button, Chip, RoundButton } from '@/ui/Button';
 import { Field, Input } from '@/ui/Field';
+import { Glass } from '@/ui/Glass';
 import { haptic } from '@/ui/haptics';
 import { Icon } from '@/ui/Icon';
+import { appear as pop, rise } from '@/ui/motion';
 import { goBack, TopBar, WritingScreen } from '@/ui/Screen';
+import { Segmented } from '@/ui/Segmented';
 import { Tap } from '@/ui/Tap';
-import { C } from '@/ui/theme';
+import { C, round } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
 import { exportReel } from '@/video/exportReel';
@@ -244,8 +247,8 @@ export default function VideoStudio() {
         <Tap testID="preview" silent to={0.98} disabled={busy} accessibilityLabel={t(playing ? 'pause' : 'play')} onPress={() => setPlaying((p) => !p)} style={styles.preview}>
           {scene && <ReelPlayer scene={scene} cast={cast} width={preview} playing={playing} style={styles.phone} />}
           {!playing && !busy && (
-            <Animated.View entering={FadeIn.duration(120)} exiting={FadeOut.duration(120)} style={styles.play}>
-              <Icon name="play" size={34} color="#FFFFFF" fill="#FFFFFF" />
+            <Animated.View entering={pop()} exiting={FadeOut.duration(140)} style={styles.play}>
+              <Glass radius={38} dark style={styles.playGlass}><Icon name="play" size={32} color="#FFFFFF" fill="#FFFFFF" /></Glass>
             </Animated.View>
           )}
         </Tap>
@@ -266,7 +269,7 @@ export default function VideoStudio() {
             />
           </Animated.View>
         ) : done ? (
-          <Animated.View entering={FadeInDown.springify().damping(16).stiffness(180)} style={styles.panel}>
+          <Animated.View entering={rise()} style={styles.panel}>
             <Button testID="share" kind="accent" icon="share" label={t('share')} onPress={share} />
             <Txt kind="small" color={C.muted} style={styles.centered}>{t('shareHelp')} {t('tempoHelp', { bpm })}</Txt>
             <View style={styles.pair}>
@@ -286,7 +289,7 @@ export default function VideoStudio() {
             </View>
             {style !== 'recap' && options.length > 1 && (
               <View>
-                <Txt kind="small" color={C.muted} style={styles.label}>{t('chooseLooks')}</Txt>
+                <Txt kind="strong" style={styles.label}>{t('chooseLooks')}</Txt>
                 <FlatList
                   horizontal
                   data={options}
@@ -305,26 +308,19 @@ export default function VideoStudio() {
             {canAppear && (
               <View style={styles.panel}>
                 <Field label={t('whoAppears')}>
-                  <View style={styles.chips}>
-                    <Chip testID="with-you" icon="me" label={t('withYou')} on={appear} bg="#FFFFFF" onPress={() => setAppear(true)} />
-                    <Chip testID="clothes-only" icon="hanger" label={t('clothesOnly')} on={!appear} bg="#FFFFFF" onPress={() => setAppear(false)} />
-                  </View>
+                  <Segmented value={appear ? 'you' : 'clothes'} onChange={(who) => setAppear(who === 'you')} options={[{ value: 'you', label: t('withYou'), icon: 'today', testID: 'with-you' }, { value: 'clothes', label: t('clothesOnly'), icon: 'hanger', testID: 'clothes-only' }]} />
                 </Field>
               </View>
             )}
             {single && (
               <View>
-                <Txt kind="small" color={C.muted} style={styles.label}>{t('changeRoom')}</Txt>
+                <Txt kind="strong" style={styles.label}>{t('changeRoom')}</Txt>
                 <AmbientPicker value={room ?? chosen[0]!.ambient} onChange={setRoom} />
               </View>
             )}
             <View style={styles.panel}>
               <Field label={t('tempo')}>
-                <View style={styles.chips}>
-                  {TEMPOS.map(([key, value]) => (
-                    <Chip key={key} label={t(key)} on={bpm === value} bg="#FFFFFF" onPress={() => setBpm(value)} />
-                  ))}
-                </View>
+                <Segmented value={bpm} onChange={setBpm} options={TEMPOS.map(([key, value]) => ({ value, label: t(key) }))} />
                 <Txt kind="small" color={C.muted}>{t('tempoHelp', { bpm })}</Txt>
               </Field>
             </View>
@@ -333,7 +329,7 @@ export default function VideoStudio() {
       </ScrollView>
       {!busy && !done && (
         <View style={[styles.foot, { paddingBottom: insets.bottom + 14 }]}>
-          <Button testID="create" kind="accent" icon={locked ? 'star' : 'video'} label={t(locked ? 'exportPremium' : 'export')} onPress={create} />
+          <Button testID="create" kind="accent" icon={locked ? 'lock' : 'video'} label={t(locked ? 'exportPremium' : 'export')} onPress={create} />
         </View>
       )}
     </WritingScreen>
@@ -346,7 +342,7 @@ function Styles({ value, onChange, premium }: { value: ReelStyle; onChange: (s: 
     <View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.styles}>
         {REEL_STYLES.map((s) => (
-          <Chip key={s} testID={`style-${s}`} label={t(NAMES[s])} icon={premium || FREE_STYLES.has(s) ? undefined : 'star'} on={s === value} onPress={() => onChange(s)} />
+          <Chip key={s} testID={`style-${s}`} label={t(NAMES[s])} icon={premium || FREE_STYLES.has(s) ? undefined : 'lock'} on={s === value} onPress={() => onChange(s)} />
         ))}
       </ScrollView>
       <Txt kind="small" color={C.muted} style={styles.about}>{t(ABOUT[value])}</Txt>
@@ -357,20 +353,20 @@ function Styles({ value, onChange, premium }: { value: ReelStyle; onChange: (s: 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.paper },
   flex: { flex: 1 },
-  body: { paddingBottom: 24, gap: 18 },
-  preview: { alignSelf: 'center' },
-  phone: { borderRadius: 24 },
-  play: { position: 'absolute', alignSelf: 'center', top: '42%', width: 76, height: 76, borderRadius: 38, backgroundColor: 'rgba(23,24,27,0.72)', alignItems: 'center', justifyContent: 'center', paddingLeft: 4 },
+  body: { paddingBottom: 24, gap: 26 },
+  preview: { alignSelf: 'center', ...round(34), boxShadow: '0 18px 44px rgba(17,17,20,0.18)' },
+  phone: { ...round(34) },
+  play: { position: 'absolute', alignSelf: 'center', top: '42%', width: 76, height: 76 },
+  playGlass: { width: 76, height: 76, alignItems: 'center', justifyContent: 'center', paddingLeft: 4 },
   panel: { paddingHorizontal: 20, gap: 12, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  rail: { height: 12, borderRadius: 6, backgroundColor: C.chip, overflow: 'hidden', marginVertical: 8 },
-  fill: { height: 12, borderRadius: 6, backgroundColor: C.accent },
+  rail: { height: 6, borderRadius: 3, backgroundColor: 'rgba(118,118,128,0.18)', overflow: 'hidden', marginVertical: 8 },
+  fill: { height: 6, borderRadius: 3, backgroundColor: C.accent },
   pair: { flexDirection: 'row', gap: 10 },
   styles: { gap: 8, paddingHorizontal: 20 },
   about: { textAlign: 'center', marginTop: 8 },
-  chips: { flexDirection: 'row', gap: 8 },
-  label: { paddingHorizontal: 20, marginBottom: 8 },
+  label: { paddingHorizontal: 24, marginBottom: 10 },
   options: { gap: 8, paddingHorizontal: 20 },
-  foot: { paddingHorizontal: 20, paddingTop: 10 },
+  foot: { paddingHorizontal: 20, paddingTop: 10, width: '100%', maxWidth: 560, alignSelf: 'center' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18, paddingHorizontal: 32 },
   centered: { textAlign: 'center' },
 });

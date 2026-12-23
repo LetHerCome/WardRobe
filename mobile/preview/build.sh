@@ -48,5 +48,6 @@ $reset
 </head><body><div id="root"></div>$scripts</body></html>
 H
 cp "$here/index.html" index.html
+cp "$here/../assets/icon.png" icon.png
 rm -rf "$web"
 du -sh .

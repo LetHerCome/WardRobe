@@ -1,21 +1,23 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeOut } from 'react-native-reanimated';
 
 import { useWords } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
 import type { Category, Garment } from '@/lib/types';
 import { GarmentImage } from '@/ui/Garment';
+import { Glass } from '@/ui/Glass';
 import { haptic } from '@/ui/haptics';
 import { Icon } from '@/ui/Icon';
+import { appear, rise } from '@/ui/motion';
 import { Sheet } from '@/ui/Sheet';
 import { Tap } from '@/ui/Tap';
-import { C } from '@/ui/theme';
+import { C, LIFT, round } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
 
 /** What is being worn, piece by piece, down the side. A tap opens everything there is for that part of the body. */
-export function Rail({ rows, size, onPick }: { rows: Record<Category, Garment[]>; size: number; onPick: (slot: Category, id: string | undefined) => void }) {
+export function Rail({ rows, size, dark, onPick }: { rows: Record<Category, Garment[]>; size: number; dark: boolean; onPick: (slot: Category, id: string | undefined) => void }) {
   const { t, category } = useWords();
   const outfit = useStore((s) => s.outfit);
   const style = useStore((s) => s.style);
@@ -34,7 +36,7 @@ export function Rail({ rows, size, onPick }: { rows: Record<Category, Garment[]>
 
   return (
     <>
-      <View style={styles.rail} pointerEvents="box-none">
+      <Glass radius={(size + 8) / 2 > 27 ? 27 : (size + 8) / 2} dark={dark} style={styles.rail}>
         {slots.map((slot) => {
           const g = outfit[slot] ? garments[outfit[slot]] : undefined;
           return (
@@ -43,22 +45,19 @@ export function Rail({ rows, size, onPick }: { rows: Record<Category, Garment[]>
               testID={`rail-${slot}`}
               accessibilityLabel={t(rows[slot].length ? 'change' : 'add_', { what: category(slot).toLowerCase() })}
               onPress={() => (rows[slot].length ? setOpen(slot) : router.push('/add'))}
-              to={0.9}
-              style={[styles.place, { width: size, height: size }, !g && styles.vacant]}>
+              to={0.84}
+              style={[styles.place, { width: size, height: size }, g && dark && styles.plate]}>
               {g ? (
-                <Animated.View key={g.id} entering={FadeIn.duration(200)} style={styles.fill}>
+                <Animated.View key={g.id} entering={appear()} exiting={FadeOut.duration(120)} style={styles.fill}>
                   <GarmentImage image={g.image} style={styles.fill} />
                 </Animated.View>
               ) : (
-                <>
-                  <Icon name="plus" size={15} color={C.ink} />
-                  <Txt kind="small" numberOfLines={1} maxFontSizeMultiplier={1} style={styles.word}>{category(slot)}</Txt>
-                </>
+                <View style={styles.vacant}><Icon name={slot} size={size * 0.5} color={dark ? '#FFFFFF' : C.ink} weight={1.5} /></View>
               )}
             </Tap>
           );
         })}
-      </View>
+      </Glass>
       <Sheet open={!!open} onClose={() => setOpen(null)} closeLabel={t('close')} title={category(last)}>
         <FlatList
           horizontal
@@ -68,16 +67,16 @@ export function Rail({ rows, size, onPick }: { rows: Record<Category, Garment[]>
           initialNumToRender={6}
           style={styles.bleed}
           contentContainerStyle={styles.row}
-          renderItem={({ item: g }) => {
+          renderItem={({ item: g, index }) => {
             if (!g) {
               return (
                 <View style={styles.first}>
-                  <Tap testID="rack-add" accessibilityLabel={t('addClothes')} onPress={() => { setOpen(null); router.push('/add'); }} style={[styles.small, styles.vacant]}>
-                    <Icon name="plus" size={22} color={C.ink} />
+                  <Tap testID="rack-add" accessibilityLabel={t('addClothes')} onPress={() => { setOpen(null); router.push('/add'); }} style={styles.small}>
+                    <Icon name="plus" size={24} color={C.ink} weight={2} />
                   </Tap>
                   {!!outfit[last] && last !== 'dress' && (
-                    <Tap testID="rack-off" accessibilityLabel={t('takeOff')} onPress={() => { onPick(last, undefined); setOpen(null); }} style={[styles.small, styles.vacant]}>
-                      <Txt kind="small">{t('takeOff')}</Txt>
+                    <Tap testID="rack-off" accessibilityLabel={t('takeOff')} onPress={() => { onPick(last, undefined); setOpen(null); }} style={styles.small}>
+                      <Txt kind="label">{t('takeOff')}</Txt>
                     </Tap>
                   )}
                 </View>
@@ -85,12 +84,14 @@ export function Rail({ rows, size, onPick }: { rows: Record<Category, Garment[]>
             }
             const on = outfit[last] === g.id;
             return (
-              <Tap testID={`rack-${g.id}`} accessibilityLabel={g.name} accessibilityState={{ selected: on }} onPress={() => { haptic.thud(); onPick(last, g.id); setOpen(null); }} style={styles.item}>
-                <View style={[styles.card, on && styles.on]}>
-                  <GarmentImage image={g.image} style={styles.fill} />
-                </View>
-                <Txt kind="small" numberOfLines={1}>{g.name}</Txt>
-              </Tap>
+              <Animated.View entering={index < 6 ? rise(index, 40) : undefined}>
+                <Tap testID={`rack-${g.id}`} accessibilityLabel={g.name} accessibilityState={{ selected: on }} onPress={() => { haptic.thud(); onPick(last, g.id); setOpen(null); }} style={styles.item}>
+                  <View style={[styles.card, on && styles.on]}>
+                    <GarmentImage image={g.image} style={styles.fill} />
+                  </View>
+                  <Txt kind="label" numberOfLines={1} style={styles.name}>{g.name}</Txt>
+                </Tap>
+              </Animated.View>
             );
           }}
         />
@@ -100,16 +101,18 @@ export function Rail({ rows, size, onPick }: { rows: Record<Category, Garment[]>
 }
 
 const styles = StyleSheet.create({
-  rail: { gap: 8 },
+  rail: { padding: 4, gap: 2 },
   fill: { flex: 1, alignSelf: 'stretch' },
-  place: { borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.88)', padding: 6, alignItems: 'center', justifyContent: 'center' },
-  vacant: { backgroundColor: 'rgba(255,255,255,0.42)', padding: 0 },
-  word: { fontSize: 10, lineHeight: 13 },
+  place: { ...round(20), padding: 5, alignItems: 'center', justifyContent: 'center' },
+  // Black clothes would be lost on dark glass.
+  plate: { backgroundColor: 'rgba(255,255,255,0.72)' },
+  vacant: { opacity: 0.5 },
   bleed: { marginHorizontal: -20, flexGrow: 0 },
-  row: { gap: 10, paddingHorizontal: 20, paddingBottom: 6 },
+  row: { gap: 10, paddingHorizontal: 20, paddingBottom: 4, paddingTop: 2 },
   first: { gap: 10 },
-  small: { width: 74, height: 74, borderRadius: 16, backgroundColor: C.chip, alignItems: 'center', justifyContent: 'center' },
+  small: { width: 74, height: 74, ...round(22), backgroundColor: 'rgba(118,118,128,0.14)', alignItems: 'center', justifyContent: 'center' },
   item: { width: 128, gap: 8 },
-  card: { height: 158, borderRadius: 18, backgroundColor: C.card, padding: 12, borderWidth: 1.5, borderColor: 'transparent' },
-  on: { borderColor: C.ink },
+  card: { height: 158, ...round(24), backgroundColor: C.card, padding: 14, borderWidth: 2, borderColor: 'transparent', ...LIFT },
+  on: { borderColor: C.accent },
+  name: { textAlign: 'center' },
 });

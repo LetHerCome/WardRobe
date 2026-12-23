@@ -1,15 +1,16 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, FadeInUp, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FORMAL, type Kind } from '@/lib/agenda';
-import { ambient } from '@/lib/ambients';
+import { ambient, SKY } from '@/lib/ambients';
 import { challengeOf, streak } from '@/lib/challenges';
 import { dayKey } from '@/lib/days';
 import { useWords } from '@/lib/i18n';
+import { FRAME_RATIO } from '@/lib/layout';
 import { usePremium } from '@/lib/premium';
 import { seasonFor } from '@/lib/sky';
 import { madeKey, uid, useStore } from '@/lib/store';
@@ -20,18 +21,26 @@ import { useAgenda } from '@/lib/useAgenda';
 import { useToday } from '@/lib/useToday';
 import { AmbientPicker } from '@/room/AmbientPicker';
 import { AppointmentSheet, type Open } from '@/today/AppointmentSheet';
+import { Air } from '@/today/Air';
 import { Backdrop } from '@/today/Backdrop';
-import { Figure } from '@/today/Figure';
+import { Figure, figureOf } from '@/today/Figure';
 import { FitLayer } from '@/today/FitLayer';
 import { NextUp } from '@/today/NextUp';
 import { Rail } from '@/today/Rail';
 import { NOBODY } from '@/today/Silhouette';
 import { SkyLine, useSky } from '@/today/SkyLine';
+import { useHeaven } from '@/today/useHeaven';
 import { Button, RoundButton } from '@/ui/Button';
 import { confirm } from '@/ui/confirm';
+import { flyToLooks } from '@/ui/Fly';
+import { Glass } from '@/ui/Glass';
 import { haptic } from '@/ui/haptics';
-import { hopTab } from '@/ui/TabBar';
-import { C } from '@/ui/theme';
+import { Icon, type IconName } from '@/ui/Icon';
+import { appear, rise } from '@/ui/motion';
+import { useTabRoom } from '@/ui/Page';
+import { useTone } from '@/ui/TabBar';
+import { Tap } from '@/ui/Tap';
+import { C, round } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
 
@@ -63,6 +72,11 @@ export default function Today() {
 
   const today = useToday();
   const sky = useSky();
+  const focused = useIsFocused();
+  const tabRoom = useTabRoom();
+  const heaven = useHeaven(room, sky);
+  const { ink, dark } = heaven;
+  useEffect(() => useTone.setState({ dark }), [dark]);
   const { list } = useAgenda();
   const now = new Date();
 
@@ -133,14 +147,16 @@ export default function Today() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.suggest]);
 
+  const person = avatar ?? NOBODY;
   const saved = looks.find((l) => outfitKey(l.outfit) === outfitKey(outfit));
   const save = () => {
     if (saved) return router.push({ pathname: '/look/[id]', params: { id: saved.id } });
     const look = { id: uid(), name: t('lookNo', { n: looks.length + 1 }), outfit, ambient: room.id, createdAt: Date.now() };
     state.addLook(look);
-    hopTab('looks');
     haptic.win();
-    toast(t('lookSaved'), { label: t('see'), onPress: () => router.push({ pathname: '/look/[id]', params: { id: look.id } }) });
+    const { h, top, middle } = figureOf(stage.w, stage.h, person);
+    flyToLooks({ outfit, x: middle, y: stage.y + top + h / 2, width: h / (FRAME_RATIO * 0.97) });
+    setTimeout(() => toast(t('lookSaved'), { label: t('see'), onPress: () => router.push({ pathname: '/look/[id]', params: { id: look.id } }) }), 560);
   };
 
   // Real photos, when the service is there.
@@ -174,35 +190,38 @@ export default function Today() {
 
   const fit = fitting ? garments[fitting] : undefined;
   const has = pieces > 0;
-  const thumb = Math.min(52, Math.max(40, (stage.h - 8 * 7) / 7));
-  const person = avatar ?? NOBODY;
+  const thumb = Math.min(50, Math.max(38, (stage.h - 60) / 7));
 
   return (
     <View style={styles.screen}>
-      <StatusBar style={room.ink === '#FFFFFF' ? 'light' : 'dark'} />
-      <Backdrop width={width} height={height} color={room.bg} floor={stage.y + stage.h} />
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+      <StatusBar style={ink === '#FFFFFF' ? 'light' : 'dark'} />
+      <Backdrop heaven={heaven} floor={stage.y + stage.h}>
+        {room.id === SKY && sky && <Air sky={sky.sky} dark={dark} width={width} height={height} playing={focused} />}
+      </Backdrop>
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
         {fit ? (
           <View style={styles.fitting}>
-            <Txt kind="title" color={room.ink} numberOfLines={1} adjustsFontSizeToFit>{t('fitTitle', { name: fit.name })}</Txt>
-            <Txt kind="small" color={room.ink}>{t('fitHelp')}</Txt>
+            <Txt kind="heading" color={ink} numberOfLines={1} adjustsFontSizeToFit>{t('fitTitle', { name: fit.name })}</Txt>
+            <Txt kind="sub" color={ink}>{t('fitHelp')}</Txt>
           </View>
         ) : (
           <>
-            <SkyLine today={sky} ink={room.ink} />
-            <RoundButton testID="ambient" icon="paint" label={t('changeRoom')} size={42} bg={room.soft} color={room.ink} onPress={() => setPainting((p) => !p)} />
+            <SkyLine today={sky} ink={ink} />
+            <RoundButton testID="ambient" icon={painting ? 'close' : 'paint'} label={t('changeRoom')} dark={dark} onPress={() => setPainting((p) => !p)} />
           </>
         )}
       </View>
-      {painting && (
-        <Animated.View entering={FadeInUp.duration(180)} exiting={FadeOut.duration(100)} style={styles.strip}>
-          <AmbientPicker value={room.id} onChange={(id) => state.setAmbient(id)} ring={room.ink} />
+      {painting && !fit && (
+        <Animated.View entering={rise()} exiting={FadeOut.duration(120)} style={styles.strip}>
+          <Glass radius={32} dark={dark} style={styles.colors}>
+            <AmbientPicker value={room.id} onChange={(id) => state.setAmbient(id)} ring={dark ? '#FFFFFF' : C.ink} />
+          </Glass>
         </Animated.View>
       )}
 
       <View style={styles.stage} onLayout={(e) => setStage({ y: e.nativeEvent.layout.y, w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {stage.h > 0 && (
-          <Figure width={stage.w} height={stage.h} avatar={person} ink={room.ink} made={fit ? undefined : made} drawing={!!drawing && drawing === key} spin={spin} without={fit?.id} onSwipe={pick} onTap={openPiece} onHold={onHold} />
+          <Figure width={stage.w} height={stage.h} avatar={person} ink={ink} made={fit ? undefined : made} drawing={!!drawing && drawing === key} spin={spin} without={fit?.id} onSwipe={pick} onTap={openPiece} onHold={onHold} />
         )}
         {fit ? (
           <FitLayer
@@ -211,7 +230,7 @@ export default function Today() {
             height={stage.h}
             avatar={person}
             garment={fit}
-            ink={room.ink}
+            ink={ink}
             onDone={() => setFitting(null)}
             onOpen={() => {
               setFitting(null);
@@ -220,44 +239,49 @@ export default function Today() {
           />
         ) : (
           <>
-            <View style={styles.tools} pointerEvents="box-none">
-              <RoundButton testID="save-look" icon="looks" label={t(saved ? 'openLook' : 'saveLook')} size={46} bg={GLASS} fill={saved ? C.accent : undefined} color={saved ? C.accent : C.ink} onPress={save} disabled={!has} style={!has && styles.dim} />
-              <RoundButton testID="shuffle" icon="shuffle" label={t('shuffle')} size={46} bg={GLASS} onPress={() => dress()} disabled={items.length < 2} style={items.length < 2 && styles.dim} />
-              <RoundButton testID="make-video" icon="video" label={t('makeVideo')} size={46} bg={GLASS} onPress={() => router.push('/video')} disabled={!has} style={!has && styles.dim} />
-            </View>
-            <View style={styles.rail} pointerEvents="box-none">
-              <Rail rows={rows} size={thumb} onPick={pick} />
-            </View>
+            <Animated.View entering={rise(1, 200)} style={styles.tools}>
+              <Glass radius={25} dark={dark} style={styles.capsule}>
+                <Tool testID="save-look" icon="looks" label={t(saved ? 'openLook' : 'saveLook')} dark={dark} on={!!saved} onPress={save} disabled={!has} />
+                <Tool testID="shuffle" icon="shuffle" label={t('shuffle')} dark={dark} onPress={() => dress()} disabled={items.length < 2} />
+                <Tool testID="make-video" icon="video" label={t('makeVideo')} dark={dark} onPress={() => router.push('/video')} disabled={!has} />
+              </Glass>
+            </Animated.View>
+            <Animated.View entering={rise(2, 200)} style={styles.rail}>
+              <Rail rows={rows} size={thumb} dark={dark} onPick={pick} />
+            </Animated.View>
             <View style={styles.call} pointerEvents="box-none">
               {!avatar ? (
                 <Invite title={t('noAvatarTitle')} text={t('noAvatar')} testID="add-you" label={t('addYou')} onPress={() => router.push('/you')} />
               ) : !items.length ? (
                 <Invite title={t('firstClothes')} text={t('firstClothesText')} testID="first-clothes" label={t('addClothes')} onPress={() => router.push('/add')} />
               ) : drawing ? (
-                <Animated.View entering={FadeIn} exiting={FadeOut} style={styles.pill} accessibilityLiveRegion="polite"><Txt kind="small" color="#FFFFFF">{t('drawing')}</Txt></Animated.View>
+                <Hint text={t('drawing')} dark={dark} />
               ) : canPhotograph && (!premium || !agreed) ? (
                 <Button testID="photograph" icon="camera" label={left === null ? t('seeReal') : `${t('seeReal')} · ${t(left === 1 ? 'photoLeft' : 'photosLeft', { n: left })}`} onPress={makeReal} style={styles.real} />
               ) : telling && !hints.includes('swipe') && has ? (
-                <Animated.View entering={FadeIn.duration(300)} exiting={FadeOut} style={styles.pill}><Txt kind="small" color="#FFFFFF">{t('swipeHere')}</Txt></Animated.View>
+                <Hint text={t('swipeHere')} dark={dark} />
               ) : null}
             </View>
           </>
         )}
       </View>
 
-      <NextUp
-        list={list}
-        onOpen={setOpen}
-        onNew={() => setOpen('new')}
-        challenge={
-          challenge && {
-            text: `${t(won ? 'challengeWon' : 'challenge')}: ${challengeText(challenge.id)}`,
-            note: won ? t('challengeVideo') : streakNote(),
-            won,
-            onPress: () => (won ? router.push({ pathname: '/video', params: { hook: t('hookChallenge', { what: challengeText(challenge.id) }) } }) : dress()),
+      <View style={{ paddingBottom: tabRoom + 10 }}>
+        <NextUp
+          list={list}
+          dark={dark}
+          onOpen={setOpen}
+          onNew={() => setOpen('new')}
+          challenge={
+            challenge && {
+              text: challengeText(challenge.id),
+              note: `${t(won ? 'challengeWon' : 'challenge')} · ${won ? t('challengeVideo') : streakNote()}`,
+              won,
+              onPress: () => (won ? router.push({ pathname: '/video', params: { hook: t('hookChallenge', { what: challengeText(challenge.id) }) } }) : dress()),
+            }
           }
-        }
-      />
+        />
+      </View>
       <AppointmentSheet open={open} onClose={() => setOpen(null)} onSuggest={items.length > 1 ? (a) => suggest(a.kind, a.title) : undefined} />
     </View>
   );
@@ -268,14 +292,30 @@ export default function Today() {
   }
 }
 
-const GLASS = 'rgba(255,255,255,0.88)';
+/** One of the things to do with the outfit, inside the strip of glass on the left. */
+function Tool({ icon, dark, on, ...props }: { icon: IconName; label: string; dark: boolean; on?: boolean; onPress: () => void; disabled: boolean; testID: string }) {
+  const color = on ? (dark ? '#FF9DB4' : C.accent) : dark ? '#FFFFFF' : C.ink;
+  return (
+    <Tap testID={props.testID} accessibilityLabel={props.label} disabled={props.disabled} onPress={props.onPress} to={0.8} style={[styles.tool, props.disabled && styles.dim]}>
+      <Animated.View key={String(!!on)} entering={appear()}><Icon name={icon} size={23} color={color} fill={on ? color : undefined} /></Animated.View>
+    </Tap>
+  );
+}
+
+const Hint = ({ text, dark }: { text: string; dark: boolean }) => (
+  <Animated.View entering={rise()} exiting={FadeOut.duration(200)} accessibilityLiveRegion="polite">
+    <Glass radius={20} dark={dark} style={styles.pill}><Txt kind="label" color={dark ? '#FFFFFF' : C.ink}>{text}</Txt></Glass>
+  </Animated.View>
+);
 
 function Invite({ title, text, label, onPress, testID }: { title: string; text: string; label: string; onPress: () => void; testID: string }) {
   return (
-    <Animated.View entering={FadeIn.delay(200).duration(300)} style={styles.invite}>
-      <Txt kind="heading" style={styles.centered}>{title}</Txt>
-      <Txt kind="small" color={C.muted} style={styles.centered}>{text}</Txt>
-      <Button testID={testID} icon="camera" label={label} onPress={onPress} style={styles.inviteButton} />
+    <Animated.View entering={rise(0, 250)} style={styles.inviteBox}>
+      <Glass radius={30} thick style={styles.invite}>
+        <Txt kind="heading" style={styles.centered}>{title}</Txt>
+        <Txt kind="sub" color={C.muted} style={styles.centered}>{text}</Txt>
+        <Button testID={testID} icon="camera" label={label} onPress={onPress} style={styles.inviteButton} />
+      </Glass>
     </Animated.View>
   );
 }
@@ -283,16 +323,20 @@ function Invite({ title, text, label, onPress, testID }: { title: string; text: 
 const styles = StyleSheet.create({
   screen: { flex: 1, overflow: 'hidden' },
   fitting: { flex: 1, gap: 4 },
-  header: { minHeight: 92, flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 20, paddingBottom: 6 },
-  strip: { height: 58, justifyContent: 'center' },
+  header: { minHeight: 104, flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 20, paddingBottom: 4 },
+  strip: { paddingHorizontal: 14, paddingBottom: 8, zIndex: 1 },
+  colors: { height: 64, justifyContent: 'center', overflow: 'hidden' },
   stage: { flex: 1 },
-  tools: { position: 'absolute', left: 14, top: 6, gap: 10 },
-  rail: { position: 'absolute', right: 12, top: 6 },
-  dim: { opacity: 0.45 },
+  tools: { position: 'absolute', left: 14, top: 6 },
+  capsule: { paddingVertical: 5, width: 50 },
+  tool: { width: 50, height: 48, alignItems: 'center', justifyContent: 'center' },
+  rail: { position: 'absolute', right: 14, top: 6 },
+  dim: { opacity: 0.35 },
   call: { position: 'absolute', left: 20, right: 20, bottom: 12, alignItems: 'center' },
-  pill: { minHeight: 38, borderRadius: 19, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: 'rgba(23,24,27,0.86)' },
-  real: { minHeight: 46, borderRadius: 23, paddingHorizontal: 20 },
-  invite: { backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 20, padding: 18, gap: 6, width: '100%', maxWidth: 340 },
-  inviteButton: { marginTop: 8 },
+  pill: { minHeight: 40, paddingHorizontal: 18, justifyContent: 'center' },
+  real: { minHeight: 46, ...round(23), paddingHorizontal: 20 },
+  inviteBox: { width: '100%', maxWidth: 340 },
+  invite: { padding: 20, gap: 6 },
+  inviteButton: { marginTop: 12 },
   centered: { textAlign: 'center' },
 });

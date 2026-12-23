@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#F3F3F1",
+    "backgroundColor": "#F2F2F7",
     "ios": {
       "bundleIdentifier": "app.wardrobe.mobile",
       "supportsTablet": false,
@@ -33,8 +33,9 @@
       "package": "app.wardrobe.mobile",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-front.png",
+        "backgroundImage": "./assets/icon-back.png",
         "monochromeImage": "./assets/icon-mono.png",
-        "backgroundColor": "#741B2F"
+        "backgroundColor": "#9E1B3C"
       },
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
@@ -75,7 +76,7 @@
         {
           "image": "./assets/splash.png",
           "imageWidth": 150,
-          "backgroundColor": "#F3F3F1"
+          "backgroundColor": "#F2F2F7"
         }
       ],
       [
@@ -97,7 +98,7 @@
         "expo-notifications",
         {
           "icon": "./assets/notice.png",
-          "color": "#741B2F",
+          "color": "#9E1B3C",
           "enableRemoteNotifications": false
         }
       ],

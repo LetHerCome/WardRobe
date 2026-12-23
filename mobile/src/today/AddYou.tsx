@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ambient } from '@/lib/ambients';
@@ -14,13 +14,15 @@ import { pickPhotos, takePhoto } from '@/lib/photos';
 import { uid, useStore } from '@/lib/store';
 import { Button } from '@/ui/Button';
 import { haptic } from '@/ui/haptics';
-import { Icon } from '@/ui/Icon';
+import { Group, Row } from '@/ui/List';
+import { rise } from '@/ui/motion';
 import { Scanner } from '@/ui/Scanner';
-import { C } from '@/ui/theme';
+import { C, round } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
 
 import { Backdrop, Ground } from './Backdrop';
+import { useHeaven } from './useHeaven';
 
 type Found = Portrait & { photo: string };
 
@@ -28,7 +30,7 @@ type Found = Portrait & { photo: string };
 export function AddYou({ onDone, onLater }: { onDone: () => void; onLater?: () => void }) {
   const { t } = useWords();
   const insets = useSafeAreaInsets();
-  const room = ambient(useStore((s) => s.ambient));
+  const heaven = useHeaven(ambient(useStore((s) => s.ambient)), null);
   const [photo, setPhoto] = useState<string | null>(null);
   const [found, setFound] = useState<Found | null>(null);
   const [slow, setSlow] = useState(false);
@@ -94,21 +96,14 @@ export function AddYou({ onDone, onLater }: { onDone: () => void; onLater?: () =
     return (
       <View style={styles.flex}>
         <ScrollView contentContainerStyle={styles.body}>
-          <Animated.View entering={FadeInDown.duration(320)}>
+          <Animated.View entering={rise(0)}>
             <Txt kind="hero">{t('w3Title')}</Txt>
           </Animated.View>
-          <View>
-            {([['me', 'w3Tip1'], ['fit', 'w3Tip2'], ['photos', 'w3Tip3']] as const).map(([icon, key], i) => (
-              <Animated.View key={key} entering={FadeInDown.delay(100 + i * 70).duration(320)} style={styles.tip}>
-                <Icon name={icon} size={22} color={C.ink} weight={1.6} />
-                <Txt style={styles.flex}>{t(key)}</Txt>
-              </Animated.View>
-            ))}
-          </View>
-          <View style={styles.promise}>
-            <Icon name="lock" size={16} color={C.muted} />
-            <Txt kind="small" color={C.muted} style={styles.flex}>{t('photoStays')}</Txt>
-          </View>
+          <Animated.View entering={rise(1)}>
+            <Group inset={62} note={t('photoStays')}>
+              {([['today', 'w3Tip1', '#2F6FD6'], ['fit', 'w3Tip2', '#D9661F'], ['clear', 'w3Tip3', '#2A9A4B']] as const).map(([icon, key, tint]) => <Row key={key} icon={icon} tint={tint} label={t(key)} />)}
+            </Group>
+          </Animated.View>
         </ScrollView>
         <View style={[styles.foot, { paddingBottom: insets.bottom + 16 }]}>
           <Button testID="you-gallery" icon="photos" label={t('gallery')} onPress={async () => use((await pickPhotos(t))[0])} />
@@ -124,7 +119,7 @@ export function AddYou({ onDone, onLater }: { onDone: () => void; onLater?: () =
   return (
     <View style={styles.flex}>
       <View testID="you-stage" style={styles.stage} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-        {box.w > 0 && <Backdrop width={box.w} height={box.h} color={room.bg} floor={box.h} />}
+        {box.w > 0 && <Backdrop heaven={heaven} floor={box.h} />}
         {size && found ? (
           <Animated.View entering={FadeIn.duration(520)} style={styles.stand}>
             {found.cut && <View style={{ position: 'absolute', bottom: -size.h * 0.03, left: found.body.axis * size.h - size.h * 0.2 }}><Ground width={size.h * 0.4} /></View>}
@@ -138,7 +133,7 @@ export function AddYou({ onDone, onLater }: { onDone: () => void; onLater?: () =
         )}
       </View>
       <View style={[styles.foot, { paddingBottom: insets.bottom + 16 }]} accessibilityLiveRegion="polite">
-        <Txt kind="title">{t(found ? 'hereYouAre' : 'cuttingYou')}</Txt>
+        <Animated.View key={String(!!found)} entering={rise()}><Txt kind="title">{t(found ? 'hereYouAre' : 'cuttingYou')}</Txt></Animated.View>
         {found ? warning && <Txt color={C.muted}>{warning}</Txt> : slow && <Txt color={C.muted}>{t('cuttingFirst')}</Txt>}
         {found && (
           <View style={styles.row}>
@@ -153,11 +148,9 @@ export function AddYou({ onDone, onLater }: { onDone: () => void; onLater?: () =
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  body: { paddingHorizontal: 24, paddingTop: 20, paddingBottom: 16, gap: 22, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  tip: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 62, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line },
-  promise: { flexDirection: 'row', gap: 10, alignItems: 'center' },
+  body: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16, gap: 24, width: '100%', maxWidth: 560, alignSelf: 'center' },
   foot: { paddingHorizontal: 20, paddingTop: 14, gap: 10, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  stage: { flex: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
+  stage: { flex: 1, marginHorizontal: 12, ...round(36), overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
   stand: { marginBottom: 14 },
   row: { flexDirection: 'row', gap: 10, marginTop: 6 },
 });

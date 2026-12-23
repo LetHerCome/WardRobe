@@ -1,33 +1,28 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
 import { useWords } from '@/lib/i18n';
 import { PRIVACY } from '@/lib/privacy';
-import { TopBar } from '@/ui/Screen';
-import { C } from '@/ui/theme';
+import { Page } from '@/ui/Page';
+import { C, round } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
 
 export default function Privacy() {
   const { t, language } = useWords();
-  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.screen}>
-      <TopBar title={t('privacy')} />
-      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]}>
-        <Txt kind="title">{t('privacyShort')}</Txt>
+    <Page back title={t('privacy')} note={t('privacyShort')}>
+      <View style={styles.card}>
         {PRIVACY[language].map(([title, text]) => (
           <View key={title} style={styles.part}>
             <Txt kind="strong">{title}</Txt>
-            <Txt color={C.muted}>{text}</Txt>
+            <Txt kind="sub" color={C.muted}>{text}</Txt>
           </View>
         ))}
-      </ScrollView>
-    </View>
+      </View>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.paper },
-  body: { paddingHorizontal: 20, paddingTop: 12, gap: 20, width: '100%', maxWidth: 620, alignSelf: 'center' },
+  card: { backgroundColor: C.card, ...round(28), padding: 20, gap: 22 },
   part: { gap: 4 },
 });

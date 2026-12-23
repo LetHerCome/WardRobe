@@ -10,9 +10,10 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useWords } from '@/lib/i18n';
 import { contain } from '@/lib/layout';
 import { deleteImage, editCut, imageFile, imageSource, type Cut } from '@/lib/media';
-import { Button, Chip, RoundButton } from '@/ui/Button';
+import { Button, RoundButton } from '@/ui/Button';
 import { haptic } from '@/ui/haptics';
 import { TopBar } from '@/ui/Screen';
+import { Segmented } from '@/ui/Segmented';
 import { C } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
@@ -97,8 +98,8 @@ export function CutEditor({ start, tool: first, title, help, onDone, onCancel }:
 
   return (
     <View style={styles.screen}>
-      <TopBar title={title} close onBack={onCancel} right={steps.length > 1 ? <RoundButton icon="undo" label={t('undo')} size={44} onPress={undo} disabled={busy} /> : undefined} />
-      {help && steps.length === 1 && <Txt color={C.muted} style={styles.help}>{help}</Txt>}
+      <TopBar title={title} close onBack={onCancel} right={steps.length > 1 ? <RoundButton icon="undo" label={t('undo')} onPress={undo} disabled={busy} /> : undefined} />
+      {help && steps.length === 1 && <Txt kind="sub" color={C.muted} style={styles.help}>{help}</Txt>}
       <View style={styles.middle}>
         <GestureDetector gesture={draw}>
           <View testID="cut-canvas" style={[styles.canvas, { width: size.w, height: size.h, opacity: busy ? 0.5 : 1 }]}>
@@ -106,7 +107,7 @@ export function CutEditor({ start, tool: first, title, help, onDone, onCancel }:
             <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
               <AnimatedPath
                 animatedProps={line}
-                fill={tool === 'keep' ? 'rgba(116,27,47,0.16)' : 'none'}
+                fill={tool === 'keep' ? 'rgba(158,27,60,0.14)' : 'none'}
                 stroke={tool === 'keep' ? C.accent : C.paper}
                 strokeWidth={tool === 'keep' ? 4 : BRUSH}
                 strokeLinecap="round"
@@ -118,10 +119,7 @@ export function CutEditor({ start, tool: first, title, help, onDone, onCancel }:
       </View>
       <View style={[styles.foot, { paddingBottom: insets.bottom + 16 }]}>
         <Txt kind="small" color={C.muted} style={styles.centered}>{t(tool === 'keep' ? 'outlineHelp' : 'eraseHelp')}</Txt>
-        <View style={styles.tools}>
-          <Chip icon="outline" label={t('outline')} on={tool === 'keep'} onPress={() => setTool('keep')} />
-          <Chip icon="eraser" label={t('erase')} on={tool === 'erase'} onPress={() => setTool('erase')} />
-        </View>
+        <Segmented value={tool} onChange={setTool} options={[{ value: 'keep', label: t('outline'), icon: 'outline' }, { value: 'erase', label: t('erase'), icon: 'eraser' }]} />
         <Button
           testID="cut-done"
           label={t('done')}
@@ -138,10 +136,9 @@ export function CutEditor({ start, tool: first, title, help, onDone, onCancel }:
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.paper },
-  help: { paddingHorizontal: 20 },
+  help: { paddingHorizontal: 28, textAlign: 'center' },
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   canvas: { overflow: 'visible' },
-  foot: { paddingHorizontal: 20, gap: 14 },
-  tools: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
+  foot: { paddingHorizontal: 20, gap: 14, width: '100%', maxWidth: 560, alignSelf: 'center' },
   centered: { textAlign: 'center' },
 });

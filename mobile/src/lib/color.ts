@@ -72,5 +72,5 @@ export function harmony(a: string, b: string): number {
 
 /** Black or white, whichever reads better on top of `hex`. */
 export function inkOn(hex: string): string {
-  return toLch(hex).l > 0.62 ? '#14231D' : '#FFFFFF';
+  return toLch(hex).l > 0.62 ? '#111114' : '#FFFFFF';
 }

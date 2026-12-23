@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CutEditor } from '@/closet/CutEditor';
@@ -21,10 +21,12 @@ import { confirm } from '@/ui/confirm';
 import { Button, Chip } from '@/ui/Button';
 import { GarmentImage } from '@/ui/Garment';
 import { haptic } from '@/ui/haptics';
-import { Icon } from '@/ui/Icon';
+import { Group, Row } from '@/ui/List';
+import { appear, rise } from '@/ui/motion';
 import { Scanner } from '@/ui/Scanner';
 import { goBack, TopBar, WritingScreen } from '@/ui/Screen';
-import { C } from '@/ui/theme';
+import { Segmented } from '@/ui/Segmented';
+import { C, LIFT, round } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
 import { useBack } from '@/ui/useBack';
@@ -196,7 +198,7 @@ export default function AddClothes() {
           <Txt kind="hero" style={styles.centered}>{added.length === 1 ? t('addedOne') : t('addedMany', { n: added.length })}</Txt>
           <View style={styles.pile}>
             {added.map((g, i) => (
-              <Animated.View key={g.id} entering={FadeInDown.delay(120 + i * 70).springify().damping(12).stiffness(170)} style={{ width: piece, height: piece * 1.2 }}>
+              <Animated.View key={g.id} entering={rise(i, 140)} style={{ width: piece, height: piece * 1.2 }}>
                 <GarmentImage image={g.image} label={g.name} style={styles.fill} />
               </Animated.View>
             ))}
@@ -218,20 +220,18 @@ export default function AddClothes() {
     <View style={styles.screen}>
       <TopBar close />
       <ScrollView contentContainerStyle={styles.pick}>
-        <Txt kind="hero">{t('addTitle')}</Txt>
-        <View style={styles.modes} accessibilityRole="tablist">
-          <Chip testID="mode-laid" icon="closet" label={t('laid')} on={mode === 'laid'} onPress={() => setMode('laid')} />
-          <Chip testID="mode-worn" icon="me" label={t('worn_')} on={mode === 'worn'} onPress={() => setMode('worn')} />
-        </View>
-        <Txt color={C.muted}>{t(mode === 'laid' ? 'addLead' : 'wornLead')}</Txt>
-        <View key={mode} style={styles.tips}>
-          {(mode === 'laid' ? ([['closet', 'tip1'], ['clear', 'tip2'], ['photos', 'tip3']] as const) : ([['me', 'wornTip1'], ['clear', 'wornTip2'], ['plus', 'wornTip3']] as const)).map(([icon, key], i) => (
-            <Animated.View key={key} entering={FadeInDown.delay(80 + i * 60)} style={styles.tip}>
-              <Icon name={icon} color={C.ink} size={22} />
-              <Txt style={styles.flex}>{t(key)}</Txt>
-            </Animated.View>
-          ))}
-        </View>
+        <Animated.View entering={rise(0)}><Txt kind="hero">{t('addTitle')}</Txt></Animated.View>
+        <Animated.View entering={rise(1)}>
+          <Segmented value={mode} onChange={setMode} options={[{ value: 'laid', label: t('laid'), icon: 'hanger', testID: 'mode-laid' }, { value: 'worn', label: t('worn_'), icon: 'today', testID: 'mode-worn' }]} />
+        </Animated.View>
+        <Animated.View key={mode} entering={rise(2)} style={styles.tips}>
+          <Txt color={C.muted} style={styles.lead}>{t(mode === 'laid' ? 'addLead' : 'wornLead')}</Txt>
+          <Group inset={59}>
+            {(mode === 'laid' ? ([['hanger', 'tip1', '#2F6FD6'], ['clear', 'tip2', '#E08A00'], ['photos', 'tip3', '#2A9A4B']] as const) : ([['today', 'wornTip1', '#2F6FD6'], ['clear', 'wornTip2', '#E08A00'], ['plus', 'wornTip3', '#2A9A4B']] as const)).map(([icon, key, tint]) => (
+              <Row key={key} icon={icon} tint={tint} label={t(key)} />
+            ))}
+          </Group>
+        </Animated.View>
       </ScrollView>
       <View style={[styles.foot, { paddingBottom: insets.bottom + 16 }]}>
         <Button testID="gallery" icon="photos" label={t('gallery')} onPress={pick} />
@@ -321,8 +321,8 @@ function Review({ job, step, onLeave, onAdd, onSkip }: { job: Job; step: string;
           {cut ? (
             <>
               <Hanging image={cut.image} ratio={cut.ratio} width={side - 48} height={side * 0.86 - 92} label={draft.name} />
-              <Animated.View entering={FadeIn.delay(400)}>
-                <Button testID="fix-cut" kind="quiet" icon="eraser" label={t('fixCut')} onPress={() => setEditing(true)} style={styles.fixButton} />
+              <Animated.View entering={appear(420)}>
+                <Chip testID="fix-cut" icon="eraser" label={t('fixCut')} onPress={() => setEditing(true)} />
               </Animated.View>
             </>
           ) : (
@@ -333,7 +333,7 @@ function Review({ job, step, onLeave, onAdd, onSkip }: { job: Job; step: string;
           )}
         </View>
         {cut ? (
-          <Animated.View entering={FadeInDown.duration(260)}>
+          <Animated.View entering={rise(1)}>
             <GarmentForm value={draft} onChange={patch} onNameEdited={() => { named.current = true; }} />
           </Animated.View>
         ) : (
@@ -356,17 +356,15 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   fill: { flex: 1 },
   centered: { textAlign: 'center' },
-  pick: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 14 },
-  modes: { flexDirection: 'row', gap: 8, paddingTop: 6 },
+  pick: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12, gap: 20, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  lead: { paddingHorizontal: 4 },
   waiting: { flex: 1, paddingHorizontal: 20, gap: 16 },
-  photo: { flex: 1, borderRadius: 24, overflow: 'hidden', backgroundColor: C.chip },
-  tips: { gap: 0 },
-  tip: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line },
-  foot: { paddingHorizontal: 20, paddingTop: 12, gap: 10 },
+  photo: { flex: 1, ...round(32), overflow: 'hidden', backgroundColor: C.chip },
+  tips: { gap: 18 },
+  foot: { paddingHorizontal: 20, paddingTop: 12, gap: 10, width: '100%', maxWidth: 560, alignSelf: 'center' },
   row: { flexDirection: 'row' },
   review: { paddingHorizontal: 20, paddingBottom: 24, gap: 22, alignSelf: 'center', width: '100%', maxWidth: 560 },
-  stage: { borderRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  fixButton: { minHeight: 42, borderRadius: 21, paddingHorizontal: 16 },
+  stage: { ...round(34), backgroundColor: C.card, ...LIFT, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 8 },
   status: { gap: 6 },
   finish: { paddingHorizontal: 20, paddingTop: 12, gap: 28 },
   pile: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 },

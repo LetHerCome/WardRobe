@@ -56,11 +56,11 @@ export function WornPicker({ person, taken, onTake }: { person: Portrait; taken:
     <View style={styles.flex}>
       <View style={styles.head}>
         <Txt kind="title">{t('whichPiece')}</Txt>
-        <Txt kind="small" color={C.muted}>{t('bandHelp')}</Txt>
+        <Txt kind="sub" color={C.muted}>{t('bandHelp')}</Txt>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.none} contentContainerStyle={styles.chips}>
         {CATEGORIES.map((c) => (
-          <Chip key={c} testID={`band-${c}`} label={category(c)} icon={taken.includes(c) ? 'check' : undefined} on={c === slot} onPress={() => setSlot(c)} />
+          <Chip key={c} testID={`band-${c}`} label={category(c)} icon={taken.includes(c) ? 'check' : c} on={c === slot} onPress={() => setSlot(c)} />
         ))}
       </ScrollView>
       <View style={styles.stage} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
@@ -108,12 +108,13 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: 20, gap: 2 },
   chips: { gap: 8, paddingHorizontal: 20, paddingVertical: 12 },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  veil: { position: 'absolute', left: -2, right: -2, backgroundColor: 'rgba(243,243,241,0.78)' },
+  veil: { position: 'absolute', left: -2, right: -2, backgroundColor: 'rgba(242,242,247,0.8)' },
   above: { top: 0 },
   below: { bottom: 0 },
   edge: { position: 'absolute', top: 0, height: 48, justifyContent: 'center' },
-  line: { height: 1.5, backgroundColor: C.accent },
-  grip: { position: 'absolute', right: 0, width: 40, height: 28, borderRadius: 14, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  dash: { width: 14, height: 1.5, backgroundColor: '#FFFFFF' },
+  line: { height: 2, borderRadius: 1, backgroundColor: C.accent },
+  // Like the handles that trim a video in Photos.
+  grip: { position: 'absolute', alignSelf: 'center', width: 58, height: 26, borderRadius: 13, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center', gap: 3, boxShadow: '0 4px 12px rgba(17,17,20,0.2)' },
+  dash: { width: 16, height: 2, borderRadius: 1, backgroundColor: '#FFFFFF' },
   foot: { paddingHorizontal: 20, paddingTop: 10 },
 });

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeInDown, useAnimatedStyle, useDerivedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useDerivedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AMBIENTS } from '@/lib/ambients';
@@ -16,9 +16,10 @@ import type { Outfit } from '@/lib/types';
 import { Button, RoundButton } from '@/ui/Button';
 import { haptic } from '@/ui/haptics';
 import { Icon } from '@/ui/Icon';
+import { rise } from '@/ui/motion';
 import { goBack } from '@/ui/Screen';
 import { Tap } from '@/ui/Tap';
-import { C, SPRING } from '@/ui/theme';
+import { C, round, SPRING } from '@/ui/theme';
 import { toast, ToastHost } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
 import { ReelPlayer } from '@/video/ReelPlayer';
@@ -35,7 +36,7 @@ export default function Premium() {
   const [busy, setBusy] = useState(false);
   const plan = plans.find((p) => p.id === id) ?? plans[0];
   const show = useShow();
-  const small = Math.min(width * 0.44, (height * 0.28 * WIDTH) / HEIGHT, 220);
+  const small = Math.min(width * 0.44, (height * 0.23 * WIDTH) / HEIGHT, 220);
 
   const purchase = async () => {
     if (!plan) return;
@@ -63,22 +64,23 @@ export default function Premium() {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={[styles.body, { paddingTop: Platform.OS === 'ios' ? 20 : insets.top + 12 }]}>
-        <View style={styles.hero}>
-          {show && <ReelPlayer scene={show.scene} cast={show.cast} width={small} style={styles.phone} />}
-          <View style={styles.pitch}>
-            <Txt kind="title" color="#FFFFFF" style={styles.big}>{t('premiumTitle')}</Txt>
-          </View>
-        </View>
+        {show && (
+          <Animated.View entering={rise(0)} style={styles.hero}>
+            <View pointerEvents="none" style={styles.glow} />
+            <ReelPlayer scene={show.scene} cast={show.cast} width={small} style={styles.phone} />
+          </Animated.View>
+        )}
+        <Animated.View entering={rise(1)}><Txt kind="title" color="#FFFFFF" style={styles.centered}>{t('premiumTitle')}</Txt></Animated.View>
         <View style={styles.list}>
-          {(['pf1', 'pf2', 'pf3', 'pf4'] as const).map((key, i) => (
-            <Animated.View key={key} entering={FadeInDown.delay(80 + i * 60)} style={styles.feature}>
-              <Icon name="check" color={GOLD} size={22} weight={2.8} />
-              <Txt color="#FFFFFF" style={styles.flex}>{t(key)}</Txt>
+          {([['video', 'pf1'], ['star', 'pf2'], ['paint', 'pf3'], ['agenda', 'pf4']] as const).map(([icon, key], i) => (
+            <Animated.View key={key} entering={rise(i + 2)} style={styles.feature}>
+              <Icon name={icon} color={GOLD} size={24} weight={1.8} />
+              <Txt kind="sub" color="#FFFFFF" style={styles.flex}>{t(key)}</Txt>
             </Animated.View>
           ))}
         </View>
         {active ? (
-          <Txt kind="heading" color={GOLD}>{t('premiumActive')}</Txt>
+          <Txt kind="heading" color={GOLD} style={styles.centered}>{t('premiumActive')}</Txt>
         ) : status === 'unavailable' ? (
           <View style={styles.off}>
             <Txt color="#FFFFFF">{t('storeOff')}</Txt>
@@ -91,13 +93,13 @@ export default function Premium() {
             ))}
           </View>
         )}
-        <Txt kind="small" color="#A9ABB0">{t('freeStays')}</Txt>
+        <Txt kind="small" color="#A9ABB0" style={styles.centered}>{t('freeStays')}</Txt>
       </ScrollView>
       <View style={[styles.foot, { paddingBottom: insets.bottom + 12 }]}>
         {!active && plan && status !== 'unavailable' && (
           <>
             <Button testID="buy" kind="accent" busy={busy} label={plan.trialDays ? t('startTrial', { n: plan.trialDays }) : t('subscribe')} onPress={purchase} />
-            <Txt kind="small" color="#A9ABB0" style={styles.legal}>
+            <Txt kind="small" color="#A9ABB0" style={styles.centered}>
               {plan.period === 'lifetime'
                 ? t('legalForever', { price: plan.price })
                 : t(plan.trialDays ? 'legalTrial' : 'legal', { plan: t(NAME[plan.period]).toLowerCase(), n: plan.trialDays, price: plan.price, period: t(EACH[plan.period]) })}
@@ -113,7 +115,7 @@ export default function Premium() {
       </View>
       {/* On iPhone this page is a sheet above the rest of the app, messages included. */}
       {Platform.OS === 'ios' && <ToastHost />}
-      <RoundButton testID="close-premium" icon="close" label={t('close')} size={44} bg="rgba(255,255,255,0.14)" color="#FFFFFF" onPress={goBack} style={[styles.close, { top: Platform.OS === 'ios' ? 16 : insets.top + 8 }]} />
+      <RoundButton testID="close-premium" icon="close" label={t('close')} dark onPress={goBack} style={[styles.close, { top: Platform.OS === 'ios' ? 16 : insets.top + 8 }]} />
     </View>
   );
 }
@@ -153,13 +155,15 @@ function PlanCard({ plan, on, onPress }: { plan: Plan; on: boolean; onPress: () 
   const { t } = useWords();
   const k = useDerivedValue(() => withSpring(on ? 1 : 0, SPRING.snappy), [on]);
   const dot = useAnimatedStyle(() => ({ transform: [{ scale: k.value }] }));
+  const ring = useAnimatedStyle(() => ({ opacity: Math.min(1, k.value) }));
   const sub = [plan.trialDays ? t('trial', { n: plan.trialDays }) : null, plan.perMonth ? t('equals', { price: plan.perMonth }) : null].filter(Boolean).join('\n');
   return (
-    <Tap testID={`plan-${plan.period}`} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${t(NAME[plan.period])}, ${plan.price} ${t(EACH[plan.period])}${sub ? `, ${sub.replace('\n', ', ')}` : ''}`} onPress={onPress} style={[styles.plan, { borderColor: on ? GOLD : 'rgba(255,255,255,0.22)' }]}>
+    <Tap testID={`plan-${plan.period}`} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${t(NAME[plan.period])}, ${plan.price} ${t(EACH[plan.period])}${sub ? `, ${sub.replace('\n', ', ')}` : ''}`} onPress={onPress} style={styles.plan}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.ring, ring]} />
       <View style={styles.top}>
         <Txt kind="strong" color="#FFFFFF" style={styles.flex}>{t(NAME[plan.period])}</Txt>
         <View style={styles.radio}>
-          <Animated.View style={[styles.dot, dot]} />
+          <Animated.View style={[styles.dot, dot]}><Icon name="check" size={14} color={C.ink} weight={3.4} /></Animated.View>
         </View>
       </View>
       <Txt kind="heading" color="#FFFFFF">{plan.price}</Txt>
@@ -170,31 +174,31 @@ function PlanCard({ plan, on, onPress }: { plan: Plan; on: boolean; onPress: () 
 }
 
 const Link = ({ label, onPress }: { label: string; onPress: () => void }) => (
-  <Tap hitSlop={12} accessibilityRole="link" onPress={onPress}>
-    <Txt kind="small" color="#D6D7DA" style={styles.link}>{label}</Txt>
+  <Tap fade hitSlop={12} accessibilityRole="link" onPress={onPress}>
+    <Txt kind="small" color="#C9C9D0">{label}</Txt>
   </Tap>
 );
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.ink },
+  screen: { flex: 1, backgroundColor: '#0D0D10' },
   flex: { flex: 1 },
+  centered: { textAlign: 'center' },
   body: { paddingHorizontal: 20, paddingBottom: 20, gap: 18, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  hero: { flexDirection: 'row', gap: 18, alignItems: 'flex-end' },
-  phone: { borderRadius: 20 },
-  pitch: { flex: 1, paddingBottom: 4 },
-  big: { fontSize: 46, lineHeight: 43 },
-  list: { gap: 10 },
-  feature: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  hero: { alignItems: 'center' },
+  // The light the runway throws on the wall behind it.
+  glow: { position: 'absolute', left: -40, right: -40, top: -120, bottom: -90, backgroundImage: 'radial-gradient(circle at 50% 50%, rgba(217,185,138,0.34), rgba(217,185,138,0) 68%)' },
+  phone: { ...round(28), boxShadow: '0 24px 60px rgba(0,0,0,0.5)' },
+  list: { gap: 12, paddingHorizontal: 8 },
+  feature: { flexDirection: 'row', gap: 14, alignItems: 'center' },
   plans: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  plan: { flexGrow: 1, flexBasis: 140, borderWidth: 2, borderRadius: 22, padding: 16 },
+  plan: { flexGrow: 1, flexBasis: 140, ...round(26), backgroundColor: '#1C1C21', padding: 18 },
+  ring: { borderWidth: 2, borderColor: GOLD, ...round(26) },
   top: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   sub: { marginTop: 8 },
-  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#D6D7DA', alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: GOLD },
+  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.34)', alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 24, height: 24, borderRadius: 12, backgroundColor: GOLD, alignItems: 'center', justifyContent: 'center' },
   off: { gap: 14 },
   foot: { paddingHorizontal: 20, paddingTop: 12, gap: 10, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  legal: { textAlign: 'center' },
   links: { flexDirection: 'row', justifyContent: 'center', gap: 24, paddingTop: 2 },
-  link: { textDecorationLine: 'underline' },
   close: { position: 'absolute', right: 16 },
 });

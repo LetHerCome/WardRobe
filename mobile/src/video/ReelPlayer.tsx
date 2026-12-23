@@ -77,7 +77,7 @@ const Layer = memo(function Layer({ sprite, image, k, frame }: { sprite: Scene['
           width: sprite.anchor === 'left' ? (w * k) / 2 : w * k,
           marginLeft: sprite.anchor === 'left' ? (w * k) / 2 : 0,
           textAlign: sprite.anchor,
-          fontFamily: sprite.font === 'display' ? F.loud : F.medium,
+          fontFamily: sprite.font === 'display' ? F.loud : F.film,
           fontSize: sprite.size * k,
           lineHeight: sprite.size * 1.2 * k,
           color: sprite.color,

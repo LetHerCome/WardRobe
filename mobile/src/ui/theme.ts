@@ -1,32 +1,64 @@
-/** A photo studio: grey paper, black ink, and one colour, the bordeaux of a good leather. */
+import { Platform, type TextStyle } from 'react-native';
+
+/** The system's own greys, so that the only colours on screen are the clothes, the sky and one deep red. */
 export const C = {
-  paper: '#F3F3F1',
+  paper: '#F2F2F7',
   card: '#FFFFFF',
-  chip: '#E7E7E4',
-  line: '#DBDBD7',
-  ink: '#17181B',
-  muted: '#5F6267',
-  accent: '#741B2F',
-  danger: '#A3241C',
+  chip: '#E6E6EB',
+  line: 'rgba(60,60,67,0.16)',
+  ink: '#111114',
+  muted: '#68686E',
+  accent: '#9E1B3C',
+  danger: '#C9151B',
+  /** Switches that are on. */
+  on: '#30B454',
 } as const;
 
-export const F = {
-  display: 'BodoniModa-Medium',
-  /** Titles inside the videos, which have to be read in a feed. */
-  loud: 'SofiaSansExtraCondensed-Black',
-  regular: 'SofiaSans-Regular',
-  medium: 'SofiaSans-Medium',
-  bold: 'SofiaSans-Bold',
+const iOS = Platform.OS === 'ios';
+const face = (fontWeight: TextStyle['fontWeight'], name: string): TextStyle =>
+  // iPhones have San Francisco, and so do browsers on Apple's machines. Everybody else gets its closest relative.
+  iOS ? { fontWeight } : Platform.OS === 'web' ? { fontFamily: `-apple-system, BlinkMacSystemFont, "Inter-${name}", system-ui, sans-serif`, fontWeight } : { fontFamily: `Inter-${name}` };
+
+/** Letters, by weight. Spread one into a style. */
+export const W = {
+  light: face('300', 'Light'),
+  regular: face('400', 'Regular'),
+  medium: face('500', 'Medium'),
+  semibold: face('600', 'SemiBold'),
+  bold: face('700', 'Bold'),
 } as const;
 
-/** Springs, by feel: quick to answer, and still in one move. */
+/** San Francisco spaces itself. Inter needs to be told to sit closer as it grows. */
+export const tight = (size: number): number => (iOS ? 0 : Math.round(size * (size > 26 ? -0.026 : size > 18 ? -0.021 : size > 14 ? -0.014 : -0.004) * 100) / 100);
+
+/** Typefaces of the videos, which are drawn letter by letter by the phone and must be the same everywhere. */
+export const F = { loud: 'SofiaSansExtraCondensed-Black', film: 'Inter-Medium' } as const;
+
+/** Apple describes a spring by how long it feels and how much it bounces: 0 stops dead, 0.3 is playful. */
+export const spring = (duration: number, bounce = 0) => ({ mass: 1, stiffness: (2 * Math.PI / duration) ** 2, damping: (4 * Math.PI * (1 - bounce)) / duration });
+
 export const SPRING = {
-  /** Buttons and small things. */
-  snappy: { damping: 22, stiffness: 340, mass: 0.7 },
+  /** Under the finger. */
+  touch: spring(0.22),
+  /** Switches, selections, small things that move once. */
+  snappy: spring(0.34, 0.14),
   /** Clothes settling into place. */
-  settle: { damping: 22, stiffness: 190, mass: 0.9 },
-  /** A garment swinging on its hanger. */
-  sway: { damping: 7, stiffness: 95, mass: 0.7 },
+  settle: spring(0.44, 0.14),
+  /** Panels and whole screens. */
+  sheet: spring(0.46, 0.05),
+  /** Things that arrive. */
+  smooth: spring(0.55),
   /** Things that land. */
-  bouncy: { damping: 19, stiffness: 240, mass: 0.8 },
+  bouncy: spring(0.5, 0.32),
+  /** A garment swinging on its hanger. */
+  sway: { mass: 0.7, stiffness: 95, damping: 7 },
 } as const;
+
+/** The corner of iPhones and of everything drawn on them: it bends little by little, not all at once. */
+export const round = (borderRadius: number) => ({ borderRadius, borderCurve: 'continuous' as const });
+
+/** Lifts a card off the page, barely. */
+export const LIFT = { boxShadow: '0 1px 2px rgba(17,17,20,0.04), 0 10px 28px rgba(17,17,20,0.06)' } as const;
+
+/** A surface of one colour with light falling on it from above. */
+export const shine = (backgroundColor: string) => ({ backgroundColor, backgroundImage: 'linear-gradient(rgba(255,255,255,0.26), rgba(255,255,255,0) 70%)' }) as const;

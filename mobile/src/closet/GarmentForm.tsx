@@ -5,7 +5,6 @@ import { useWords } from '@/lib/i18n';
 import { CATEGORIES, SEASONS, type Category, type Season } from '@/lib/types';
 import { Chip } from '@/ui/Button';
 import { Field, Input } from '@/ui/Field';
-import { C } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
 
 export type Draft = { name: string; category?: Category; seasons: Season[]; colors: string[] };
@@ -18,7 +17,7 @@ export function GarmentForm({ value, onChange, onNameEdited }: { value: Draft; o
       <Field label={value.category ? t('category') : t('pickCategory')}>
         <View style={styles.chips}>
           {CATEGORIES.map((c) => (
-            <Chip key={c} testID={`category-${c}`} label={category(c)} on={value.category === c} bg="#FFFFFF" onPress={() => onChange({ category: c })} />
+            <Chip key={c} testID={`category-${c}`} icon={c} label={category(c)} on={value.category === c} bg="#FFFFFF" onPress={() => onChange({ category: c })} />
           ))}
         </View>
       </Field>
@@ -58,7 +57,7 @@ export function GarmentForm({ value, onChange, onNameEdited }: { value: Draft; o
             {value.colors.map((hex, i) => (
               <View key={`${hex}${i}`} style={styles.swatch}>
                 <View style={[styles.dot, { backgroundColor: hex }]} />
-                <Txt kind="small" color={C.ink}>{color(colorName(hex))}</Txt>
+                <Txt kind="sub">{color(colorName(hex))}</Txt>
               </View>
             ))}
           </View>
@@ -69,8 +68,8 @@ export function GarmentForm({ value, onChange, onNameEdited }: { value: Draft; o
 }
 
 const styles = StyleSheet.create({
-  form: { gap: 20 },
+  form: { gap: 26 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   swatch: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 10 },
-  dot: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(23,24,27,0.14)' },
+  dot: { width: 28, height: 28, borderRadius: 14, boxShadow: 'inset 0 0 0 0.75px rgba(17,17,20,0.16)' },
 });

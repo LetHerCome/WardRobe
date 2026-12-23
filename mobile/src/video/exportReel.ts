@@ -12,7 +12,7 @@ export async function exportReel(scene: Scene, cast: Record<string, { image: str
   try {
     const ids = [...new Set(scene.sprites.flatMap((s) => (s.kind === 'image' ? [s.garment] : [])))];
     const files = new Map(await Promise.all(ids.map(async (id) => [id, await imageFile(cast[id]!.image)] as const)));
-    const fonts = { display: await fontUri(F.loud), body: await fontUri(F.medium) };
+    const fonts = { display: await fontUri(F.loud), body: await fontUri(F.film) };
     if (stopped()) return null;
     const output = videoFile();
     const width = hd ? WIDTH : 720;

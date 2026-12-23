@@ -10,13 +10,13 @@ const OUTLINE =
 /** Stands in until there is a photo, so that clothes have somewhere to go. */
 export const NOBODY: Avatar = { id: '', image: '', ratio: RATIO, cut: true, photo: '', body: plainBody(RATIO) };
 
-export function Silhouette({ height, color }: { height: number; color: string }) {
+export function Silhouette({ height, color, strength = 1 }: { height: number; color: string; strength?: number }) {
   return (
     <Svg width={height * RATIO} height={height} viewBox="0 0 100 250">
       <Defs>
         <LinearGradient id="body" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={color} stopOpacity={0.2} />
-          <Stop offset="1" stopColor={color} stopOpacity={0.12} />
+          <Stop offset="0" stopColor={color} stopOpacity={0.2 * strength} />
+          <Stop offset="1" stopColor={color} stopOpacity={0.12 * strength} />
         </LinearGradient>
       </Defs>
       <Path d={OUTLINE} fill="url(#body)" />

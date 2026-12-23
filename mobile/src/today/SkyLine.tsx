@@ -12,9 +12,11 @@ import { madeUp, refreshForecast, useForecast } from '@/lib/weather';
 import { Button } from '@/ui/Button';
 import { Input } from '@/ui/Field';
 import { Icon } from '@/ui/Icon';
+import { rise } from '@/ui/motion';
+import { Rolling } from '@/ui/Rolling';
 import { Sheet } from '@/ui/Sheet';
 import { Tap } from '@/ui/Tap';
-import { C } from '@/ui/theme';
+import { C, round } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
 
@@ -57,25 +59,25 @@ export function SkyLine({ today, ink }: { today: Today | null; ink: string }) {
   return (
     <>
       <Tap testID="sky" to={0.985} disabled={!can} accessibilityLabel={says ? `${date}. ${says.title}. ${says.detail} ${says.wear}` : date} onPress={() => setOpen(true)} style={styles.box}>
+        <Txt kind="label" color={ink} style={styles.date}>{date}</Txt>
         {says ? (
-          <Animated.View key={says.title} entering={FadeIn.duration(320)} style={styles.lines}>
-            <Txt kind="small" color={ink}>{date}</Txt>
-            <View style={styles.title}>
-              <Txt kind="title" color={ink} numberOfLines={1} adjustsFontSizeToFit style={styles.shrink}>{says.title}</Txt>
-              <Icon name={signOf(today.sky, new Date().getHours())} size={26} color={ink} weight={1.5} />
+          <Animated.View entering={FadeIn.duration(320)} style={styles.now}>
+            <Rolling text={`${today.temp}°`} size={58} color={ink} weight="light" />
+            <View style={styles.lines}>
+              <View style={styles.title}>
+                <Icon name={signOf(today.sky, new Date().getHours())} size={18} color={ink} weight={2} />
+                <Txt kind="strong" color={ink} numberOfLines={1} style={styles.shrink}>{says.name}</Txt>
+              </View>
+              <Txt kind="small" color={ink} numberOfLines={2} style={styles.soft}>{says.detail} {says.wear}</Txt>
             </View>
-            <Txt kind="small" color={ink} numberOfLines={2}>{says.detail} {says.wear}</Txt>
           </Animated.View>
         ) : (
-          <View style={styles.lines}>
-            <Txt kind="title" color={ink} numberOfLines={1} adjustsFontSizeToFit>{date}</Txt>
-            {can && (
-              <View style={styles.ask}>
-                <Icon name="pin" size={15} color={ink} />
-                <Txt kind="small" color={ink}>{t(place && failed ? 'weatherOff' : 'choosePlace')}</Txt>
-              </View>
-            )}
-          </View>
+          can && (
+            <View style={styles.ask}>
+              <Icon name="pin" size={16} color={ink} weight={2} />
+              <Txt kind="sub" color={ink}>{t(place && failed ? 'weatherOff' : 'choosePlace')}</Txt>
+            </View>
+          )
         )}
       </Tap>
       <SkySheet open={open} onClose={() => setOpen(false)} today={today} />
@@ -96,11 +98,11 @@ function SkySheet({ open, onClose, today }: { open: boolean; onClose: () => void
         <View style={styles.sheet}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.hours}>
             {today.hours.map((h, i) => (
-              <View key={i} style={styles.hour}>
-                <Txt kind="small" color={C.muted}>{h.hour}:00</Txt>
-                <Icon name={signOf(h.sky, h.hour)} size={26} color={C.ink} weight={1.5} />
-                <Txt kind="heading">{h.temp}°</Txt>
-              </View>
+              <Animated.View key={i} entering={i < 9 ? rise(i, 60) : undefined} style={styles.hour}>
+                <Txt kind="label" color={i ? C.muted : C.ink}>{i ? h.hour : t('nowHour')}</Txt>
+                <Icon name={signOf(h.sky, h.hour)} size={25} color={C.ink} weight={1.6} />
+                <Txt kind="strong" style={styles.temp}>{h.temp}°</Txt>
+              </Animated.View>
             ))}
           </ScrollView>
           <Txt kind="small" color={C.muted}>{t(madeUp ? 'weatherExample' : 'weatherCredit')}</Txt>
@@ -150,14 +152,18 @@ function Places({ onDone }: { onDone: () => void }) {
 
 const styles = StyleSheet.create({
   box: { flex: 1 },
-  lines: { gap: 1 },
-  title: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  date: { opacity: 0.86 },
+  now: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  lines: { flex: 1, gap: 1 },
+  title: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   shrink: { flexShrink: 1 },
-  ask: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  soft: { opacity: 0.9 },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 34 },
   sheet: { gap: 14, flexShrink: 1 },
   bleed: { marginHorizontal: -20 },
-  hours: { gap: 22, paddingHorizontal: 20, paddingVertical: 6 },
-  hour: { alignItems: 'center', gap: 8 },
-  cities: { height: 240, flexShrink: 1 },
-  city: { minHeight: 48, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: C.line },
+  hours: { gap: 4, paddingHorizontal: 16 },
+  hour: { alignItems: 'center', gap: 10, width: 54, paddingVertical: 14, backgroundColor: C.card, ...round(18) },
+  temp: { marginLeft: 5 },
+  cities: { height: 240, flexShrink: 1, backgroundColor: C.card, ...round(20), paddingHorizontal: 16 },
+  city: { minHeight: 50, justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
 });

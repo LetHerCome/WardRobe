@@ -13,6 +13,7 @@ import { photosLeftBehind } from '@/lib/photos';
 import { startPremium } from '@/lib/premium';
 import { onReminderTap, planReminders } from '@/lib/reminders';
 import { picturesOf, useDisk, useStore } from '@/lib/store';
+import { AboveHost } from '@/ui/Above';
 import { Button } from '@/ui/Button';
 import { Empty } from '@/ui/Screen';
 import { FONT_FILES } from '@/ui/fonts';
@@ -115,19 +116,21 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.paper } }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
-        <Stack.Screen name="you" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
-        <Stack.Screen name="add" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
-        <Stack.Screen name="video" options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="premium" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="settings" />
-        <Stack.Screen name="privacy" />
-        <Stack.Screen name="garment/[id]" />
-        <Stack.Screen name="look/[id]" />
-      </Stack>
-      {!welcomed && path !== '/welcome' && path !== '/samples' && <Redirect href="/welcome" />}
+      <AboveHost>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.paper } }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
+          <Stack.Screen name="you" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
+          <Stack.Screen name="add" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
+          <Stack.Screen name="video" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="premium" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="privacy" />
+          <Stack.Screen name="garment/[id]" />
+          <Stack.Screen name="look/[id]" />
+        </Stack>
+        {!welcomed && path !== '/welcome' && path !== '/samples' && <Redirect href="/welcome" />}
+      </AboveHost>
       <ToastHost />
     </GestureHandlerRootView>
   );

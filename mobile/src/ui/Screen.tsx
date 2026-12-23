@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useWords } from '@/lib/i18n';
@@ -24,6 +24,11 @@ export function TopBar({ title, onBack, close, right, color = C.ink, bg = '#FFFF
   );
 }
 
+/** A screen with something to write in. iOS makes room for the keyboard by itself, in the parts that scroll. */
+export function WritingScreen({ children }: { children: ReactNode }) {
+  return <KeyboardAvoidingView behavior="padding" enabled={Platform.OS === 'android'} style={styles.screen}>{children}</KeyboardAvoidingView>;
+}
+
 export function Empty({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
   return (
     <View style={styles.empty}>
@@ -35,6 +40,7 @@ export function Empty({ title, text, children }: { title: string; text: string; 
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: C.paper },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
   title: { flex: 1 },
   right: { minWidth: 44, alignItems: 'flex-end' },

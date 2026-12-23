@@ -18,7 +18,7 @@ touch -d '2 hours ago' art/photos/*; touch -d '1 hour ago' art/photos/person.jpg
 adb push art/photos/. /sdcard/Pictures/ >/dev/null
 adb shell 'for f in /sdcard/Pictures/*.jpg; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://$f; done' >/dev/null
 status=0
-maestro test .maestro/walk.yaml || status=1
+maestro test .maestro/walk.yaml || { status=1; layout stuck; }
 adb pull /data/data/$app/cache/reels walk/free && bash .maestro/reels.sh walk/free || status=1
 if [ $status = 0 ]; then
   maestro test .maestro/premium.yaml || status=1

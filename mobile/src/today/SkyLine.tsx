@@ -154,10 +154,10 @@ const styles = StyleSheet.create({
   title: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   shrink: { flexShrink: 1 },
   ask: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  sheet: { gap: 14 },
+  sheet: { gap: 14, flexShrink: 1 },
   bleed: { marginHorizontal: -20 },
   hours: { gap: 22, paddingHorizontal: 20, paddingVertical: 6 },
   hour: { alignItems: 'center', gap: 8 },
-  cities: { height: 240 },
+  cities: { height: 240, flexShrink: 1 },
   city: { minHeight: 48, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: C.line },
 });

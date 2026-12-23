@@ -24,7 +24,7 @@ import { Button, Chip, RoundButton } from '@/ui/Button';
 import { Field, Input } from '@/ui/Field';
 import { haptic } from '@/ui/haptics';
 import { Icon } from '@/ui/Icon';
-import { goBack, TopBar } from '@/ui/Screen';
+import { goBack, TopBar, WritingScreen } from '@/ui/Screen';
 import { Tap } from '@/ui/Tap';
 import { C } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
@@ -230,7 +230,7 @@ export default function VideoStudio() {
   }
 
   return (
-    <View style={styles.screen}>
+    <WritingScreen>
       <TopBar
         close
         title={busy ? t('rendering') : done ? t('ready') : t('video')}
@@ -336,7 +336,7 @@ export default function VideoStudio() {
           <Button testID="create" kind="accent" icon={locked ? 'star' : 'video'} label={t(locked ? 'exportPremium' : 'export')} onPress={create} />
         </View>
       )}
-    </View>
+    </WritingScreen>
   );
 }
 

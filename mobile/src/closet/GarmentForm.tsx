@@ -24,6 +24,7 @@ export function GarmentForm({ value, onChange, onNameEdited }: { value: Draft; o
       </Field>
       <Field label={t('name')}>
         <Input
+          testID="garment-name"
           value={value.name}
           maxLength={60}
           returnKeyType="done"

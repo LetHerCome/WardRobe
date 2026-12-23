@@ -16,7 +16,7 @@ import { useStore } from '@/lib/store';
 import { Button, RoundButton } from '@/ui/Button';
 import { confirm } from '@/ui/confirm';
 import { Field, Input } from '@/ui/Field';
-import { Empty, goBack, TopBar } from '@/ui/Screen';
+import { Empty, goBack, TopBar, WritingScreen } from '@/ui/Screen';
 import { C } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
 
@@ -99,7 +99,7 @@ export default function GarmentScreen() {
   };
 
   return (
-    <View style={styles.screen}>
+    <WritingScreen>
       <Stack.Screen options={{ gestureEnabled: true }} />
       <TopBar
         title={name}
@@ -135,7 +135,7 @@ export default function GarmentScreen() {
       <View style={[styles.foot, { paddingBottom: insets.bottom + 16 }]}>
         <Button testID="wear" icon="hanger" label={t('wearIt')} onPress={wear} />
       </View>
-    </View>
+    </WritingScreen>
   );
 }
 

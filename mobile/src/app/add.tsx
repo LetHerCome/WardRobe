@@ -23,7 +23,7 @@ import { GarmentImage } from '@/ui/Garment';
 import { haptic } from '@/ui/haptics';
 import { Icon } from '@/ui/Icon';
 import { Scanner } from '@/ui/Scanner';
-import { goBack, TopBar } from '@/ui/Screen';
+import { goBack, TopBar, WritingScreen } from '@/ui/Screen';
 import { C } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
@@ -314,7 +314,7 @@ function Review({ job, step, onLeave, onAdd, onSkip }: { job: Job; step: string;
   };
 
   return (
-    <View style={styles.screen}>
+    <WritingScreen>
       <TopBar close={!job.worn} title={step} onBack={onLeave} />
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.review}>
         <View style={[styles.stage, { width: side, height: side * 0.86 }]}>
@@ -347,7 +347,7 @@ function Review({ job, step, onLeave, onAdd, onSkip }: { job: Job; step: string;
         <Button testID="skip" kind="quiet" label={t(job.worn ? 'back' : 'skipPhoto')} onPress={skip} />
         <Button testID="put-away" label={t('putAway')} disabled={!cut || !draft.category} onPress={add} style={styles.flex} />
       </View>
-    </View>
+    </WritingScreen>
   );
 }
 

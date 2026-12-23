@@ -11,6 +11,7 @@ import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.net.Uri
+import android.util.Log
 import androidx.exifinterface.media.ExifInterface
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailabilityLight
@@ -75,38 +76,42 @@ internal class Cutout(private val context: Context) {
     // Phones without Play services: the person can still cut the garment out by hand.
     if (GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(context) in NO_PLAY) return null
     val options = SubjectSegmenterOptions.Builder().enableForegroundBitmap().build()
-    val client = SubjectSegmentation.getClient(options)
-    try {
-      while (true) {
-        try {
-          return Tasks.await(client.process(InputImage.fromBitmap(photo, 0)), 30, TimeUnit.SECONDS).foregroundBitmap
-        } catch (error: ExecutionException) {
-          // Right after installing, Play services may still be fetching the model.
-          val waiting = (error.cause as? MlKitException)?.errorCode == MlKitException.UNAVAILABLE
-          if (!waiting) return null
-          if (giveUp == 0L) giveUp = System.currentTimeMillis() + MODEL_WAIT_MS
-          if (System.currentTimeMillis() > giveUp) return null
-          Thread.sleep(1500)
+    return orNull("subject") {
+      SubjectSegmentation.getClient(options).use { client ->
+        var result: Bitmap? = null
+        while (true) {
+          try {
+            result = Tasks.await(client.process(InputImage.fromBitmap(photo, 0)), 30, TimeUnit.SECONDS).foregroundBitmap
+            break
+          } catch (error: ExecutionException) {
+            // Right after installing, Play services may still be fetching the model.
+            if ((error.cause as? MlKitException)?.errorCode != MlKitException.UNAVAILABLE) throw error
+            if (giveUp == 0L) giveUp = System.currentTimeMillis() + MODEL_WAIT_MS
+            if (System.currentTimeMillis() > giveUp) throw error
+            Thread.sleep(1500)
+          }
         }
+        result
       }
-    } catch (error: Exception) {
-      return null
-    } finally {
-      client.close()
     }
   }
 
-  private fun labels(photo: Bitmap): List<Map<String, Any>> {
-    val client = ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS)
-    return try {
-      Tasks.await(client.process(InputImage.fromBitmap(photo, 0)), 10, TimeUnit.SECONDS)
-        .map { mapOf("text" to it.text, "confidence" to it.confidence.toDouble()) }
+  private fun labels(photo: Bitmap): List<Map<String, Any>> =
+    orNull("labels") {
+      ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS).use { client ->
+        Tasks.await(client.process(InputImage.fromBitmap(photo, 0)), 10, TimeUnit.SECONDS)
+          .map { mapOf("text" to it.text, "confidence" to it.confidence.toDouble()) }
+      }
+    } ?: emptyList()
+
+  /** Whatever goes wrong in ML Kit, starting it included, must never cost the person their photo. */
+  private fun <T> orNull(what: String, work: () -> T?): T? =
+    try {
+      work()
     } catch (error: Exception) {
-      emptyList()
-    } finally {
-      client.close()
+      Log.w("WardrobeStudio", "ML Kit $what: ${error.cause ?: error}")
+      null
     }
-  }
 
   // Pixels ----------------------------------------------------------------------
 

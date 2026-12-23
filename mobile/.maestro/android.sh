@@ -4,13 +4,16 @@ export MAESTRO_CLI_NO_ANALYTICS=1
 app=app.wardrobe.mobile
 layout() { maestro hierarchy 2>/dev/null | node .maestro/layout.js "$1"; }
 mkdir -p walk
+adb root >/dev/null; sleep 3; adb wait-for-device
 adb logcat -c
+# Written as it happens: the phone forgets its older lines.
+adb logcat -v time '*:E' ReactNativeJS:V WardrobeStudio:V > walk/log.txt &
+watcher=$!
 adb install -r WardRobe-prova.apk || exit 1
 adb push art/photos/. /sdcard/Pictures/ >/dev/null
 adb shell 'for f in /sdcard/Pictures/*.jpg; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://$f; done' >/dev/null
 status=0
 maestro test .maestro/walk.yaml || status=1
-adb root >/dev/null; sleep 3
 adb pull /data/data/$app/cache/reels walk/free && bash .maestro/reels.sh walk/free || status=1
 if [ $status = 0 ]; then
   maestro test .maestro/premium.yaml || status=1
@@ -30,7 +33,7 @@ for tab in index closet looks me; do
 done
 rm -f walk/tab.yaml
 
-adb logcat -d -v time '*:E' ReactNativeJS:V WardrobeStudio:V > walk/log.txt
+kill $watcher
 grep -iE 'ReactNativeJS|WardrobeStudio|FATAL|mlkit|subject_seg' walk/log.txt | head -40
 grep -A30 'FATAL EXCEPTION' walk/log.txt | head -40
 exit $status

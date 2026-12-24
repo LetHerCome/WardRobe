@@ -72,7 +72,7 @@ appId: app.wardrobe.mobile
 - takeScreenshot: walk/s7-you
 Y
   maestro test .maestro/t3.yaml | grep -E "FAILED|COMPLETED" | tail -8
-  for f in walk/s*.png; do ffmpeg -nostdin -loglevel error -y -i $f -vf scale=300:-1 -q:v 7 shot.jpg && echo "PICTURE $(basename $f .png) $(base64 -w0 shot.jpg)"; done
+  for f in $(find ~/.maestro/tests walk -name "s[1-7]-*.png" | sort -t/ -k99); do ffmpeg -nostdin -loglevel error -y -i $f -vf scale=300:-1 -q:v 7 shot.jpg && echo "PICTURE $(basename $f .png) $(base64 -w0 shot.jpg)"; done
 esac
 adb shell dumpsys SurfaceFlinger | grep -m1 GLES
 for i in $(seq 1 ${ROUNDS:-4}); do

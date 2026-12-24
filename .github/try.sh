@@ -46,33 +46,33 @@ for t in 1 2 3; do
 done
 look end0
 case $WHICH in still*)
-  cat > .maestro/t3.yaml <<'Y'
+  mkdir -p walk; cat > .maestro/t3.yaml <<'Y'
 appId: app.wardrobe.mobile
 ---
 - openLink: wardrobe://samples
 - extendedWaitUntil: { visible: { id: "rack-off|rail-bag" }, timeout: 60000 }
-- takeScreenshot: s1-home
+- takeScreenshot: walk/s1-home
 - tapOn: { id: quick }
 - tapOn: { id: quick-text }
 - inputText: "dinner with Tom tomorrow at 8pm"
 - extendedWaitUntil: { visible: { id: fact-time }, timeout: 10000 }
-- takeScreenshot: s2-sheet
+- takeScreenshot: walk/s2-sheet
 - tapOn: { id: appointment-save }
 - tapOn: { id: tab-agenda }
-- takeScreenshot: s3-agenda
+- takeScreenshot: walk/s3-agenda
 - tapOn: { id: tab-closet }
-- takeScreenshot: s4-closet
+- takeScreenshot: walk/s4-closet
 - tapOn: { id: "garment-sample-.*", index: 0 }
 - extendedWaitUntil: { visible: { id: wear }, timeout: 10000 }
-- takeScreenshot: s5-garment
+- takeScreenshot: walk/s5-garment
 - tapOn: { id: back }
 - tapOn: { id: tab-looks }
-- takeScreenshot: s6-looks
+- takeScreenshot: walk/s6-looks
 - tapOn: { id: tab-me }
-- takeScreenshot: s7-you
+- takeScreenshot: walk/s7-you
 Y
   maestro test .maestro/t3.yaml | grep -E "FAILED|COMPLETED" | tail -8
-  for f in s?-*.png; do ffmpeg -nostdin -loglevel error -y -i $f -vf scale=300:-1 -q:v 7 shot.jpg && echo "PICTURE ${f%.png} $(base64 -w0 shot.jpg)"; done
+  for f in walk/s*.png; do ffmpeg -nostdin -loglevel error -y -i $f -vf scale=300:-1 -q:v 7 shot.jpg && echo "PICTURE $(basename $f .png) $(base64 -w0 shot.jpg)"; done
 esac
 adb shell dumpsys SurfaceFlinger | grep -m1 GLES
 for i in $(seq 1 ${ROUNDS:-4}); do

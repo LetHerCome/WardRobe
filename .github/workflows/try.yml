@@ -20,12 +20,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        n: [1, 2, 3, 4, 5, 6, 7, 8, still1, still2]
+        n: [still1]
     env:
       EXPO_PUBLIC_DEMO: '1'
       CI: '1'
       GH_TOKEN: ${{ github.token }}
-      ROUNDS: 30
+      ROUNDS: 1
       WHICH: ${{ matrix.n }}
     defaults:
       run:

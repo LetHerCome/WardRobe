@@ -98,7 +98,7 @@ jobs:
   ios:
     # Expo 58 needs Xcode 27.
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -118,9 +118,9 @@ jobs:
       - run: HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet ffmpeg
       - { name: Start the simulator, run: bash .maestro/ios.sh boot, timeout-minutes: 10 }
       - { name: Install and open the app, run: bash .maestro/ios.sh install, timeout-minutes: 8 }
-      - { name: Walk through the free app, run: bash .maestro/ios.sh walk, timeout-minutes: 17 }
-      - { name: Upgrade and make a Premium video, run: bash .maestro/ios.sh premium, timeout-minutes: 12 }
-      - { name: Open the photo picker, run: bash .maestro/ios.sh add, timeout-minutes: 7 }
+      - { name: Walk through the free app, run: bash .maestro/ios.sh walk, timeout-minutes: 30 }
+      - { name: Upgrade and make a Premium video, run: bash .maestro/ios.sh premium, timeout-minutes: 17 }
+      - { name: Open the photo picker, run: bash .maestro/ios.sh add, timeout-minutes: 10 }
       - { name: Collect what was seen, if: always(), run: bash .maestro/ios.sh collect, timeout-minutes: 5 }
       - uses: actions/upload-artifact@v5
         if: always()

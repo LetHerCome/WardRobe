@@ -1,5 +1,4 @@
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
@@ -31,6 +30,7 @@ import { NOBODY } from '@/today/Silhouette';
 import { SkyLine, useSky } from '@/today/SkyLine';
 import { useHeaven } from '@/today/useHeaven';
 import { Button, RoundButton } from '@/ui/Button';
+import { Clock } from '@/ui/Clock';
 import { confirm } from '@/ui/confirm';
 import { flyToLooks } from '@/ui/Fly';
 import { Glass } from '@/ui/Glass';
@@ -194,7 +194,7 @@ export default function Today() {
 
   return (
     <View style={styles.screen}>
-      {focused && <StatusBar style={ink === '#FFFFFF' ? 'light' : 'dark'} />}
+      {focused && <Clock ink={ink === '#FFFFFF' ? 'light' : 'dark'} />}
       <Backdrop heaven={heaven} floor={stage.y + stage.h}>
         {room.id === SKY && sky && <Air sky={sky.sky} dark={dark} width={width} height={height} playing={focused} />}
       </Backdrop>

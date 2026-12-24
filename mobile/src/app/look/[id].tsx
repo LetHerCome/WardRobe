@@ -1,5 +1,4 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
@@ -14,6 +13,7 @@ import type { Look } from '@/lib/types';
 import { useToday } from '@/lib/useToday';
 import { LOOK_TILE } from '@/looks/LookTile';
 import { Button, RoundButton } from '@/ui/Button';
+import { Clock } from '@/ui/Clock';
 import { confirm } from '@/ui/confirm';
 import { GarmentImage, OutfitView } from '@/ui/Garment';
 import { Glass } from '@/ui/Glass';
@@ -89,7 +89,7 @@ function LookPage({ look }: { look: Look }) {
 
   return (
     <ZoomPage zoom={zoom} color={room.bg}>
-      <StatusBar style={dark ? 'light' : 'dark'} />
+      <Clock ink={dark ? 'light' : 'dark'} />
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, shine(room.bg)]} />
       <Drag zoom={zoom}>
         <View style={[styles.stage, { height: height - panel }]}>

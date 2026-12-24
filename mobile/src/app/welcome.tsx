@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
@@ -16,6 +15,7 @@ import { Backdrop, Ground } from '@/today/Backdrop';
 import { Silhouette } from '@/today/Silhouette';
 import { useHeaven } from '@/today/useHeaven';
 import { Button, RoundButton } from '@/ui/Button';
+import { Clock } from '@/ui/Clock';
 import { Glass } from '@/ui/Glass';
 import { haptic } from '@/ui/haptics';
 import { Icon } from '@/ui/Icon';
@@ -49,7 +49,7 @@ export default function Welcome() {
   if (step === 0) return <Hello onBegin={() => setStep(1)} />;
   return (
     <Animated.View key="steps" entering={FadeIn.duration(300)} style={[styles.screen, { paddingTop: insets.top + 6 }]}>
-      <StatusBar style="dark" />
+      <Clock ink="dark" />
       <View style={styles.bar}><RoundButton icon="back" label={t('back')} onPress={() => setStep(step - 1)} /></View>
       {step === 1 ? (
         <Animated.View key="who" exiting={FadeOut.duration(140)} style={styles.who}>
@@ -92,7 +92,7 @@ function Hello({ onBegin }: { onBegin: () => void }) {
   const ink = dark ? '#FFFFFF' : C.ink;
   return (
     <Animated.View exiting={FadeOut.duration(260)} style={styles.screen}>
-      <StatusBar style={heaven.ink === '#FFFFFF' ? 'light' : 'dark'} />
+      <Clock ink={heaven.ink === '#FFFFFF' ? 'light' : 'dark'} />
       <Backdrop heaven={heaven} floor={insets.top + stage}>
         <Air sky={dark ? 'clear' : 'cloudy'} dark={dark} width={width} height={height} playing />
       </Backdrop>

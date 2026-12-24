@@ -1,7 +1,6 @@
 import { useFonts } from 'expo-font';
 import { Redirect, router, SplashScreen, usePathname } from 'expo-router';
 import Stack from 'expo-router/stack';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -16,6 +15,7 @@ import { picturesOf, useDisk, useStore } from '@/lib/store';
 import { AboveHost } from '@/ui/Above';
 import { Arrive } from '@/ui/Arrive';
 import { Button } from '@/ui/Button';
+import { Clock, useClock } from '@/ui/Clock';
 import { Empty } from '@/ui/Screen';
 import { FlyHost } from '@/ui/Fly';
 import { FONT_FILES } from '@/ui/fonts';
@@ -89,6 +89,25 @@ const RISE = { presentation: OVER ?? ('fullScreenModal' as const), animation: 's
 /** These grow out of their tile, which stays underneath. See `useZoom`. */
 const GROW = { presentation: 'transparentModal' as const, animation: 'none' as const, contentStyle: { backgroundColor: 'transparent' } };
 
+/** On its own, so that a clock changing colour draws nothing else again. */
+function Pages() {
+  const clock = useClock();
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.paper }, ...PUSH, ...(Platform.OS === 'ios' && { statusBarStyle: clock }) }} screenLayout={({ route, children }) => <Arrive name={route.name}>{children}</Arrive>}>
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
+      <Stack.Screen name="you" options={RISE} />
+      <Stack.Screen name="add" options={RISE} />
+      <Stack.Screen name="video" options={RISE} />
+      <Stack.Screen name="premium" options={{ presentation: OVER ?? 'modal' }} />
+      <Stack.Screen name="settings" />
+      <Stack.Screen name="privacy" />
+      <Stack.Screen name="garment/[id]" options={GROW} />
+      <Stack.Screen name="look/[id]" options={GROW} />
+    </Stack>
+  );
+}
+
 export default function RootLayout() {
   const [fonts, fontError] = useFonts(FONT_FILES);
   const wardrobe = useWardrobeReady();
@@ -125,20 +144,9 @@ export default function RootLayout() {
   }
   return (
     <GestureHandlerRootView style={styles.root}>
-      <StatusBar style="dark" />
+      <Clock ink="dark" />
       <AboveHost>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.paper }, ...PUSH }} screenLayout={({ route, children }) => <Arrive name={route.name}>{children}</Arrive>}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
-          <Stack.Screen name="you" options={RISE} />
-          <Stack.Screen name="add" options={RISE} />
-          <Stack.Screen name="video" options={RISE} />
-          <Stack.Screen name="premium" options={{ presentation: OVER ?? 'modal' }} />
-          <Stack.Screen name="settings" />
-          <Stack.Screen name="privacy" />
-          <Stack.Screen name="garment/[id]" options={GROW} />
-          <Stack.Screen name="look/[id]" options={GROW} />
-        </Stack>
+        <Pages />
         {!welcomed && path !== '/welcome' && path !== '/samples' && <Redirect href="/welcome" />}
       </AboveHost>
       <FlyHost />

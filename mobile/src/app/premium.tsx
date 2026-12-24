@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useDerivedValue, withSpring } from 'react-native-reanimated';
@@ -15,6 +14,7 @@ import { useStore } from '@/lib/store';
 import { seeded, shuffle } from '@/lib/style';
 import type { Outfit } from '@/lib/types';
 import { Button, RoundButton } from '@/ui/Button';
+import { Clock } from '@/ui/Clock';
 import { haptic } from '@/ui/haptics';
 import { Icon } from '@/ui/Icon';
 import { rise } from '@/ui/motion';
@@ -64,7 +64,7 @@ export default function Premium() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
+      <Clock ink="light" />
       <ScrollView contentContainerStyle={[styles.body, { paddingTop: Platform.OS === 'ios' ? 20 : insets.top + 12 }]}>
         {show && (
           <Animated.View entering={rise(0)} style={styles.hero}>

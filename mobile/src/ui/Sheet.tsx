@@ -1,4 +1,3 @@
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -7,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Above, depth } from './Above';
+import { Clock } from './Clock';
 import { Glass } from './Glass';
 import { Icon } from './Icon';
 import { rubber, thrown } from './motion';
@@ -80,7 +80,7 @@ export function Sheet({ open, onClose, title, closeLabel, children }: { open: bo
   return (
     <Above>
       {/* The edge of the phone goes black behind the app. */}
-      {open && <StatusBar style="light" />}
+      {open && <Clock ink="light" />}
       <View style={styles.root} accessibilityViewIsModal pointerEvents={open ? 'auto' : 'none'}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.shade, shade]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} />

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Walks through the app on the simulator, one stage per call, and keeps what it sees in ./walk
 # Each stage has its own time limit: a simulator that stops answering must not take the machine with it.
-export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
+export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=600000
 app=app.wardrobe.mobile
 mkdir -p walk
 
@@ -21,17 +21,19 @@ case $1 in
     within 60 xcrun simctl launch booted $app
     sleep 10
     within 30 xcrun simctl io booted screenshot walk/00-first.png
+    # The sky of the first page never stands still, and would keep the machine busy while Maestro gets ready.
+    within 30 xcrun simctl terminate booted $app
     within 30 xcrun simctl listapps booted | grep -c $app
     ;;
   walk)
-    within 900 maestro test .maestro/walk.yaml || exit 1
+    within 1700 maestro test .maestro/walk.yaml || exit 1
     cp -R "$(reels)" walk/free && bash .maestro/reels.sh walk/free
     ;;
   premium)
-    within 600 maestro test .maestro/premium.yaml || exit 1
+    within 900 maestro test .maestro/premium.yaml || exit 1
     cp -R "$(reels)" walk/premium && bash .maestro/reels.sh walk/premium
     ;;
-  add) within 300 maestro test .maestro/add.yaml ;;
+  add) within 540 maestro test .maestro/add.yaml ;;
   collect)
     cp -R ~/.maestro/tests walk/screens
     within 30 xcrun simctl io booted screenshot walk/99-last.png

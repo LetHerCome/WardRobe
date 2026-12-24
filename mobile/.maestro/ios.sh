@@ -9,7 +9,7 @@ within() { perl -e 'alarm shift; exec @ARGV or die "cannot run @ARGV"' "$@"; }
 # A simulator that has just started keeps the whole machine busy for minutes, and nothing answers in time.
 settle() {
   for _ in $(seq 48); do
-    [ "$(sysctl -n vm.loadavg | awk '{ print int($2) }')" -lt 5 ] && break
+    [ "$(sysctl -n vm.loadavg | awk '{ print int($2) }')" -lt 20 ] && break
     sleep 10
   done
   uptime

@@ -122,7 +122,7 @@ jobs:
       - { name: Install and open the app, run: bash .maestro/ios.sh install, timeout-minutes: 25 }
       - { name: Walk through the free app, run: bash .maestro/ios.sh walk, timeout-minutes: 30 }
       - { name: Upgrade and make a Premium video, run: bash .maestro/ios.sh premium, timeout-minutes: 17 }
-      - { name: Open the photo picker, run: bash .maestro/ios.sh add, timeout-minutes: 10 }
+      - { name: Open the photo picker, if: '!cancelled()', run: bash .maestro/ios.sh add, timeout-minutes: 10 }
       - { name: Collect what was seen, if: always(), run: bash .maestro/ios.sh collect, timeout-minutes: 5 }
       - uses: actions/upload-artifact@v5
         if: always()

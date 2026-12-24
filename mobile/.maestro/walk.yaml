@@ -33,9 +33,10 @@ appId: app.wardrobe.mobile
 - waitForAnimationToEnd: { timeout: 3000 }
 - takeScreenshot: walk/05-saved
 - tapOn: { id: rail-top }
-- extendedWaitUntil: { visible: { id: rack-sample-tee-ochre }, timeout: 10000 }
+# The first of the rack: iPhones also find what is still beyond the edge, where no tap arrives.
+- extendedWaitUntil: { visible: { id: rack-sample-knit-stripe }, timeout: 10000 }
 - takeScreenshot: walk/06-rack
-- tapOn: { id: rack-sample-tee-ochre }
+- tapOn: { id: rack-sample-knit-stripe }
 - waitForAnimationToEnd: { timeout: 3000 }
 - tapOn: { id: quick }
 - extendedWaitUntil: { visible: { id: quick-text }, timeout: 10000 }

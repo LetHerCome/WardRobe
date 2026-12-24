@@ -1,9 +1,10 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeOut } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
 import type { Heaven } from '@/lib/heaven';
+import { fade } from '@/ui/motion';
 
 /** A sky, or a coloured wall, with light gathering where the person stands and a floor that starts without a line. */
 export const Backdrop = memo(function Backdrop({ heaven, floor, children }: { heaven: Heaven; floor: number; children?: React.ReactNode }) {
@@ -15,7 +16,7 @@ export const Backdrop = memo(function Backdrop({ heaven, floor, children }: { he
       <View collapsable={false} renderToHardwareTextureAndroid style={StyleSheet.absoluteFill}>
         <Animated.View
           key={heaven.colors.join()}
-          entering={FadeIn.duration(700)}
+          entering={fade(700)}
           // The old one waits under the new one until it is covered.
           exiting={FadeOut.delay(700).duration(1)}
           style={[StyleSheet.absoluteFill, { backgroundImage: `linear-gradient(${top} 0%, ${top} 7%, ${middle} 44%, ${low} 82%)` }]}

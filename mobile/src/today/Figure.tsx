@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 
 import { spotOf } from '@/lib/body';
 import { useWords } from '@/lib/i18n';
@@ -14,6 +14,7 @@ import { Carousel, type Rect } from '@/room/Carousel';
 
 import { Ground } from './Backdrop';
 import { Silhouette } from './Silhouette';
+import { fade } from '@/ui/motion';
 
 /** The person fills this much of the stage, and the rest is air above the head and floor under the feet. */
 const TALL = 0.96;
@@ -86,7 +87,7 @@ export function Figure({ width, height, avatar, ink, made, drawing, spin, withou
         </View>
       )}
       <Animated.View style={[StyleSheet.absoluteFill, dim]}>
-        <Animated.View key={person.image} entering={FadeIn.duration(620)} exiting={FadeOut.duration(620)} style={[styles.free, { left: middle - (made ? made.ratio / 2 : body.axis) * h, top, width: h * person.ratio, height: h, borderRadius: person.cut ? 0 : 20, overflow: 'hidden' }]}>
+        <Animated.View key={person.image} entering={fade(620)} exiting={FadeOut.duration(620)} style={[styles.free, { left: middle - (made ? made.ratio / 2 : body.axis) * h, top, width: h * person.ratio, height: h, borderRadius: person.cut ? 0 : 20, overflow: 'hidden' }]}>
           {!person.image ? <Silhouette height={h} color={ink} /> : <Image testID="person" source={imageSource(person.image)} contentFit="fill" cachePolicy="memory-disk" accessible accessibilityLabel={words.t('yourPhoto')} style={StyleSheet.absoluteFill} />}
         </Animated.View>
       </Animated.View>
@@ -128,7 +129,7 @@ function Row({ slot, spin, onSwipe, onTap, ...rest }: {
   const pull = useMemo(() => ({ nonce: spin, order: STOP[slot] }), [spin, slot]);
   const { label, ...row } = rest;
   return (
-    <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(160)} style={StyleSheet.absoluteFill} pointerEvents="box-none">
+    <Animated.View entering={fade(160)} exiting={FadeOut.duration(160)} style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Carousel {...row} spin={pull} accessibilityLabel={label} onChange={change} onTap={tap} />
     </Animated.View>
   );
@@ -143,7 +144,7 @@ function Chalk({ width, height, left, top }: { width: number; height: number; le
   }, [y]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value * height }] }));
   return (
-    <Animated.View pointerEvents="none" entering={FadeIn} exiting={FadeOut} style={[styles.free, { left, top, width }, style]}>
+    <Animated.View pointerEvents="none" entering={fade()} exiting={FadeOut} style={[styles.free, { left, top, width }, style]}>
       <View style={styles.glow} />
       <View style={styles.chalk} />
     </Animated.View>

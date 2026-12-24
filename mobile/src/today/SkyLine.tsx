@@ -12,7 +12,7 @@ import { madeUp, refreshForecast, useForecast } from '@/lib/weather';
 import { Button } from '@/ui/Button';
 import { Input } from '@/ui/Field';
 import { Icon } from '@/ui/Icon';
-import { rise } from '@/ui/motion';
+import { fade, rise } from '@/ui/motion';
 import { Rolling } from '@/ui/Rolling';
 import { Sheet } from '@/ui/Sheet';
 import { Tap } from '@/ui/Tap';
@@ -61,7 +61,7 @@ export function SkyLine({ today, ink }: { today: Today | null; ink: string }) {
       <Tap testID="sky" to={0.985} disabled={!can} accessibilityLabel={says ? `${date}. ${says.title}. ${says.detail} ${says.wear}` : date} onPress={() => setOpen(true)} style={[styles.box, can && styles.whole]}>
         <Txt kind="label" color={ink} style={styles.date}>{date}</Txt>
         {says ? (
-          <Animated.View entering={FadeIn.duration(320)} style={styles.now}>
+          <Animated.View entering={fade(320)} style={styles.now}>
             <Rolling text={`${today.temp}°`} size={58} color={ink} weight="light" />
             <View style={styles.lines}>
               <View style={styles.title}>

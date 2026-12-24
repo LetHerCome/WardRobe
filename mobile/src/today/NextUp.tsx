@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown, FadeOutUp, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Animated, { FadeOutUp, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 
 import { upcoming, type Appointment } from '@/lib/agenda';
 import { useWords } from '@/lib/i18n';
@@ -11,6 +11,7 @@ import { Glass } from '@/ui/Glass';
 import { Icon, type IconName } from '@/ui/Icon';
 import { KIND_COLOR, KIND_ICON } from '@/ui/kinds';
 import { Sign } from '@/ui/List';
+import { drop } from '@/ui/motion';
 import { Tap } from '@/ui/Tap';
 import { C, LIFT, round } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
@@ -145,7 +146,7 @@ function Examples({ body, dark }: { body?: boolean; dark?: boolean }) {
   const example = t((['quick1', 'quick2', 'quick3', 'quick4'] as const)[at]!);
   return (
     <View style={body ? styles.example : styles.exampleSmall}>
-      <Animated.View key={at} entering={FadeInDown.duration(360)} exiting={FadeOutUp.duration(260)} style={styles.line}>
+      <Animated.View key={at} entering={drop(360)} exiting={FadeOutUp.duration(260)} style={styles.line}>
         <Txt kind={body ? 'body' : 'small'} color={dark ? 'rgba(255,255,255,0.82)' : body ? C.muted : '#55555B'} numberOfLines={1}>{body ? example : `«${example}»`}</Txt>
       </Animated.View>
     </View>

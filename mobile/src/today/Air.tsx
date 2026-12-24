@@ -1,17 +1,18 @@
 import { memo, useEffect, useMemo, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import type { Sky } from '@/lib/sky';
 import { seeded } from '@/lib/style';
+import { fade } from '@/ui/motion';
 
 /** What is in the air today, behind the person: rain, snow, clouds going by, or stars. It stops when nobody is looking. */
 export const Air = memo(function Air({ sky, dark, width, height, playing }: { sky: Sky; dark: boolean; width: number; height: number; playing: boolean }) {
   const moving = playing && !useReducedMotion();
   const wet = sky === 'rain' || sky === 'storm';
   return (
-    <Animated.View key={`${sky}${dark}`} entering={FadeIn.duration(900)} exiting={FadeOut.duration(400)} style={StyleSheet.absoluteFill}>
+    <Animated.View key={`${sky}${dark}`} entering={fade(900)} exiting={FadeOut.duration(400)} style={StyleSheet.absoluteFill}>
       {sky === 'clear' && dark && <Stars width={width} height={height * 0.5} />}
       {sky !== 'clear' && (
         <>

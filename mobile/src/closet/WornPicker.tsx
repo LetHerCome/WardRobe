@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -13,6 +13,7 @@ import { editCut, imageFile, imageSource, type Cut, type Portrait } from '@/lib/
 import { CATEGORIES, type Category } from '@/lib/types';
 import { Button, Chip } from '@/ui/Button';
 import { haptic } from '@/ui/haptics';
+import { fade } from '@/ui/motion';
 import { SPRING, C } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
@@ -65,7 +66,7 @@ export function WornPicker({ person, taken, onTake }: { person: Portrait; taken:
       </ScrollView>
       <View style={styles.stage} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {box.h > 0 && (
-          <Animated.View entering={FadeIn} style={{ width: size.w, height: size.h }}>
+          <Animated.View entering={fade()} style={{ width: size.w, height: size.h }}>
             <Image source={imageSource(person.image)} contentFit="fill" style={StyleSheet.absoluteFill} />
             <Animated.View pointerEvents="none" style={[styles.veil, styles.above, above]} />
             <Animated.View pointerEvents="none" style={[styles.veil, styles.below, below]} />

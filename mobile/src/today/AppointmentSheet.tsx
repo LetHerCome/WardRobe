@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 
 import { KINDS, readQuick, remindAt, type Appointment, type Kind } from '@/lib/agenda';
 import { addDays, dayKey, fromDayKey } from '@/lib/days';
@@ -15,7 +15,7 @@ import { haptic } from '@/ui/haptics';
 import type { IconName } from '@/ui/Icon';
 import { KIND_COLOR, KIND_ICON } from '@/ui/kinds';
 import { Group, Row } from '@/ui/List';
-import { appear } from '@/ui/motion';
+import { appear, drop, fade } from '@/ui/motion';
 import { Sheet } from '@/ui/Sheet';
 import { Tap } from '@/ui/Tap';
 import { C, round, tight, W } from '@/ui/theme';
@@ -127,7 +127,7 @@ function Form({ start, onClose, onSuggest }: { start: Appointment | null; onClos
         />
         {!start && !text && <Txt kind="small" color={C.muted}>{t('quickHelp')}</Txt>}
         {ready && (
-          <Animated.View entering={FadeIn.duration(180)} style={styles.facts}>
+          <Animated.View entering={fade(180)} style={styles.facts}>
             <Fact testID="fact-kind" icon={KIND_ICON[value.kind]} tint={KIND_COLOR[value.kind]} label={words.kind(value.kind)} on={part === 'kind'} onPress={() => setPart(part === 'kind' ? null : 'kind')} />
             <Fact testID="fact-day" icon="agenda" label={words.dayName(value.day, now)} on={part === 'day'} onPress={() => setPart(part === 'day' ? null : 'day')} />
             <Fact testID="fact-time" label={value.time ? value.time.replace(/^0/, '') : t('allDay')} on={part === 'time'} onPress={() => setPart(part === 'time' ? null : 'time')} />
@@ -135,7 +135,7 @@ function Form({ start, onClose, onSuggest }: { start: Appointment | null; onClos
         )}
 
         {part === 'kind' && (
-          <Animated.View entering={FadeInDown.duration(180)} style={styles.kinds}>
+          <Animated.View entering={drop(180)} style={styles.kinds}>
             {KINDS.map((k: Kind) => (
               <Chip key={k} icon={KIND_ICON[k]} label={words.kind(k)} on={k === value.kind} bg="#FFFFFF" onPress={() => { setSet({ ...set, kind: k }); setPart(null); }} />
             ))}
@@ -171,7 +171,7 @@ function Form({ start, onClose, onSuggest }: { start: Appointment | null; onClos
         )}
 
         {ready && (
-          <Animated.View entering={FadeIn.duration(220)} style={styles.more}>
+          <Animated.View entering={fade(220)} style={styles.more}>
             <Group inset={59}>
               <Row icon="bell" tint="#D23B3B" label={t('remindMe')} note={!value.remind ? undefined : rings ? t('remindAt', { when: lower(words.when({ day: dayKey(rings), time: `${String(rings.getHours()).padStart(2, '0')}:${String(rings.getMinutes()).padStart(2, '0')}` }, now)) }) : t('remindLate')}>
                 <Toggle label={t('remindMe')} value={value.remind} onChange={(remind) => setSet({ ...set, remind })} />
@@ -214,7 +214,7 @@ function Fact({ icon, tint, label, on, onPress, testID }: { icon?: IconName; tin
 function Strip({ items, value, size, label, render, onPick }: { items: string[]; value: string; size: number; label: (x: string) => string; render: (x: string, on: boolean) => React.ReactNode; onPick: (x: string) => void }) {
   const at = Math.max(0, items.indexOf(value));
   return (
-    <Animated.View entering={FadeInDown.duration(180)}>
+    <Animated.View entering={drop(180)}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.bleed} contentContainerStyle={styles.strip} contentOffset={{ x: Math.max(0, at * (size + 8) - 110), y: 0 }}>
         {items.map((x) => {
           const on = x === value;

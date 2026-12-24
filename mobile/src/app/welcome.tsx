@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SKY, ambient } from '@/lib/ambients';
@@ -21,7 +21,7 @@ import { haptic } from '@/ui/haptics';
 import { Icon } from '@/ui/Icon';
 import { KIND_COLOR } from '@/ui/kinds';
 import { Sign } from '@/ui/List';
-import { appear, rise } from '@/ui/motion';
+import { appear, fade, rise } from '@/ui/motion';
 import { Tap } from '@/ui/Tap';
 import { C, LIFT, round } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
@@ -48,7 +48,7 @@ export default function Welcome() {
 
   if (step === 0) return <Hello onBegin={() => setStep(1)} />;
   return (
-    <Animated.View key="steps" entering={FadeIn.duration(300)} style={[styles.screen, { paddingTop: insets.top + 6 }]}>
+    <Animated.View key="steps" entering={fade(300)} style={[styles.screen, { paddingTop: insets.top + 6 }]}>
       <Clock ink="dark" />
       <View style={styles.bar}><RoundButton icon="back" label={t('back')} onPress={() => setStep(step - 1)} /></View>
       {step === 1 ? (
@@ -70,7 +70,7 @@ export default function Welcome() {
           </View>
         </Animated.View>
       ) : (
-        <Animated.View key="photo" entering={FadeIn.duration(260)} style={styles.flex}>
+        <Animated.View key="photo" entering={fade(260)} style={styles.flex}>
           <AddYou onDone={finish} onLater={finish} />
         </Animated.View>
       )}
@@ -97,7 +97,7 @@ function Hello({ onBegin }: { onBegin: () => void }) {
         <Air sky={dark ? 'clear' : 'cloudy'} dark={dark} width={width} height={height} playing />
       </Backdrop>
       <View style={[styles.stage, { top: insets.top, height: stage }]}>
-        <Animated.View entering={FadeIn.duration(1100)}>
+        <Animated.View entering={fade(1100)}>
           <Silhouette height={tall} color="#FFFFFF" strength={3.4} />
           <View style={[styles.ground, { bottom: -tall * 0.03 }]}><Ground width={tall * 0.4} /></View>
         </Animated.View>

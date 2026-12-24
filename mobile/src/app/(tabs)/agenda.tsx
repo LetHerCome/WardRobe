@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 
 import { isOver, type Appointment } from '@/lib/agenda';
 import { useWords } from '@/lib/i18n';
@@ -16,6 +16,7 @@ import { OutfitView } from '@/ui/Garment';
 import { Icon } from '@/ui/Icon';
 import { KIND_COLOR, KIND_ICON } from '@/ui/kinds';
 import { Group, Row, Sign } from '@/ui/List';
+import { fade } from '@/ui/motion';
 import { Page } from '@/ui/Page';
 import { Empty } from '@/ui/Screen';
 import { Tap } from '@/ui/Tap';
@@ -45,7 +46,7 @@ export default function Agenda() {
       <Week busy={busy} />
       {days.length === 0 && <Empty icon="agenda" title={t('noAppointments')} text={t('noAppointmentsText')} />}
       {days.map(([day, items]) => (
-        <Animated.View key={day} entering={FadeIn.duration(240)} layout={LinearTransition.duration(240)}>
+        <Animated.View key={day} entering={fade(240)} layout={LinearTransition.duration(240)}>
           <Group title={words.dayName(day, now)} inset={67}>
             {items.map((a) => {
               const look = looks.find((l) => l.id === a.lookId);

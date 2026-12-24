@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { StyleSheet, Text, View, type TextStyle } from 'react-native';
-import Animated, { FadeIn, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
+import Animated, { FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 
+import { fade } from './motion';
 import { spring, tight, W } from './theme';
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
@@ -17,7 +18,7 @@ export function Rolling({ text, size, color, weight = 'bold' }: { text: string; 
         // Counted from the end, so that units stay units when a digit is added in front.
         const place = letters.length - i;
         return (
-          <Animated.View key={place} layout={LinearTransition.duration(220)} entering={FadeIn.duration(220)} exiting={FadeOut.duration(120)}>
+          <Animated.View key={place} layout={LinearTransition.duration(220)} entering={fade(220)} exiting={FadeOut.duration(120)}>
             {/\d/.test(c) ? <Digit value={Number(c)} style={style} wait={place * 45} height={size * 1.18} /> : <Text allowFontScaling={false} style={style}>{c}</Text>}
           </Animated.View>
         );

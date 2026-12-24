@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { limitFit, spotOf } from '@/lib/body';
@@ -13,7 +13,7 @@ import { Worn } from '@/ui/Garment';
 import { Glass } from '@/ui/Glass';
 import { haptic } from '@/ui/haptics';
 import { Icon } from '@/ui/Icon';
-import { rise } from '@/ui/motion';
+import { fade, rise } from '@/ui/motion';
 import { Tap } from '@/ui/Tap';
 import { C, SPRING } from '@/ui/theme';
 
@@ -63,7 +63,7 @@ export function FitLayer({ width, height, avatar, garment, ink, onDone, onOpen }
   }));
 
   return (
-    <Animated.View entering={FadeIn.duration(160)} style={StyleSheet.absoluteFill}>
+    <Animated.View entering={fade(160)} style={StyleSheet.absoluteFill}>
       <GestureDetector gesture={Gesture.Simultaneous(drag, pinch)}>
         <View testID="fit" style={StyleSheet.absoluteFill}>
           <Animated.View style={[styles.piece, { width: w, height: tall, borderColor: ink }, style]}>

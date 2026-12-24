@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
-import Animated, { cancelAnimation, Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { fade } from './motion';
 
 /** Light passing over a photo while the phone looks for what to lift out of it. */
 export function Scanner({ height }: { height: number }) {
@@ -11,7 +12,7 @@ export function Scanner({ height }: { height: number }) {
   }, [y]);
   const band = height * 0.5;
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: -band + y.value * (height + band) }] }));
-  return <Animated.View pointerEvents="none" entering={FadeIn} exiting={FadeOut.duration(200)} style={[styles.light, { height: band }, style]} />;
+  return <Animated.View pointerEvents="none" entering={fade()} exiting={FadeOut.duration(200)} style={[styles.light, { height: band }, style]} />;
 }
 
 const styles = StyleSheet.create({

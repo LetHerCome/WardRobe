@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ambient } from '@/lib/ambients';
@@ -15,7 +15,7 @@ import { uid, useStore } from '@/lib/store';
 import { Button } from '@/ui/Button';
 import { haptic } from '@/ui/haptics';
 import { Group, Row } from '@/ui/List';
-import { rise } from '@/ui/motion';
+import { fade, rise } from '@/ui/motion';
 import { Scanner } from '@/ui/Scanner';
 import { C, round } from '@/ui/theme';
 import { toast } from '@/ui/Toast';
@@ -121,7 +121,7 @@ export function AddYou({ onDone, onLater }: { onDone: () => void; onLater?: () =
       <View testID="you-stage" style={styles.stage} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {box.w > 0 && <Backdrop heaven={heaven} floor={box.h} />}
         {size && found ? (
-          <Animated.View entering={FadeIn.duration(520)} style={styles.stand}>
+          <Animated.View entering={fade(520)} style={styles.stand}>
             {found.cut && <View style={{ position: 'absolute', bottom: -size.h * 0.03, left: found.body.axis * size.h - size.h * 0.2 }}><Ground width={size.h * 0.4} /></View>}
             <Image testID="you-found" accessibilityLabel={t('yourPhoto')} source={imageSource(found.image)} contentFit="fill" style={{ width: size.w, height: size.h, borderRadius: found.cut ? 0 : 20 }} />
           </Animated.View>

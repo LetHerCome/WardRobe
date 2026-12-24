@@ -45,7 +45,7 @@ const it = {
   yourFavorites: 'I tuoi preferiti', noFavorites: 'Tocca il cuore quando un look ti piace',
 
   // Appointments
-  quick: 'Scrivi un impegno', quick1: 'cena con Marta venerdì alle 20', quick2: 'riunione domani alle 10', quick3: 'aperitivo stasera alle 19', quick4: 'matrimonio di Luca il 12 giugno',
+  quick: 'Scrivi un impegno', quick1: 'cena venerdì alle 20', quick2: 'riunione domani alle 10', quick3: 'aperitivo stasera alle 19', quick4: 'matrimonio di Luca il 12 giugno',
   newAppointment: 'Nuovo impegno', editAppointment: 'Impegno', quickHelp: 'Scrivilo come viene: giorno, ora e tipo li capisco io.', add: 'Aggiungi', noted: 'Segnato: {when}', allDay: 'Tutto il giorno', day: 'Giorno', time: 'Ora', kind: 'Tipo',
   remindMe: 'Ricordamelo', remindAt: 'Ti avviso {when}', remindLate: 'È troppo vicino per un avviso', remindLook: 'Hai scelto «{name}».', remindChoose: 'Cosa ti metti?', whatToWear: 'Cosa ti metti?', chooseLook: 'Scegli un look', suggest: 'Consigliami', suggested: 'Adatto a {what}',
   noAppointments: 'Nessun impegno in vista', noAppointmentsText: 'Scrivi «cena con Marta venerdì alle 20» e finisce qui, con il promemoria.', deleteAppointment: 'Eliminare questo impegno?', deleteAppointmentText: 'Sparisce anche il promemoria.', fromPhone: 'Dal calendario del telefono. Si cambia da lì.',
@@ -95,7 +95,7 @@ const it = {
   hookSlot: 'Lascio scegliere al mio armadio', hookVersus: 'Quale metto stasera?', hookBuild: 'Vestiti con me', hookRunway: '{n} look, un solo armadio', hookRecap: 'Il mio armadio in numeri', hookChallenge: 'Sfida: {what}',
   clothesInCloset: 'capi nell’armadio', possibleLooks: 'look possibili', closing: 'E tu quanti ne hai?',
   chooseLooks: 'Scegli i look', needLooks: 'Servono almeno {n} look salvati.', needLook: 'Prima salva un look.', export: 'Crea il video', exportPremium: 'Crea con Premium', rendering: 'Creo il video', stop: 'Interrompi',
-  ready: 'Il video è pronto', share: 'Condividi', shareHelp: 'Scegli TikTok, poi aggiungi il suono da lì.', saveVideo: 'Salva sul telefono', videoSaved: 'Video salvato tra le foto', saveDenied: 'Serve il permesso di aggiungere video alle foto.', copyCaption: 'Copia la didascalia', copied: 'Didascalia copiata', videoFailed: 'Il video non è venuto. Tieni l’app aperta mentre lo creo e riprova.', newVideo: 'Fanne un altro',
+  ready: 'Il video è pronto', share: 'Condividi', shareHelp: 'Scegli TikTok, poi aggiungi il suono da lì.', saveVideo: 'Salva', videoSaved: 'Video salvato tra le foto', saveDenied: 'Serve il permesso di aggiungere video alle foto.', copyCaption: 'Copia testo', copied: 'Testo copiato: incollalo su TikTok', videoFailed: 'Il video non è venuto. Tieni l’app aperta mentre lo creo e riprova.', newVideo: 'Fanne un altro',
   noWatermark: 'Togli la scritta WardRobe', captionSlot: 'Ha scelto il mio armadio. Voi vi fidereste?', captionVersus: '1 o 2? Scrivetelo nei commenti', captionBuild: 'Outfit di oggi, un pezzo alla volta', captionRunway: 'Quale mettereste per primo?', captionRecap: 'Quanti look avete nel vostro armadio?',
   webShare: 'Questa è la prova nel browser: sul telefono qui si apre TikTok.',
   play: 'Riproduci', pause: 'Pausa',
@@ -152,7 +152,7 @@ const en: Record<Key, string> = {
   't-nobody': 'I can’t see anyone in this photo.', 't-many': 'It should be just you in the photo.', 't-cropped': 'I need your whole figure, shoes included.', 't-young': 'Real photos are for adults only.', 't-unsafe': 'This photo won’t do. Use one where you’re dressed as usual.',
   yourFavorites: 'Your favourites', noFavorites: 'Tap the heart when you like a look',
 
-  quick: 'Write an appointment', quick1: 'dinner with Tom on Friday at 8pm', quick2: 'meeting tomorrow at 10', quick3: 'drinks tonight at 7', quick4: 'Anna’s wedding on June 12',
+  quick: 'Write an appointment', quick1: 'dinner on Friday at 8pm', quick2: 'meeting tomorrow at 10', quick3: 'drinks tonight at 7', quick4: 'Anna’s wedding on June 12',
   newAppointment: 'New appointment', editAppointment: 'Appointment', quickHelp: 'Write it as it comes: I’ll work out the day, the time and the kind.', add: 'Add', noted: 'Noted: {when}', allDay: 'All day', day: 'Day', time: 'Time', kind: 'Kind',
   remindMe: 'Remind me', remindAt: 'I’ll tell you {when}', remindLate: 'It’s too close for a reminder', remindLook: 'You chose “{name}”.', remindChoose: 'What will you wear?', whatToWear: 'What will you wear?', chooseLook: 'Choose a look', suggest: 'Suggest one', suggested: 'Good for {what}',
   noAppointments: 'Nothing coming up', noAppointmentsText: 'Write “dinner with Tom on Friday at 8pm” and it lands here, with a reminder.', deleteAppointment: 'Delete this appointment?', deleteAppointmentText: 'Its reminder goes too.', fromPhone: 'From your phone’s calendar. Change it there.',
@@ -194,7 +194,7 @@ const en: Record<Key, string> = {
   hookSlot: 'My closet picks my outfit', hookVersus: 'Which one tonight?', hookBuild: 'Get dressed with me', hookRunway: '{n} looks, one closet', hookRecap: 'My closet in numbers', hookChallenge: 'Challenge: {what}',
   clothesInCloset: 'pieces in my closet', possibleLooks: 'possible looks', closing: 'How many do you have?',
   chooseLooks: 'Choose the looks', needLooks: 'You need at least {n} saved looks.', needLook: 'Save a look first.', export: 'Create video', exportPremium: 'Create with Premium', rendering: 'Creating your video', stop: 'Stop',
-  ready: 'Your video is ready', share: 'Share', shareHelp: 'Pick TikTok, then add the sound there.', saveVideo: 'Save to phone', videoSaved: 'Video saved to your photos', saveDenied: 'Saving needs permission to add videos to your photos.', copyCaption: 'Copy the caption', copied: 'Caption copied', videoFailed: 'The video didn’t come out. Keep the app open while it’s being made and try again.', newVideo: 'Make another',
+  ready: 'Your video is ready', share: 'Share', shareHelp: 'Pick TikTok, then add the sound there.', saveVideo: 'Save', videoSaved: 'Video saved to your photos', saveDenied: 'Saving needs permission to add videos to your photos.', copyCaption: 'Copy text', copied: 'Text copied: paste it in TikTok', videoFailed: 'The video didn’t come out. Keep the app open while it’s being made and try again.', newVideo: 'Make another',
   noWatermark: 'Remove the WardRobe mark', captionSlot: 'My closet picked this. Would you trust yours?', captionVersus: '1 or 2? Tell me in the comments', captionBuild: 'Today’s outfit, piece by piece', captionRunway: 'Which one would you wear first?', captionRecap: 'How many looks are in your closet?',
   webShare: 'This is the browser preview: on a phone, TikTok opens here.',
   play: 'Play', pause: 'Pause',

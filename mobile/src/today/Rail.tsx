@@ -16,8 +16,11 @@ import { Tap } from '@/ui/Tap';
 import { C, LIFT, round } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
 
+const PAD = 4;
+const GAP = 2;
+
 /** What is being worn, piece by piece, down the side. A tap opens everything there is for that part of the body. */
-export function Rail({ rows, size, dark, onPick }: { rows: Record<Category, Garment[]>; size: number; dark: boolean; onPick: (slot: Category, id: string | undefined) => void }) {
+export function Rail({ rows, room, dark, onPick }: { rows: Record<Category, Garment[]>; room: number; dark: boolean; onPick: (slot: Category, id: string | undefined) => void }) {
   const { t, category } = useWords();
   const outfit = useStore((s) => s.outfit);
   const style = useStore((s) => s.style);
@@ -33,6 +36,8 @@ export function Rail({ rows, size, dark, onPick }: { rows: Record<Category, Garm
   ];
   // Empty places show only for what everybody wears; the others appear with the first piece.
   const slots = wanted.filter((c) => rows[c].length > 0 || c === 'top' || c === 'bottom' || c === 'shoes');
+
+  const size = Math.min(50, Math.max(36, (room - 2 * PAD + GAP) / slots.length - GAP));
 
   return (
     <>
@@ -101,7 +106,7 @@ export function Rail({ rows, size, dark, onPick }: { rows: Record<Category, Garm
 }
 
 const styles = StyleSheet.create({
-  rail: { padding: 4, gap: 2 },
+  rail: { padding: PAD, gap: GAP },
   fill: { flex: 1, alignSelf: 'stretch' },
   place: { ...round(20), padding: 5, alignItems: 'center', justifyContent: 'center' },
   // Black clothes would be lost on dark glass.

@@ -5,7 +5,7 @@ import * as Sharing from 'expo-sharing';
 import * as StoreReview from 'expo-store-review';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Linking, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { FadeOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ambient } from '@/lib/ambients';
@@ -25,7 +25,7 @@ import { Field, Input } from '@/ui/Field';
 import { Glass } from '@/ui/Glass';
 import { haptic } from '@/ui/haptics';
 import { Icon } from '@/ui/Icon';
-import { appear as pop, rise } from '@/ui/motion';
+import { appear as pop, fade, rise } from '@/ui/motion';
 import { goBack, TopBar, WritingScreen } from '@/ui/Screen';
 import { Segmented } from '@/ui/Segmented';
 import { Tap } from '@/ui/Tap';
@@ -254,7 +254,7 @@ export default function VideoStudio() {
         </Tap>
 
         {busy ? (
-          <Animated.View entering={FadeIn} style={styles.panel}>
+          <Animated.View entering={fade()} style={styles.panel}>
             <View style={styles.rail} accessibilityRole="progressbar" accessibilityLabel={t('rendering')}>
               <Animated.View style={[styles.fill, bar]} />
             </View>
@@ -273,8 +273,8 @@ export default function VideoStudio() {
             <Button testID="share" kind="accent" icon="share" label={t('share')} onPress={share} />
             <Txt kind="small" color={C.muted} style={styles.centered}>{t('shareHelp')} {t('tempoHelp', { bpm })}</Txt>
             <View style={styles.pair}>
-              {Platform.OS !== 'web' && <Button kind="quiet" icon="download" label={t('saveVideo')} onPress={save} style={styles.flex} />}
-              <Button testID="copy" kind="quiet" icon="copy" label={t('copyCaption')} onPress={copy} style={styles.flex} />
+              {Platform.OS !== 'web' && <Button kind="quiet" icon="download" label={t('saveVideo')} onPress={save} style={styles.half} />}
+              <Button testID="copy" kind="quiet" icon="copy" label={t('copyCaption')} onPress={copy} style={styles.half} />
             </View>
             {!premium && <Button kind="quiet" icon="star" label={t('noWatermark')} onPress={upgrade} />}
             <Button testID="again" kind="quiet" label={t('newVideo')} onPress={() => setWork({ state: 'idle' })} />
@@ -352,7 +352,6 @@ function Styles({ value, onChange, premium }: { value: ReelStyle; onChange: (s: 
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.paper },
-  flex: { flex: 1 },
   body: { paddingBottom: 24, gap: 26 },
   preview: { alignSelf: 'center', ...round(34), ...shadow('0 18px 44px rgba(17,17,20,0.18)', 10) },
   phone: { ...round(34) },
@@ -362,6 +361,7 @@ const styles = StyleSheet.create({
   rail: { height: 6, borderRadius: 3, backgroundColor: 'rgba(118,118,128,0.18)', overflow: 'hidden', marginVertical: 8 },
   fill: { height: 6, borderRadius: 3, backgroundColor: C.accent },
   pair: { flexDirection: 'row', gap: 10 },
+  half: { flex: 1, paddingHorizontal: 12 },
   styles: { gap: 8, paddingHorizontal: 20 },
   about: { textAlign: 'center', marginTop: 8 },
   label: { paddingHorizontal: 24, marginBottom: 10 },

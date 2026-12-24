@@ -62,6 +62,8 @@ export default function Today() {
   const items = useMemo(() => Object.values(garments), [garments]);
   const rows = useMemo(() => byCategory(items), [items]);
   const [stage, setStage] = useState({ y: 0, w: 0, h: 0 });
+  /** Height of the invitation at the person's feet: the rail ends above it. */
+  const [foot, setFoot] = useState(0);
   const [spin, setSpin] = useState(0);
   const [painting, setPainting] = useState(false);
   const [fitting, setFitting] = useState<string | null>(null);
@@ -190,7 +192,7 @@ export default function Today() {
 
   const fit = fitting ? garments[fitting] : undefined;
   const has = pieces > 0;
-  const thumb = Math.min(50, Math.max(38, (stage.h - 60) / 7));
+  const inviting = !avatar || !items.length;
 
   return (
     <View style={styles.screen}>
@@ -248,9 +250,9 @@ export default function Today() {
               </Glass>
             </Animated.View>
             <Animated.View entering={rise(2, 200)} style={styles.rail}>
-              <Rail rows={rows} size={thumb} dark={dark} onPick={pick} />
+              <Rail rows={rows} room={stage.h - (inviting ? foot + 26 : 40)} dark={dark} onPick={pick} />
             </Animated.View>
-            <View style={styles.call} pointerEvents="box-none">
+            <View style={styles.call} pointerEvents="box-none" onLayout={(e) => setFoot(e.nativeEvent.layout.height)}>
               {!avatar ? (
                 <Invite title={t('noAvatarTitle')} text={t('noAvatar')} testID="add-you" label={t('addYou')} onPress={() => router.push('/you')} />
               ) : !items.length ? (

@@ -1,0 +1,3 @@
+person.tflite and touch.tflite are MediaPipe's "Selfie Segmenter" and "Magic Touch" models, by Google.
+Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Changed here: person.tflite uses the standard TRANSPOSE_CONV in place of MediaPipe's own operation (see art/models.py).

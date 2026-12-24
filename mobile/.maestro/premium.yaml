@@ -1,0 +1,15 @@
+appId: app.wardrobe.mobile
+---
+# Continues from the finished free video: buys the trial Premium and makes a full HD video.
+# On the iPhone this button starts just below the edge of the screen.
+- scrollUntilVisible: { element: { id: again }, timeout: 20000 }
+- tapOn: { id: again }
+- tapOn: { id: style-build }
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: { id: create }
+- extendedWaitUntil: { visible: { id: buy }, timeout: 20000 }
+- takeScreenshot: walk/15-premium
+- tapOn: { id: buy }
+# Whoever upgrades from a video gets that video straight away.
+- extendedWaitUntil: { visible: { id: share }, timeout: 300000 }
+- takeScreenshot: walk/16-premium-video

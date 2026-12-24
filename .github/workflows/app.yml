@@ -1,0 +1,131 @@
+name: App
+
+on:
+  push:
+    paths: ['mobile/**', 'server/**', '.github/workflows/app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Only the latest version of a branch is worth building.
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: mobile
+
+env:
+  # The copies built here are for trying the app: Premium opens without paying.
+  EXPO_PUBLIC_DEMO: '1'
+  CI: '1'
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npx expo customize tsconfig.json && npm run typecheck
+      - run: npm test -- --ci
+
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm, cache-dependency-path: server/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v5
+        with: { cache-read-only: false }
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - name: Build the test copy
+        working-directory: mobile/android
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --console=plain
+      - run: mv android/app/build/outputs/apk/release/app-release.apk WardRobe-prova.apk
+      - uses: actions/upload-artifact@v5
+        with: { name: WardRobe-prova-android, path: mobile/WardRobe-prova.apk }
+
+  android-walk:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v6
+        with: { name: WardRobe-prova-android, path: mobile }
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: curl -fsSL https://get.maestro.mobile.dev | bash && echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          disable-animations: false
+          # The usual SwiftShader brings the whole emulator down now and then, as soon as a photo opens.
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim
+          working-directory: mobile
+          script: bash .maestro/android.sh
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: walk-android, path: mobile/walk }
+
+  ios:
+    # Expo 58 needs Xcode 27.
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      # Indexing what the build writes would take the processor away from the simulator.
+      - run: sudo mdutil -a -i off || true
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: mobile/ios
+      - name: Build for the simulator
+        working-directory: mobile/ios
+        run: |
+          set -o pipefail
+          xcodebuild -workspace WardRobe.xcworkspace -scheme WardRobe -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet
+      - run: curl -fsSL https://get.maestro.mobile.dev | bash && echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - run: HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet ffmpeg
+      - { name: Start the simulator, run: bash .maestro/ios.sh boot, timeout-minutes: 18 }
+      - { name: Install and open the app, run: bash .maestro/ios.sh install, timeout-minutes: 25 }
+      - { name: Walk through the free app, run: bash .maestro/ios.sh walk, timeout-minutes: 30 }
+      - { name: Upgrade and make a Premium video, run: bash .maestro/ios.sh premium, timeout-minutes: 17 }
+      - { name: Open the photo picker, if: '!cancelled()', run: bash .maestro/ios.sh add, timeout-minutes: 10 }
+      - { name: Collect what was seen, if: always(), run: bash .maestro/ios.sh collect, timeout-minutes: 5 }
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: walk-ios, path: mobile/walk }

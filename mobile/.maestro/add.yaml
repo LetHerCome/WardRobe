@@ -1,0 +1,10 @@
+appId: app.wardrobe.mobile
+---
+- launchApp: { stopApp: true }
+- tapOn: { id: tab-closet }
+- tapOn: { id: add }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: walk/17-add
+- tapOn: { id: gallery }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: walk/18-picker

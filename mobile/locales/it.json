@@ -1,0 +1,10 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "WardRobe usa la fotocamera per fotografare te e i tuoi capi.",
+    "NSPhotoLibraryUsageDescription": "WardRobe usa le foto che scegli per vedere te e i tuoi capi.",
+    "NSPhotoLibraryAddUsageDescription": "WardRobe salva tra le tue foto i video che crei.",
+    "NSCalendarsFullAccessUsageDescription": "WardRobe mostra gli impegni del tuo calendario e ci copia quelli che scrivi qui.",
+    "NSCalendarsUsageDescription": "WardRobe mostra gli impegni del tuo calendario e ci copia quelli che scrivi qui.",
+    "NSLocationWhenInUseUsageDescription": "WardRobe usa la zona in cui sei per dirti che tempo fa oggi."
+  }
+}

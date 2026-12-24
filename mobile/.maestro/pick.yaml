@@ -1,0 +1,22 @@
+appId: app.wardrobe.mobile
+---
+# Continues from the open photo picker: takes one photo, lets the phone cut it out and wears it.
+- tapOn: { text: ".*[Pp]hoto taken.*", index: 1 }
+- tapOn: { text: "Add.*|Done.*" }
+- extendedWaitUntil: { visible: { id: "fix-cut|cut-canvas" }, timeout: 120000 }
+- takeScreenshot: walk/19-cut
+- assertVisible: { id: fix-cut }
+- tapOn: { id: category-top }
+# The keyboard must not cover what is being written.
+- scrollUntilVisible: { element: { id: garment-name }, direction: DOWN }
+- tapOn: { id: garment-name }
+- eraseText: 60
+- inputText: "Old jeans"
+- assertVisible: { id: garment-name, text: "Old jeans" }
+- takeScreenshot: walk/19-name
+- hideKeyboard
+- tapOn: { id: put-away }
+- extendedWaitUntil: { visible: { id: try-on }, timeout: 20000 }
+- tapOn: { id: try-on }
+- extendedWaitUntil: { visible: { id: shuffle }, timeout: 20000 }
+- takeScreenshot: walk/19-worn

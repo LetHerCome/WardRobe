@@ -1,4 +1,4 @@
-# Temporary: which software graphics the emulated phone can use.
+# Temporary: how often the emulated phone goes away with other graphics.
 name: Try
 
 on:
@@ -16,14 +16,16 @@ concurrency:
 jobs:
   try:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        gpu: [swiftshader, swangle, lavapipe, guest, host, auto]
+        gpu: [auto, host]
+        n: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
       GH_TOKEN: ${{ github.token }}
       GPU: ${{ matrix.gpu }}
+      ROUNDS: 14
     defaults:
       run:
         working-directory: mobile

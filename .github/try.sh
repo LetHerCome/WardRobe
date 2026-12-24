@@ -46,7 +46,13 @@ done
 look end0
 adb shell dumpsys SurfaceFlinger | grep -m1 GLES
 for i in $(seq 1 ${ROUNDS:-4}); do
-  maestro test .maestro/t2.yaml | grep -E "FAILED|fix-cut"
+  from=$(wc -l < log.txt)
+  maestro test .maestro/t2.yaml > t2.txt; ok=$?; grep -E "FAILED|fix-cut" t2.txt
+  if [ $ok != 0 ] && kill -0 $pid 2>/dev/null; then
+    look fail$i; grep -vE "Assertion|debug" t2.txt | tail -14 | cut -c1-160
+    adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -1
+    tail -n +$from log.txt | grep -E "$app|ReactNativeJS|WardrobeStudio|ri3|photopicker|PhotoPicker|ImagePicker|lowmemorykiller|FATAL|ANR in" | grep -vE "AppOp|SystemServiceReg" | tail -50 | cut -c1-220
+  fi
   if ! kill -0 $pid 2>/dev/null; then echo "ROUND $i GONE"; sudo dmesg | grep -A3 -iE "segfault|Code:" | tail -4 | cut -c1-240; break; fi
   echo "ROUND $i alive"; [ $i = 1 ] && look cut
 done

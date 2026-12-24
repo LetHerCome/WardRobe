@@ -89,6 +89,8 @@ jobs:
           cores: 4
           ram-size: 4096M
           disable-animations: false
+          # The usual SwiftShader brings the whole emulator down now and then, as soon as a photo opens.
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim
           working-directory: mobile
           script: bash .maestro/android.sh
       - uses: actions/upload-artifact@v5

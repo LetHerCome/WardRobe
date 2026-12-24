@@ -1,0 +1,30 @@
+# Temporary: shows what the last iPhone walk saw.
+name: Look
+
+on:
+  push:
+    paths: ['.github/workflows/look.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  try:
+    name: look (ios)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: gh run download 51508500363 -R ${{ github.repository }} -n walk-ios -D walk
+      - name: Show it
+        run: |
+          find walk -type f -printf '%s %TT %p\n' | sort -k2
+          find walk -name '*.png' | while read f; do
+            ffmpeg -nostdin -loglevel error -y -i "$f" -vf scale=330:-1 -q:v 6 s.jpg && echo "PICTURE $(basename "$f" .png | tr -c 'A-Za-z0-9\n' _) $(base64 -w0 s.jpg)"
+          done
+          find walk -name 'maestro.log' -exec sh -c 'echo "== $1"; cut -c1-300 "$1" | tail -150' _ {} \;
+          find walk -name 'commands*.json' -exec sh -c 'echo "== $1"; head -c 9000 "$1"' _ {} \;
+          [ -f walk/log.txt ] && tail -60 walk/log.txt | cut -c1-300

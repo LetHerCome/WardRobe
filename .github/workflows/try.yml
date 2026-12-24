@@ -1,30 +1,53 @@
-# Temporary: shows what the last iPhone walk saw.
+# Temporary: which software graphics the emulated phone can use.
 name: Try
 
 on:
   push:
-    paths: ['.github/workflows/try.yml']
+    paths: ['.github/workflows/try.yml', '.github/try.*']
 
 permissions:
   contents: read
   actions: read
 
+concurrency:
+  group: try-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   try:
-    name: try (ios)
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        gpu: [swiftshader, swangle, lavapipe, guest, host, auto]
     env:
       GH_TOKEN: ${{ github.token }}
+      GPU: ${{ matrix.gpu }}
+    defaults:
+      run:
+        working-directory: mobile
     steps:
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
-      - run: gh run download 51492461830 -R ${{ github.repository }} -n walk-ios -D walk
-      - name: Show it
-        run: |
-          find walk -type f -printf '%s %TT %p\n' | sort -k2
-          find walk -name '*.png' | while read f; do
-            ffmpeg -nostdin -loglevel error -y -i "$f" -vf scale=330:-1 -q:v 6 s.jpg && echo "PICTURE $(basename "$f" .png | tr -c 'A-Za-z0-9\n' _) $(base64 -w0 s.jpg)"
-          done
-          find walk -name 'maestro.log' -exec sh -c 'echo "== $1"; cut -c1-300 "$1" | tail -150' _ {} \;
-          find walk -type f -name '*.json' | head; find walk -name 'commands*.json' -exec sh -c 'echo "== $1"; tr -d "\n" < "$1" | grep -oE ".{1500}resource-id\" *: *\"(ambient|add-you|next-up|rail-top|challenge)\".{700}" | head -5' _ {} \;
-          [ -f walk/log.txt ] && tail -60 walk/log.txt | cut -c1-300
+      - uses: actions/checkout@v6
+      - run: gh run download 51492461830 -R ${{ github.repository }} -n WardRobe-prova-android
+      - run: |
+          lscpu | grep -E 'Model name'
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install emulator >/dev/null 2>&1
+          $ANDROID_HOME/emulator/emulator -version | head -2; $ANDROID_HOME/emulator/emulator -help-gpu; ls $ANDROID_HOME/emulator/lib64 $ANDROID_HOME/emulator/lib64/vulkan $ANDROID_HOME/emulator/lib64/gles*
+      - run: curl -fsSL https://get.maestro.mobile.dev | bash && echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg xvfb mesa-vulkan-drivers libgl1-mesa-dri >/dev/null; (Xvfb :9 -screen 0 1280x1024x24 +extension GLX &) ; echo DISPLAY=:9 >> $GITHUB_ENV
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          disable-animations: false
+          emulator-boot-timeout: 400
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim
+          working-directory: mobile
+          script: bash ../.github/try.sh

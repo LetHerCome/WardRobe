@@ -65,7 +65,7 @@ export default function Premium() {
   return (
     <View style={styles.screen}>
       <Clock ink="light" />
-      <ScrollView contentContainerStyle={[styles.body, { paddingTop: Platform.OS === 'ios' ? 20 : insets.top + 12 }]}>
+      <ScrollView contentContainerStyle={[styles.body, !show && styles.bare, { paddingTop: (Platform.OS === 'ios' ? 20 : insets.top + 12) + (show ? 0 : 52) }]}>
         {show && (
           <Animated.View entering={rise(0)} style={styles.hero}>
             <View pointerEvents="none" style={styles.glow} />
@@ -184,6 +184,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   centered: { textAlign: 'center' },
   body: { paddingHorizontal: 20, paddingBottom: 20, gap: 18, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  /** Without clothes there is no show above the title, which then has to stay clear of the close button. */
+  bare: { flexGrow: 1, justifyContent: 'center' },
   hero: { alignItems: 'center' },
   // The light the runway throws on the wall behind it.
   glow: { position: 'absolute', left: -40, right: -40, top: -120, bottom: -90, backgroundImage: 'radial-gradient(circle at 50% 50%, rgba(217,185,138,0.34), rgba(217,185,138,0) 68%)' },

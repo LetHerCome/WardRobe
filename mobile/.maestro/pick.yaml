@@ -6,7 +6,7 @@ appId: app.wardrobe.mobile
 - extendedWaitUntil: { visible: { id: "fix-cut|cut-canvas" }, timeout: 120000 }
 - takeScreenshot: walk/19-cut
 - assertVisible: { id: fix-cut }
-- tapOn: { id: category-top }
+- tapOn: { id: category-bottom }
 # The keyboard must not cover what is being written.
 - scrollUntilVisible: { element: { id: garment-name }, direction: DOWN }
 - tapOn: { id: garment-name }

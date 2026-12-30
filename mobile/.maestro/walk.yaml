@@ -1,0 +1,85 @@
+appId: app.wardrobe.mobile
+---
+- launchApp:
+    clearState: true
+    permissions: { all: allow }
+- extendedWaitUntil: { visible: { id: begin }, timeout: 60000 }
+- takeScreenshot: walk/01-first
+- tapOn: { id: begin }
+- tapOn: { id: style-woman }
+- extendedWaitUntil: { visible: { id: you-gallery }, timeout: 10000 }
+- takeScreenshot: walk/02-photo
+- tapOn: { id: you-later }
+- extendedWaitUntil: { visible: { id: add-you }, timeout: 20000 }
+- takeScreenshot: walk/03-empty
+# A plain wall instead of the sky: the rain never stands still, and every step would wait for it to.
+- tapOn: { id: ambient }
+- extendedWaitUntil: { visible: { id: ambient-studio }, timeout: 10000 }
+- tapOn: { id: ambient-studio }
+- tapOn: { id: ambient }
+- extendedWaitUntil: { notVisible: { id: ambient-studio }, timeout: 10000 }
+- takeScreenshot: walk/03-wall
+# Drawn clothes, which only trial copies accept.
+- openLink: wardrobe://samples
+- tapOn: { text: "Open", optional: true }
+- extendedWaitUntil: { visible: { id: rack-off|rail-bag }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- swipe: { start: "70%, 30%", end: "25%, 30%", duration: 250 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: walk/04-swiped
+- tapOn: { id: shuffle }
+- waitForAnimationToEnd: { timeout: 4000 }
+- tapOn: { id: save-look }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: walk/05-saved
+- tapOn: { id: rail-top }
+# The first of the rack: iPhones also find what is still beyond the edge, where no tap arrives.
+- extendedWaitUntil: { visible: { id: rack-sample-knit-stripe }, timeout: 10000 }
+- takeScreenshot: walk/06-rack
+- tapOn: { id: rack-sample-knit-stripe }
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: { id: quick }
+- extendedWaitUntil: { visible: { id: quick-text }, timeout: 10000 }
+- tapOn: { id: quick-text }
+- inputText: "dinner with Tom tomorrow at 8pm"
+- extendedWaitUntil: { visible: { id: fact-time }, timeout: 10000 }
+- takeScreenshot: walk/07-appointment
+- tapOn: { id: appointment-save }
+- extendedWaitUntil: { visible: { id: next-up }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: walk/08-next
+- tapOn: { id: tab-agenda }
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: { id: day-1 }
+- tapOn: { id: plan-0 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: walk/09-agenda
+- tapOn: { id: tab-closet }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: walk/10-closet
+# A garment opens out of its tile and goes back into it.
+- tapOn: { id: "garment-sample-.*", index: 0 }
+- extendedWaitUntil: { visible: { id: wear }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: walk/10-garment
+- tapOn: { id: back }
+- extendedWaitUntil: { notVisible: { id: wear }, timeout: 10000 }
+- tapOn: { id: tab-looks }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: walk/11-looks
+- tapOn: { id: look-0 }
+- extendedWaitUntil: { visible: { id: look-video }, timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: walk/11-look
+- swipe: { start: "50%, 25%", end: "50%, 75%", duration: 250 }
+- extendedWaitUntil: { notVisible: { id: look-video }, timeout: 10000 }
+- tapOn: { id: tab-me }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: walk/12-you
+- tapOn: { id: tab-index }
+- tapOn: { id: make-video }
+- waitForAnimationToEnd: { timeout: 5000 }
+- takeScreenshot: walk/13-video
+- tapOn: { id: create }
+- extendedWaitUntil: { visible: { id: share }, timeout: 240000 }
+- takeScreenshot: walk/14-video-ready

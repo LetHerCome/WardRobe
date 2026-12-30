@@ -1,0 +1,17 @@
+appId: app.wardrobe.mobile
+---
+# Puts a picture of a person in the app: the newest one on the phone, a mannequin made on a computer.
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: { id: add-you }, timeout: 30000 }
+- tapOn: { id: add-you }
+- tapOn: { id: you-gallery }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { text: ".*[Pp]hoto taken.*", index: 0 }
+- tapOn: { text: "Add.*|Done.*", optional: true }
+- extendedWaitUntil: { visible: { id: you-keep }, timeout: 120000 }
+- takeScreenshot: walk/20-found
+- assertNotVisible: { text: ".*background.*" }
+- tapOn: { id: you-keep }
+- extendedWaitUntil: { visible: { id: person }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: walk/21-dressed

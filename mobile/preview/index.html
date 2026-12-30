@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WardRobe, prova nel browser</title>
+<meta name="claude:search" content="Playable browser copy of WardRobe, a wardrobe app in Italian and English. Add a full-length photo of yourself, photograph your clothes, swipe them on your own figure, see today's weather and write appointments. On a computer it shows inside a phone frame; on a phone it fills the screen. Virtual closet, outfit planner.">
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:#E9E9EF;color:#111114;font:17px/1.5 -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;letter-spacing:-.012em}
+  iframe{border:0;display:block;width:100%;height:100%;background:#F2F2F7}
+  aside{display:none}
+  @media (min-width:700px){
+    body{display:flex;align-items:center;justify-content:center;gap:84px;padding:24px;background:linear-gradient(#F5F5F9,#DFE1EA)}
+    iframe{flex:none;width:390px;height:min(844px,calc(100vh - 56px));border-radius:55px;box-shadow:0 0 0 1.5px #55555E,0 0 0 11px #0C0C0F,0 0 0 12.5px #7A7A84,0 60px 110px -30px rgba(17,17,20,.45)}
+  }
+  @media (min-width:960px){
+    aside{display:block;max-width:360px}
+    aside img{display:block;width:76px;height:76px;border-radius:18px;margin:0 0 26px;box-shadow:0 12px 26px rgba(124,15,44,.28)}
+    h1{font-size:46px;line-height:1.06;font-weight:700;letter-spacing:-.034em;margin:0 0 18px;text-wrap:balance}
+    p{margin:0 0 12px;color:#5C5C63}
+  }
+</style>
+</head>
+<body>
+<aside>
+  <img src="icon.png" alt="">
+  <h1>Provala con la tua foto</h1>
+  <p>Metti una foto a figura intera, poi fotografa due o tre capi e scorrili con il dito, o con il mouse, sulla tua figura.</p>
+  <p>Le foto restano in questo browser: nessuno le riceve. Il meteo qui è di esempio, i promemoria suonano solo sul telefono e Premium si apre senza pagare.</p>
+</aside>
+<iframe src="app.html" title="WardRobe" allow="clipboard-write; fullscreen"></iframe>
+</body>
+</html>

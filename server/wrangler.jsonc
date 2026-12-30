@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wardrobe",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "METERS", "class_name": "Meter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Meter"] }],
+  "observability": { "enabled": true },
+  "vars": {
+    // Photos of the person wearing an outfit. Each one costs money: see README.
+    "FREE_PHOTOS": "3",
+    "PREMIUM_PHOTOS": "60",
+    // Everything the server may ask for in one day, whoever asks. This is the brake on the bill.
+    "PHOTOS_PER_DAY": "300",
+    "IMAGE_MODEL": "gemini-nano-banana-3",
+    "CHECK_MODEL": "gemini-3.5-flash-lite"
+  }
+  // Secrets, set with `npx wrangler secret put NAME`: GOOGLE_API_KEY, REVENUECAT_SECRET, WEATHER_AGENT
+}

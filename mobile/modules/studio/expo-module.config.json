@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["StudioModule"] },
+  "android": { "modules": ["expo.modules.wardrobestudio.StudioModule"] }
+}

@@ -40,6 +40,8 @@ enum Bender {
                 if u < -1e-5 || v < -1e-5 || w < -1e-5 { continue }
                 let across = p[a] * u + p[b] * v + p[c] * w
                 let down = p[a + 1] * u + p[b + 1] * v + p[c + 1] * w
+                // The net of a photo turned upright goes a little past its edges, where there is nothing.
+                if across < -1e-5 || down < -1e-5 || across > 1.00001 || down > 1.00001 { continue }
                 let light = p[a + 4] * u + p[b + 4] * v + p[c + 4] * w
                 let sx = min(max(across * Double(sw) - 0.5, 0), Double(sw) - 1.001)
                 let sy = min(max(down * Double(sh) - 0.5, 0), Double(sh) - 1.001)

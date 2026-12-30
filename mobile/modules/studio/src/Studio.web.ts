@@ -230,8 +230,11 @@ async function bend(input: string, output: string, { width: W, height: H, points
       const w = (bx * py - px * by) / area;
       const u = 1 - v - w;
       if (u < -1e-5 || v < -1e-5 || w < -1e-5) continue;
-      const sx = Math.max(0, Math.min(sw - 1.001, (p[a]! * u + p[b]! * v + p[c]! * w) * sw - 0.5));
-      const sy = Math.max(0, Math.min(sh - 1.001, (p[a + 1]! * u + p[b + 1]! * v + p[c + 1]! * w) * sh - 0.5));
+      const [across, down] = [p[a]! * u + p[b]! * v + p[c]! * w, p[a + 1]! * u + p[b + 1]! * v + p[c + 1]! * w];
+      // The net of a photo turned upright goes a little past its edges, where there is nothing.
+      if (across < -1e-5 || down < -1e-5 || across > 1.00001 || down > 1.00001) continue;
+      const sx = Math.max(0, Math.min(sw - 1.001, across * sw - 0.5));
+      const sy = Math.max(0, Math.min(sh - 1.001, down * sh - 0.5));
       const light = p[a + 4]! * u + p[b + 4]! * v + p[c + 4]! * w;
       const [ix, iy] = [Math.floor(sx), Math.floor(sy)];
       const [fx, fy] = [sx - ix, sy - iy];

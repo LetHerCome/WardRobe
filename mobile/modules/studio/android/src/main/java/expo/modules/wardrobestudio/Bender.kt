@@ -43,8 +43,12 @@ internal object Bender {
         val w = (bx * py - px * by) / area
         val u = 1 - v - w
         if (u < -1e-5 || v < -1e-5 || w < -1e-5) continue
-        val sx = ((points[a] * u + points[b] * v + points[c] * w) * sw - 0.5).coerceIn(0.0, sw - 1.001)
-        val sy = ((points[a + 1] * u + points[b + 1] * v + points[c + 1] * w) * sh - 0.5).coerceIn(0.0, sh - 1.001)
+        val across = points[a] * u + points[b] * v + points[c] * w
+        val down = points[a + 1] * u + points[b + 1] * v + points[c + 1] * w
+        // The net of a photo turned upright goes a little past its edges, where there is nothing.
+        if (across < -1e-5 || down < -1e-5 || across > 1.00001 || down > 1.00001) continue
+        val sx = (across * sw - 0.5).coerceIn(0.0, sw - 1.001)
+        val sy = (down * sh - 0.5).coerceIn(0.0, sh - 1.001)
         val light = points[a + 4] * u + points[b + 4] * v + points[c + 4] * w
         val ix = sx.toInt()
         val iy = sy.toInt()

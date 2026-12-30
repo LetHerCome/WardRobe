@@ -139,7 +139,7 @@ export function readFrame(g: Grid, found: number[], body: Body): Frame {
     const all = runs(g, clamp(Math.floor(y * g.h), 0, g.h - 1));
     const mine = all.find(([a, b]) => a * cell <= x && b * cell >= x);
     const seen = (side: 0 | 1) => {
-      if (!mine || down > 1.05) return plain;
+      if (!mine || down > 1.25) return plain;
       // When the arm shows on its own beside it, the outline is the body's for sure.
       const apart = all.some(([a, b]) => (side ? a > mine[1] : b < mine[0]));
       return clamp(side ? mine[1] * cell - x : x - mine[0] * cell, plain * 0.8, plain * (apart ? 1.6 : 1.14));
@@ -153,12 +153,16 @@ export function readFrame(g: Grid, found: number[], body: Body): Frame {
       const one = y < hips[1] + 0.05 ? undefined : all.find(([a, b]) => a * cell <= joint && b * cell >= joint);
       let [mid, half] = [joint, usual];
       if (one) {
-        const wide = ((one[1] - one[0]) * cell) / 2;
-        half = clamp(wide, usual * 0.75, usual * 1.35);
-        // Legs that touch are one stretch: only the outside edge tells where this one is.
-        mid = wide < usual * 1.5 ? ((one[0] + one[1]) / 2) * cell : (k ? one[1] : one[0]) * cell - way * half;
+        // Legs that touch are one stretch: this one goes from the outside edge to halfway between the two.
+        const beside = limbAt(legs[1 - k]!, y);
+        const touch = one[0] * cell <= beside && one[1] * cell >= beside;
+        const outside = (k ? one[1] : one[0]) * cell;
+        const inside = touch ? (joint + beside) / 2 : (k ? one[0] : one[1]) * cell;
+        // Wide trousers in the photo are wider than any leg, and what is worn over them has to cover them.
+        half = clamp(Math.abs(outside - inside) / 2, usual * 0.75, usual * 2.2);
+        mid = touch ? outside - way * half : (outside + inside) / 2;
       }
-      lower[k].middle.push(clamp(mid, joint - 0.03, joint + 0.03));
+      lower[k].middle.push(clamp(mid, joint - 0.05, joint + 0.05));
       lower[k].half.push(half);
     }
   }
@@ -238,6 +242,17 @@ type Cloth = {
   loose: Uint8Array;
 };
 
+/** A sleeve lying close to the body leaves a gap thinner than a cell, which only makes the outline a little fainter there. */
+function parted(g: Grid): Grid {
+  const a = g.a.map((v, i) => {
+    if (v <= ON || v > 235) return v;
+    const c = i % g.w;
+    const most = (way: 1 | -1) => Math.max(...[1, 2].map((d) => (c + d * way >= 0 && c + d * way < g.w ? g.a[i + d * way]! : 0)));
+    return Math.min(most(1), most(-1)) > v + 18 ? ON : v;
+  });
+  return { ...g, a };
+}
+
 /** Finds sleeves by the sudden step they make in the outline. */
 function readCloth(g: Grid, long: boolean): Cloth | null {
   const cell = g.ratio / g.w;
@@ -283,7 +298,8 @@ function readCloth(g: Grid, long: boolean): Cloth | null {
   const sides = ([0, 1] as const).map((side) => {
     let last = chests[side];
     return soft(rows.map((_, r) => {
-      const now = reach(r, side);
+      // Where a sleeve touches the body the row is suddenly wider: that is not the body.
+      const now = Math.min(reach(r, side), last + g.w * 0.014);
       // Rows with a hole in the middle, like the ones under a curved hem, go on as the one above.
       if (r >= (sleeved ? pits[side] : g.h * 0.3) && now > last * 0.6) last = now;
       return last;
@@ -295,11 +311,18 @@ function readCloth(g: Grid, long: boolean): Cloth | null {
   const gather = (side: 0 | 1) => {
     const way = side ? 1 : -1;
     const line = middle + way * chests[side];
+    const before = (r: number, x: number) => x >= 0 && x < g.w && !!loose[(r - 1) * g.w + x];
     for (let r = pits[side]; r < g.h; r++) for (const [a, b] of rows[r]!) {
-      if (spans[r] && a === spans[r]![0]) continue;
+      if (spans[r] && a === spans[r]![0]) {
+        // The sleeve touches the body in this row: past the side of the body, what hangs from the sleeve is sleeve.
+        const rest = Math.round(middle + way * (sides[side][r]! + 1));
+        const [c, d] = side ? [rest, b] : [a, rest];
+        if (d - c > 2 && r > pits[side] && Array.from({ length: d - c }, (_, i) => c + i).filter((x) => before(r, x)).length > (d - c) * 0.6) loose.fill(1, r * g.w + c, r * g.w + d);
+        continue;
+      }
       if (way * ((a + b) / 2 - middle) < 0) continue;
       let joined = false;
-      for (let x = Math.max(0, a - 1); x <= Math.min(g.w - 1, b) && !joined; x++) joined = r === pits[side] ? way * (x - line) > 0 && g.a[(r - 1) * g.w + x]! > ON : !!loose[(r - 1) * g.w + x];
+      for (let x = Math.max(0, a - 1); x <= Math.min(g.w - 1, b) && !joined; x++) joined = before(r, x) || (r < pits[side] + 4 && way * (x - line) > 0 && g.a[(r - 1) * g.w + x]! > ON);
       if (joined) loose.fill(1, r * g.w + a, r * g.w + b);
     }
   };
@@ -436,7 +459,8 @@ class Net {
 
 const ease = { top: 0.55, outer: 0.75, dress: 0.6 } as const;
 
-function upper(g: Grid, slot: 'top' | 'outer' | 'dress', f: Frame, body: Body): Mesh | null {
+function upper(photo: Grid, slot: 'top' | 'outer' | 'dress', f: Frame, body: Body): Mesh | null {
+  const g = parted(photo);
   const cloth = readCloth(g, slot === 'dress');
   if (!cloth) return null;
   const { sleeves } = cloth;
@@ -569,9 +593,11 @@ function upper(g: Grid, slot: 'top' | 'outer' | 'dress', f: Frame, body: Body): 
 function lower(g: Grid, f: Frame, body: Body): Mesh | null {
   const cell = g.ratio / g.w;
   const spans = Array.from({ length: g.h }, (_, r) => runs(g, r));
-  const first = Array.from({ length: 8 }, (_, i) => spans[Math.round(g.h * 0.02) + i]!).flatMap((r) => (r.length ? [[r[0]![0] * cell, r[r.length - 1]![1] * cell] as const] : []));
-  if (first.length < 5) return null;
-  const waist = median(first.map(([a, b]) => b - a));
+  const across_ = spans.map((r) => (r.length ? (r[r.length - 1]![1] - r[0]![0]) * cell : 0));
+  const waist = median(across_.slice(Math.round(g.h * 0.03), Math.round(g.h * 0.12)));
+  // Nobody lays trousers down perfectly straight: at the very top there may be only a corner of the waist.
+  const belt = across_.findIndex((w) => w > waist * 0.85);
+  if (belt < 0 || belt > g.h * 0.2) return null;
   if (waist < g.ratio * 0.2) return null;
   const { legs } = f.joints;
   const hipY = (legs[0][0][1] + legs[1][0][1]) / 2;
@@ -583,11 +609,22 @@ function lower(g: Grid, f: Frame, body: Body): Mesh | null {
   const hipW = rowOf(f.sides[0], hipY) + rowOf(f.sides[1], hipY);
   const waistW = (rowOf(f.sides[0], top) + rowOf(f.sides[1], top)) * 1.05;
   const s = clamp((waistW / waist) * 1.02, 0.15, 1.6);
-  const outer = soft(spans.map((r) => (r.length ? r[0]![0] * cell : -1)).map((v, i, all) => (v < 0 ? (all.find((x, j) => j > i && x >= 0) ?? 0) : v)), 2);
-  const other = soft(spans.map((r) => (r.length ? r[r.length - 1]![1] * cell : -1)).map((v, i, all) => (v < 0 ? (all.find((x, j) => j > i && x >= 0) ?? g.ratio) : v)), 2);
+  const outer = soft(spans.map((r, i) => (i < belt ? spans[belt]! : r)).map((r) => (r.length ? r[0]![0] * cell : -1)).map((v, i, all) => (v < 0 ? (all.find((x, j) => j > i && x >= 0) ?? 0) : v)), 2);
+  const other = soft(spans.map((r, i) => (i < belt ? spans[belt]! : r)).map((r) => (r.length ? r[r.length - 1]![1] * cell : -1)).map((v, i, all) => (v < 0 ? (all.find((x, j) => j > i && x >= 0) ?? g.ratio) : v)), 2);
   const at = (list: number[], y: number) => {
     const n = clamp(y * g.h - 0.5, 0, g.h - 1);
     return mix(list[Math.floor(n)]!, list[Math.min(g.h - 1, Math.floor(n) + 1)]!, n - Math.floor(n));
+  };
+  // The top edge, column by column, so that a crooked or curved waist goes straight around the person.
+  const [from, to_] = [spans[belt]![0]![0] + 1, spans[belt]![spans[belt]!.length - 1]![1] - 2];
+  const rim = soft(Array.from({ length: g.w }, (_, x) => {
+    const r = spans.findIndex((_all, i) => g.a[i * g.w + clamp(x, from, to_)]! > ON);
+    return clamp(r / g.h, 0, 0.16);
+  }), 2);
+  /** The row as if the waist were straight. Further down nothing changes. */
+  const level = (x: number, y: number, until: number) => {
+    const e = rim[clamp(Math.floor(x / cell), 0, g.w - 1)]!;
+    return y >= until ? y : (Math.max(y - e, -0.01) / (until - e)) * until;
   };
   const hug = (k: 0 | 1, y: number, natural: number) => {
     const skin = rowOf(f.sides[k], y) * 1.05;
@@ -601,7 +638,7 @@ function lower(g: Grid, f: Frame, body: Body): Mesh | null {
       const [a, b] = [at(outer, y), at(other, y)];
       const mid = (a + b) / 2;
       const half = Math.max((b - a) / 2, 1e-3);
-      const to = top + y * length;
+      const to = top + level(x, y, 0.4) * length;
       const k = x < mid ? 0 : 1;
       const u = Math.abs(x - mid) / half;
       return [rowOf(f.middle, to) + (k ? 1 : -1) * u * hug(k, to, half * s), to, 1 - 0.18 * smooth(0.55, 1.05, u)];
@@ -617,6 +654,27 @@ function lower(g: Grid, f: Frame, body: Body): Mesh | null {
     const two = [...all].sort((p, q) => q[1] - q[0] - (p[1] - p[0])).slice(0, 2).sort((p, q) => p[0] - q[0]);
     return [two[0]![1] * cell, two[1]![0] * cell];
   };
+  // A leg that lies askew has a slanted hem: below its last whole row the sides go on straight, and the hem is levelled.
+  const hem = ([0, 1] as const).map((k) => {
+    const wideAt = (r: number) => { const gap = gapAt(r); const all = spans[r]!; return Number.isNaN(gap[0]) || !all.length ? 0 : k ? all[all.length - 1]![1] * cell - gap[1] : gap[0] - all[0]![0] * cell; };
+    const usual = median(Array.from({ length: Math.round(g.h * 0.2) }, (_, i) => wideAt(Math.round(g.h * 0.72) + i)));
+    let r = g.h - 1;
+    while (r > g.h * 0.8 && wideAt(r) < usual * 0.88) r--;
+    const side = k ? other : outer;
+    for (let i = r + 1; i < g.h; i++) side[i] = side[r]!;
+    return r;
+  });
+  const soles = soft(Array.from({ length: g.w }, (_, x) => {
+    let r = g.h - 1;
+    while (r > 0 && g.a[r * g.w + x]! <= ON) r--;
+    return clamp((r + 1) / g.h, 0.84, 1);
+  }), 1);
+  const low = (x: number, y: number, k: 0 | 1) => {
+    if (y <= 0.8) return y;
+    const [a, b] = [at(k ? inner[1] : outer, 0.9) / cell + 1.5, at(k ? other : inner[0], 0.9) / cell - 1.5];
+    const e = soles[clamp(Math.floor(clamp(x / cell, a, b)), 0, g.w - 1)]!;
+    return Math.min(1, 0.8 + ((y - 0.8) / (e - 0.8)) * 0.2);
+  };
   const inner: [number[], number[]] = [[], []];
   let last: [number, number] = gapAt(split);
   // Legs that touch part in the middle.
@@ -625,8 +683,8 @@ function lower(g: Grid, f: Frame, body: Body): Mesh | null {
   for (let r = 0; r < g.h; r++) {
     const gap = r < split ? [start, start] as [number, number] : gapAt(r);
     if (!Number.isNaN(gap[0])) last = gap;
-    inner[0].push(last[0]);
-    inner[1].push(last[1]);
+    inner[0].push(r > hem[0]! ? inner[0][hem[0]!]! : last[0]);
+    inner[1].push(r > hem[1]! ? inner[1][hem[1]!]! : last[1]);
   }
   // Jeans are cut on the hips more than on the waist.
   const seat = at(other, crotch * 0.85) - at(outer, crotch * 0.85);
@@ -636,13 +694,15 @@ function lower(g: Grid, f: Frame, body: Body): Mesh | null {
   const down = 1 - crotch;
   // Trousers end at the ankles. Shorts keep their own length.
   const natural = down * s;
-  const leg = long ? ankle + 0.012 - fork : natural;
+  // Wide trousers in the photo fall on the shoes, further down than the ankles.
+  const baggy = smooth(0.026, 0.04, (rowOf(f.legs[0].half, ankle - 0.04) + rowOf(f.legs[1].half, ankle - 0.04)) / 2);
+  const leg = long ? Math.min(ankle + mix(0.012, 0.055, baggy), 0.965) - fork : natural;
   const goes = (y: number) => (y < crotch ? top + (y / crotch) * (fork - top) : fork + ((y - crotch) / down) * leg);
   const one = (k: 0 | 1): Spread => (x, y) => {
-    const to = goes(y);
+    const to = goes(low(x, level(x, y, crotch), k));
     const way = k ? 1 : -1;
     const [out, inn] = [at(k ? other : outer, y), at(inner[k], y)];
-    const u = (x - inn) / (out - inn || 1e-3); // 0 inside, 1 outside
+    const u = clamp((x - inn) / (out - inn || 1e-3), -0.12, 1.15); // 0 inside, 1 outside
     const mid = rowOf(f.middle, to);
     const edge = hug(k, Math.min(to, fork), Math.abs(out - inn) * across);
     // Around the hips both halves are one piece; lower down each follows its leg.
@@ -683,11 +743,81 @@ function shoes(g: Grid, f: Frame, body: Body): Mesh | null {
   return net.done(body.axis);
 }
 
+/** How crooked the garment lies in the photo, in radians: the tilt at which its two halves mirror each other best. */
+function tiltOf(g: Grid): number {
+  const cell = g.ratio / g.w;
+  const cells: P[] = [];
+  for (let r = 0; r < g.h; r++) for (let c = r % 2; c < g.w; c += 2) if (g.a[r * g.w + c]! > ON) cells.push([(c + 0.5) * cell, (r + 0.5) / g.h]);
+  if (cells.length < 40) return 0;
+  const [mx, my] = [cells.reduce((s, c) => s + c[0], 0) / cells.length, cells.reduce((s, c) => s + c[1], 0) / cells.length];
+  const even = (angle: number) => {
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+    let n = 0;
+    for (const [x, y] of cells) {
+      // How far it is from the axis, twice over: on the other side should be cloth as well.
+      const d = 2 * ((x - mx) * cos + (y - my) * sin);
+      const [c, r] = [Math.floor((x - d * cos) / cell), Math.floor((y - d * sin) * g.h)];
+      if (c >= 0 && r >= 0 && c < g.w && r < g.h && g.a[r * g.w + c]! > ON) n++;
+    }
+    return n / cells.length;
+  };
+  const straight = even(0);
+  let [best, at] = [straight + 0.012, 0];
+  for (let d = -20; d <= 20; d++) {
+    const angle = (d * Math.PI) / 180;
+    const now = even(angle) - Math.abs(d) * 0.001;
+    if (now > best) [best, at] = [now, angle];
+  }
+  return Math.abs(at) < 0.02 ? 0 : at;
+}
+
+/** The same outline turned upright, and the way back from there to the photo (both from 0 to 1). */
+function upright(g: Grid, angle: number): { grid: Grid; back: (u: number, v: number) => P } {
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const cell = g.ratio / g.w;
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) {
+    if (g.a[r * g.w + c]! <= ON) continue;
+    const [x, y] = [(c + 0.5) * cell, (r + 0.5) / g.h];
+    const [a, b] = [x * cos + y * sin, y * cos - x * sin];
+    [x0, x1, y0, y1] = [Math.min(x0, a), Math.max(x1, a), Math.min(y0, b), Math.max(y1, b)];
+  }
+  const rim = 0.7 / g.h;
+  [x0, x1, y0, y1] = [x0 - rim, x1 + rim, y0 - rim, y1 + rim];
+  const back = (u: number, v: number): P => {
+    const [a, b] = [mix(x0, x1, u), mix(y0, y1, v)];
+    return [(a * cos - b * sin) / g.ratio, a * sin + b * cos];
+  };
+  const a: number[] = [];
+  const near = (c: number, r: number) => (c >= 0 && r >= 0 && c < g.w && r < g.h ? g.a[r * g.w + c]! : 0);
+  for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) {
+    const [u, v] = back((c + 0.5) / g.w, (r + 0.5) / g.h);
+    const [x, y] = [u * g.w - 0.5, v * g.h - 0.5];
+    const [i, j] = [Math.floor(x), Math.floor(y)];
+    a.push(mix(mix(near(i, j), near(i + 1, j), x - i), mix(near(i, j + 1), near(i + 1, j + 1), x - i), y - j));
+  }
+  return { grid: { w: g.w, h: g.h, ratio: (x1 - x0) / (y1 - y0), a }, back };
+}
+
+function cutFor(garment: Grid, slot: Category, frame: Frame, body: Body): Mesh | null {
+  if (slot === 'bottom') return lower(garment, frame, body);
+  if (slot === 'top' || slot === 'outer' || slot === 'dress') return upper(garment, slot, frame, body);
+  return null;
+}
+
 /** Null when the outline says too little: the garment is then laid on the person as it is. */
 export function drape(garment: Grid, slot: Category, frame: Frame, body: Body): Mesh | null {
   if (garment.a.length !== garment.w * garment.h) return null;
-  if (slot === 'bottom') return lower(garment, frame, body);
   if (slot === 'shoes') return shoes(garment, frame, body);
-  if (slot === 'top' || slot === 'outer' || slot === 'dress') return upper(garment, slot, frame, body);
-  return null;
+  const angle = tiltOf(garment);
+  if (!angle) return cutFor(garment, slot, frame, body);
+  const { grid, back } = upright(garment, angle);
+  const mesh = cutFor(grid, slot, frame, body);
+  if (!mesh) return cutFor(garment, slot, frame, body);
+  const points = [...mesh.points];
+  for (let i = 0; i < points.length; i += 5) {
+    const [u, v] = back(points[i]!, points[i + 1]!);
+    [points[i], points[i + 1]] = [Math.round(u * 1e4) / 1e4, Math.round(v * 1e4) / 1e4];
+  }
+  return { ...mesh, points };
 }

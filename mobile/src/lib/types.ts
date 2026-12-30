@@ -1,4 +1,5 @@
 import type { Body } from './body';
+import type { Frame } from './drape';
 
 export const CATEGORIES = ['top', 'bottom', 'dress', 'outer', 'shoes', 'bag', 'accessory'] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -24,7 +25,19 @@ export type Garment = {
   worn?: { x: number; y: number; w: number; h: number };
   /** Moved and resized by hand, from the place we would give it. */
   fit?: Fit;
+  /** Laid on the person as it is in the photo, without following their body: somebody asked for it. */
+  flat?: boolean;
   createdAt: number;
+};
+
+/** A garment as it falls on the person: made on the phone from its photo, once. */
+export type Shaped = {
+  /** The person and the photo it was made from: when either changes, it is made again. */
+  from: string;
+  /** Missing when the photo could not be shaped, and the garment is laid on as it is. */
+  image?: string;
+  ratio: number;
+  worn: { x: number; y: number; w: number; h: number };
 };
 
 /** `x` and `y` in heights of the person, `k` times the size. */
@@ -56,6 +69,8 @@ export type Avatar = {
   /** False when the phone could not take the room away: the whole photo shows. */
   cut: boolean;
   body: Body;
+  /** Found once, before the first garment is shaped on them. */
+  frame?: Frame;
   /** The photo it came from. */
   photo: string;
   /** Redrawn by the photo service. */

@@ -21,9 +21,12 @@ if [ ! -f "$eyes/magic_touch.tflite" ]; then
   (cd "$eyes" && npm pack --silent @mediapipe/tasks-vision@0.10.21 && tar xzf mediapipe-tasks-vision-*.tgz)
   curl -fsS -o "$eyes/magic_touch.tflite" $models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite
 fi
+# A .task file is a zip of models: here it travels like the others.
+[ -f "$eyes/pose_landmarker_lite.task" ] || curl -fsS -o "$eyes/pose_landmarker_lite.task" https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task
 mkdir "$out/eyes"
 # Pages like artifacts serve only common web files: the models travel as base64 text.
 for m in "$eyes"/*.tflite; do base64 -w0 "$m" > "$out/eyes/$(basename "$m" .tflite).txt"; done
+base64 -w0 "$eyes/pose_landmarker_lite.task" > "$out/eyes/pose_landmarker_lite.txt"
 cp "$here/eyes.js" "$eyes/package/vision_bundle.mjs" "$eyes"/package/wasm/vision_wasm_internal.* "$out/eyes/"
 
 cd "$out"

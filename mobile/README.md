@@ -6,7 +6,7 @@ Al centro c'è la persona: all'inizio sceglie uomo o donna e mette una sua foto 
 
 - **Home:** la persona vestita, il meteo di oggi con un consiglio, i prossimi impegni e la sfida del giorno.
 - **Agenda:** si scrive «cena con Marta venerdì alle 20» e l'app capisce giorno, ora e tipo, mette il promemoria e, se si vuole, legge e scrive il calendario del telefono.
-- **Capi:** fotografati stesi, oppure addosso nella stessa posa della foto: così tornano sulla figura con le pieghe vere.
+- **Capi:** fotografati stesi, il telefono li modella sul corpo (maniche lungo le braccia, busto sui fianchi, pantaloni sulle gambe: `src/lib/drape.ts`); oppure fotografati addosso nella stessa posa della foto, e tornano sulla figura con le pieghe vere.
 - **Gratis:** capi, look, ritagli e impegni senza limiti, sfida del giorno, settimana, copia di sicurezza, video «Slot» e «Questo o quello» a 720p con il nome WardRobe in fondo, il cielo di oggi e 3 sfondi.
 - **Premium:** altri tre stili di video, Full HD, niente nome dell'app, tutti gli sfondi e tutti i numeri dell'armadio.
 

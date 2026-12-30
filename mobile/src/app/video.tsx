@@ -16,6 +16,7 @@ import { PERSON } from '@/lib/layout';
 import { buildReel, FREE_STYLES, HEIGHT, LOOKS_NEEDED, REEL_STYLES, WIDTH, type ReelStyle } from '@/lib/reel';
 import { useStore } from '@/lib/store';
 import { countLooks, outfitKey } from '@/lib/style';
+import { useDressed } from '@/lib/tailor';
 import type { Look } from '@/lib/types';
 import { LookTile } from '@/looks/LookTile';
 import { AmbientPicker } from '@/room/AmbientPicker';
@@ -64,7 +65,10 @@ export default function VideoStudio() {
   const [appear, setAppear] = useState(canAppear);
   const person = canAppear && appear ? avatar : undefined;
   /** Every picture the video needs, by the name the scene knows it by. */
-  const cast = useMemo<Record<string, { image: string }>>(() => (avatar ? { ...garments, [PERSON]: avatar } : garments), [garments, avatar]);
+  const dressed = useDressed();
+  // On somebody clothes follow the body; on their own they are as in their photo.
+  const wardrobe = person ? dressed : garments;
+  const cast = useMemo<Record<string, { image: string }>>(() => (avatar ? { ...wardrobe, [PERSON]: avatar } : wardrobe), [wardrobe, avatar]);
 
   const options = useMemo<Option[]>(() => {
     const key = outfitKey(outfit);
@@ -109,7 +113,7 @@ export default function VideoStudio() {
     return buildReel({
       style,
       looks: chosen.map((l) => ({ outfit: l.outfit, ambient: ambient((single ? room : null) ?? l.ambient) })),
-      wardrobe: garments,
+      wardrobe,
       person,
       hook,
       bpm,
@@ -125,7 +129,7 @@ export default function VideoStudio() {
         number: words.number,
       },
     });
-  }, [enough, garments, person, wears, style, chosen, single, room, hook, bpm, premium, seed, t, words]);
+  }, [enough, garments, wardrobe, person, wears, style, chosen, single, room, hook, bpm, premium, seed, t, words]);
 
   const progress = useSharedValue(0);
   const bar = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));

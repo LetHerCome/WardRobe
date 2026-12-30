@@ -13,7 +13,7 @@ import { fillBody } from './style';
 import { deleteImage } from './media';
 import { isSample, sampleGarments, sampleLooks } from './samples';
 import { CATEGORIES } from './types';
-import type { Avatar, Category, Garment, Look, Made, Outfit, Style, Wardrobe, Wear } from './types';
+import type { Avatar, Category, Garment, Look, Made, Outfit, Shaped, Style, Wardrobe, Wear } from './types';
 import type { Hour } from './sky';
 
 export type Language = 'it' | 'en';
@@ -39,6 +39,8 @@ export type Data = {
   avatar?: Avatar;
   /** Photos of the person already made, by avatar and outfit. */
   made: Record<string, Made>;
+  /** Clothes shaped on the person, by garment. */
+  shaped: Record<string, Shaped>;
   appointments: Appointment[];
   /** Where to look at the sky, rounded to about ten kilometres. */
   place?: City;
@@ -73,6 +75,7 @@ type Actions = {
   keepForecast: (forecast: Data['forecast']) => void;
   setAvatar: (avatar: Avatar | undefined) => void;
   keepMade: (key: string, made: Made) => void;
+  keepShaped: (id: string, shaped: Shaped) => void;
   putAppointment: (a: Appointment) => void;
   removeAppointment: (id: string) => void;
   restore: (data: Pick<Data, 'garments' | 'looks' | 'wears' | 'plan' | 'appointments'>) => void;
@@ -106,6 +109,7 @@ function initial(): Data {
     style: undefined,
     avatar: undefined,
     made: {},
+    shaped: {},
     appointments: [],
     place: undefined,
     forecast: undefined,
@@ -130,10 +134,11 @@ function without(state: Data, gone: (g: Garment) => boolean): Partial<Data> {
 }
 
 /** Every picture the app still needs. */
-export const picturesOf = (d: Pick<Data, 'garments' | 'avatar' | 'made'>): string[] => [
+export const picturesOf = (d: Pick<Data, 'garments' | 'avatar' | 'made' | 'shaped'>): string[] => [
   ...Object.values(d.garments).map((g) => g.image),
   ...(d.avatar ? [d.avatar.image, d.avatar.photo] : []),
   ...Object.values(d.made).map((m) => m.image),
+  ...Object.values(d.shaped).flatMap((s) => s.image ?? []),
 ];
 
 /** Names one outfit on one avatar. The pictures are part of it: a corrected cutout asks for a new photo. */
@@ -206,6 +211,9 @@ export const useStore = create<Store>()(
         if (!g) return;
         set((s) => without(s, (x) => x.id === id));
         deleteImage(g.image);
+        const { [id]: gone, ...shaped } = get().shaped;
+        set({ shaped });
+        if (gone?.image) deleteImage(gone.image);
       },
       addSamples: () =>
         set((s) => {
@@ -243,9 +251,9 @@ export const useStore = create<Store>()(
       set: (change) => set(change),
       keepForecast: (forecast) => set({ forecast }),
       setAvatar: (avatar) => {
-        const { avatar: old, made } = get();
-        set({ avatar, made: {} });
-        for (const m of Object.values(made)) deleteImage(m.image);
+        const { avatar: old, made, shaped } = get();
+        set({ avatar, made: {}, shaped: {} });
+        for (const m of [...Object.values(made), ...Object.values(shaped)]) if (m.image) deleteImage(m.image);
         if (!old) return;
         if (old.image !== avatar?.image) deleteImage(old.image);
         if (old.photo !== avatar?.photo) deleteImage(old.photo);
@@ -261,6 +269,15 @@ export const useStore = create<Store>()(
           }
           return { made };
         }),
+      keepShaped: (id, one) => {
+        const { shaped, garments } = get();
+        // The garment may have gone away in the meantime.
+        if (!garments[id]) return void (one.image && deleteImage(one.image));
+        set({ shaped: { ...shaped, [id]: one } });
+        const old = shaped[id]?.image;
+        // Whatever still shows the old picture has time to let it go.
+        if (old && old !== one.image) setTimeout(() => deleteImage(old), 3000);
+      },
       putAppointment: (a) => set((s) => ({ appointments: [...s.appointments.filter((x) => x.id !== a.id), a].sort(inOrder) })),
       removeAppointment: (id) => set((s) => ({ appointments: s.appointments.filter((a) => a.id !== id) })),
       restore: (data) =>

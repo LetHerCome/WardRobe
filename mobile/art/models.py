@@ -1,4 +1,4 @@
-"""Prepares the two cutout models that travel inside the Android app, for phones where Play services has none yet.
+"""Prepares the three models that travel inside the Android app, for phones where Play services has none yet.
 
 Both come from MediaPipe (Apache 2.0). The person model uses one operation of its own, `Convolution2DTransposeBias`:
 here it becomes the standard TRANSPOSE_CONV, which does the same sums, so the plain LiteRT runtime can run it.
@@ -9,6 +9,7 @@ here it becomes the standard TRANSPOSE_CONV, which does the same sums, so the pl
 import pathlib
 import shutil
 import sys
+import zipfile
 
 import flatbuffers
 import numpy as np
@@ -59,3 +60,6 @@ noise = np.random.default_rng(1).random((1, 256, 256, 3), np.float32)
 assert np.abs(answers(before, noise) - answers(after, noise)).max() < 1e-3
 (out / 'person.tflite').write_bytes(after)
 shutil.copy(source / 'magic_touch.tflite', out / 'touch.tflite')
+# A .task file is a zip. Its first model looks for people in a scene: a cut out person needs only the second.
+with zipfile.ZipFile(source / 'pose_landmarker_lite.task') as task:
+    (out / 'joints.tflite').write_bytes(task.read('pose_landmarks_detector.tflite'))

@@ -1,6 +1,6 @@
 import { getBlob, putBlob } from '@/lib/blobs.web';
 
-import type { CutoutResult, EditResult, Picture, Studio, StudioScene } from './Studio.types';
+import type { CutoutResult, Bend, EditResult, Picture, Studio, StudioScene } from './Studio.types';
 
 /**
  * The same functions for the browser, so the whole app can be tried without a phone.
@@ -112,6 +112,8 @@ declare global {
   interface Window {
     /** How much every pixel belongs to the person or the garment, from 0 to 1. The page of the browser copy may offer it: see `preview`. */
     wardrobeEyes?: (picture: HTMLCanvasElement, what: 'person' | 'garment') => Promise<Float32Array | null>;
+    /** The joints of the person, as `Studio.joints` gives them. */
+    wardrobeJoints?: (picture: HTMLCanvasElement) => Promise<number[]>;
   }
 }
 
@@ -169,6 +171,91 @@ async function edit(input: string, output: string, mode: 'keep' | 'erase', point
   if (!final) throw new Error('Nothing left in the picture');
   await save(final.canvas, output);
   return { ...describe(final.canvas), box: final.box };
+}
+
+async function outline(input: string, w: number, h: number) {
+  const img = await loadImage(input);
+  // Four times as fine, then averaged: a sleeve's gap must not get lost between two cells.
+  const { ctx } = canvasOf(w * 4, h * 4);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, w * 4, h * 4);
+  const { data } = ctx.getImageData(0, 0, w * 4, h * 4);
+  const mask = new Array<number>(w * h).fill(0);
+  for (let i = 0; i < w * h * 16; i++) mask[((i / (w * 4)) >> 2) * w + ((i % (w * 4)) >> 2)]! += data[i * 4 + 3]! / 16;
+  return { width: img.naturalWidth, height: img.naturalHeight, mask };
+}
+
+async function joints(input: string): Promise<number[]> {
+  const img = await loadImage(input);
+  // The person in the middle of a white square, with some air around.
+  const side = Math.round(Math.max(img.naturalWidth, img.naturalHeight) * 1.25);
+  const { canvas, ctx } = canvasOf(512, 512);
+  const k = 512 / side;
+  const [w, h] = [img.naturalWidth * k, img.naturalHeight * k];
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.drawImage(img, (512 - w) / 2, (512 - h) / 2, w, h);
+  try {
+    const found = (await window.wardrobeJoints?.(canvas)) ?? [];
+    return found.map((n, i) => (i % 3 === 0 ? (n * 512 - (512 - w) / 2) / w : i % 3 === 1 ? (n * 512 - (512 - h) / 2) / h : n));
+  } catch (error) {
+    console.warn('Could not find the joints', error);
+    return [];
+  }
+}
+
+/** The same sums as `Bender` on Android and iOS. */
+async function bend(input: string, output: string, { width: W, height: H, points: p, triangles }: Bend): Promise<void> {
+  const img = await loadImage(input);
+  const from = canvasOf(img.naturalWidth, img.naturalHeight);
+  from.ctx.drawImage(img, 0, 0);
+  const { data: src, width: sw, height: sh } = from.ctx.getImageData(0, 0, from.canvas.width, from.canvas.height);
+  const to = canvasOf(W, H);
+  const image = to.ctx.createImageData(W, H);
+  const out = image.data;
+  for (let t = 0; t + 2 < triangles.length; t += 3) {
+    const [a, b, c] = [triangles[t]! * 5, triangles[t + 1]! * 5, triangles[t + 2]! * 5];
+    const [ax, ay] = [p[a + 2]! * W, p[a + 3]! * H];
+    const [bx, by] = [p[b + 2]! * W - ax, p[b + 3]! * H - ay];
+    const [cx, cy] = [p[c + 2]! * W - ax, p[c + 3]! * H - ay];
+    const area = bx * cy - cx * by;
+    if (Math.abs(area) < 1e-6) continue;
+    const x0 = Math.max(0, Math.ceil(Math.min(0, bx, cx) + ax - 0.5));
+    const x1 = Math.min(W - 1, Math.floor(Math.max(0, bx, cx) + ax - 0.5));
+    const y0 = Math.max(0, Math.ceil(Math.min(0, by, cy) + ay - 0.5));
+    const y1 = Math.min(H - 1, Math.floor(Math.max(0, by, cy) + ay - 0.5));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const [px, py] = [x + 0.5 - ax, y + 0.5 - ay];
+      const v = (px * cy - cx * py) / area;
+      const w = (bx * py - px * by) / area;
+      const u = 1 - v - w;
+      if (u < -1e-5 || v < -1e-5 || w < -1e-5) continue;
+      const sx = Math.max(0, Math.min(sw - 1.001, (p[a]! * u + p[b]! * v + p[c]! * w) * sw - 0.5));
+      const sy = Math.max(0, Math.min(sh - 1.001, (p[a + 1]! * u + p[b + 1]! * v + p[c + 1]! * w) * sh - 0.5));
+      const light = p[a + 4]! * u + p[b + 4]! * v + p[c + 4]! * w;
+      const [ix, iy] = [Math.floor(sx), Math.floor(sy)];
+      const [fx, fy] = [sx - ix, sy - iy];
+      let [r, g, l, alpha] = [0, 0, 0, 0];
+      for (let n = 0; n < 4; n++) {
+        const i = ((iy + (n >> 1)) * sw + ix + (n & 1)) * 4;
+        const part = src[i + 3]! * (n & 1 ? fx : 1 - fx) * (n >> 1 ? fy : 1 - fy);
+        alpha += part;
+        r += src[i]! * part;
+        g += src[i + 1]! * part;
+        l += src[i + 2]! * part;
+      }
+      if (alpha < 0.5) continue;
+      const i = (y * W + x) * 4;
+      const under = out[i + 3]! * (1 - alpha / 255);
+      const sum = alpha + under;
+      out[i] = (r * light + out[i]! * under) / sum;
+      out[i + 1] = (g * light + out[i + 1]! * under) / sum;
+      out[i + 2] = (l * light + out[i + 2]! * under) / sum;
+      out[i + 3] = sum;
+    }
+  }
+  to.ctx.putImageData(image, 0, 0);
+  await save(to.canvas, output);
 }
 
 /** Draws one frame. Shared with the preview tests. */
@@ -240,6 +327,9 @@ async function renderVideo(scene: StudioScene, output: string): Promise<void> {
 const studio: Studio = {
   cutout,
   edit,
+  outline,
+  joints,
+  bend,
   renderVideo,
   cancelVideo: () => {
     cancelled = true;

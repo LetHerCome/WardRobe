@@ -2,15 +2,20 @@ package expo.modules.wardrobestudio
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import org.tensorflow.lite.Interpreter
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Finds people and clothes with two small models that travel inside the app (see `art/models.py`), so photos are cut out
+ * Finds people and clothes with three small models that travel inside the app (see `art/models.py`), so photos are cut out
  * from the first minute, with no network and on phones without Google Play. `preview/eyes.js` does the same in the browser.
  */
 internal class Eyes(private val context: Context) {
@@ -49,6 +54,39 @@ internal class Eyes(private val context: Context) {
     val fine = touch(photo, dots)
     // The finer outline is used when it is about the same person, and not only their shirt.
     return if (fine.likeness(rough) > SAME) fine else rough
+  }
+
+  /**
+   * Shoulders, elbows, wrists, hips, knees and ankles, left and right of each: x, y and how sure. The model wants the person in
+   * the middle of a square with some air around, which a cut out picture gives without looking for them first.
+   */
+  fun joints(person: Bitmap): List<Double> {
+    val side = 256
+    val k = side / (max(person.width, person.height) * 1.25f)
+    val (w, h) = person.width * k to person.height * k
+    val (left, top) = (side - w) / 2 to (side - h) / 2
+    val square = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+    val close = Bitmap.createScaledBitmap(person, max(1, (w * 2).roundToInt()), max(1, (h * 2).roundToInt()), true)
+    Canvas(square).apply {
+      drawColor(Color.WHITE)
+      drawBitmap(close, null, RectF(left, top, left + w, top + h), Paint(Paint.FILTER_BITMAP_FLAG))
+    }
+    val pixels = IntArray(side * side)
+    square.getPixels(pixels, 0, side, 0, 0, side, side)
+    val input = numbers(pixels.size * 3)
+    for (p in pixels) input.putFloat(((p shr 16) and 255) / 255f).putFloat(((p shr 8) and 255) / 255f).putFloat((p and 255) / 255f)
+    input.rewind()
+    // 39 points of 5 numbers each, then how likely it is that there is anybody.
+    val points = numbers(39 * 5)
+    val anybody = numbers(1)
+    Interpreter(file("joints.tflite"), Interpreter.Options().setNumThreads(2)).use {
+      it.runForMultipleInputsOutputs(arrayOf(input), mapOf(0 to points, 1 to anybody))
+    }
+    if (anybody.getFloat(0) < 0.5f) return emptyList()
+    return JOINTS.flatMap { n ->
+      fun number(i: Int) = points.getFloat((n * 5 + i) * 4)
+      listOf(((number(0) - left) / w).toDouble(), ((number(1) - top) / h).toDouble(), 1 / (1 + exp(-number(3).toDouble())))
+    }
   }
 
   /** Whatever the dots are on. */
@@ -121,6 +159,9 @@ internal class Eyes(private val context: Context) {
 
     /** People put a garment in the middle of the photo. Not lower: between the legs of trousers there is the floor. */
     private val MIDDLE = listOf(Dot(0.5f, 0.3f), Dot(0.5f, 0.4f), Dot(0.5f, 0.5f))
+
+    /** Shoulders, elbows, wrists, hips, knees, ankles, in the model's own numbers. */
+    private val JOINTS = listOf(11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28)
 
     /** What stays of a photo once its background is gone. */
     fun left(cut: Bitmap): Mask {

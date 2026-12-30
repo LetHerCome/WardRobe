@@ -42,10 +42,22 @@ export type StudioScene = {
   sprites: StudioSprite[];
 };
 
+/** Every point is five numbers: place in the photo, place in the result (0 to 1), and light. Triangles are drawn in their order. */
+export type Bend = { width: number; height: number; points: number[]; triangles: number[] };
+
 export type Studio = {
   cutout(input: string, output: string, what: 'person' | 'garment'): Promise<CutoutResult>;
   /** `points` are x, y pairs from 0 to 1. `width` is the brush, as a share of the picture's width. */
   edit(input: string, output: string, mode: 'keep' | 'erase', points: number[], width: number): Promise<EditResult>;
+  /** How see-through a picture is, in `w` by `h` cells: 0 is empty, 255 is solid. */
+  outline(input: string, w: number, h: number): Promise<{ width: number; height: number; mask: number[] }>;
+  /**
+   * Shoulders, elbows, wrists, hips, knees and ankles of the one person in the picture: left and right of each,
+   * as x, y (0 to 1) and how sure (0 to 1). Empty when they cannot be found.
+   */
+  joints(input: string): Promise<number[]>;
+  /** Bends a photo along a net of triangles. */
+  bend(input: string, output: string, bend: Bend): Promise<void>;
   /** Resolves with no file written when cancelled. */
   renderVideo(scene: StudioScene, output: string): Promise<void>;
   cancelVideo(): void;

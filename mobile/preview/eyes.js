@@ -1,6 +1,6 @@
 // Lets the browser copy find people and clothes in real photos, as phones do on their own.
 // MediaPipe (Apache 2.0) runs inside the page: no photo leaves it.
-import { FilesetResolver, ImageSegmenter, InteractiveSegmenter } from './vision_bundle.mjs';
+import { FilesetResolver, ImageSegmenter, InteractiveSegmenter, PoseLandmarker } from './vision_bundle.mjs';
 
 const here = (file) => new URL(file, import.meta.url).href;
 const files = { wasmLoaderPath: here('vision_wasm_internal.js'), wasmBinaryPath: here('vision_wasm_internal.wasm') };
@@ -13,9 +13,11 @@ async function options(model) {
 }
 void FilesetResolver;
 
-let people, things;
+let people, things, bodies;
 const seePeople = () => (people ??= options('selfie_segmenter').then((o) => ImageSegmenter.createFromOptions(files, { ...o, runningMode: 'IMAGE' })));
 const seeThings = () => (things ??= options('magic_touch').then((o) => InteractiveSegmenter.createFromOptions(files, o)));
+
+const seeBodies = () => (bodies ??= options('pose_landmarker_lite').then(({ baseOptions }) => PoseLandmarker.createFromOptions(files, { baseOptions, runningMode: 'IMAGE', numPoses: 1 })));
 
 const last = (r) => {
   const masks = r.confidenceMasks;
@@ -70,5 +72,10 @@ window.wardrobeEyes = async (canvas, what) => {
   // The finer outline is used when it is about the same person, and not only their shirt.
   return both / either > 0.72 ? fine : rough;
 };
+/** Shoulders, elbows, wrists, hips, knees, ankles: left and right of each, as x, y and how sure. */
+window.wardrobeJoints = async (canvas) => {
+  const [body] = (await seeBodies()).detect(canvas).landmarks;
+  return body ? [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].flatMap((n) => [body[n].x, body[n].y, body[n].visibility ?? 1]) : [];
+};
 // Ready before the first photo.
-setTimeout(() => void Promise.all([seePeople(), seeThings()]).catch(() => undefined), 1500);
+setTimeout(() => void Promise.all([seePeople(), seeThings(), seeBodies()]).catch(() => undefined), 1500);

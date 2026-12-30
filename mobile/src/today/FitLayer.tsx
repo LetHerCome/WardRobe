@@ -7,8 +7,9 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { limitFit, spotOf } from '@/lib/body';
 import { useWords } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
+import { needsShape, onBody } from '@/lib/tailor';
 import type { Avatar, Fit, Garment } from '@/lib/types';
-import { Button } from '@/ui/Button';
+import { Button, Chip } from '@/ui/Button';
 import { Worn } from '@/ui/Garment';
 import { Glass } from '@/ui/Glass';
 import { haptic } from '@/ui/haptics';
@@ -28,7 +29,11 @@ export function FitLayer({ width, height, avatar, garment, ink, onDone, onOpen }
   const { t } = useWords();
   const [fit, setFit] = useState<Fit>(garment.fit ?? NONE);
   const { h, top, middle } = figureOf(width, height, avatar);
-  const base = spotOf({ ...garment, fit: undefined }, avatar.body);
+  const shaped = useStore((s) => s.shaped[garment.id]);
+  const shown = onBody(garment, avatar, shaped);
+  const base = spotOf({ ...shown, fit: undefined }, avatar.body);
+  // The tailor could not do anything with this photo when it is done and nothing came out.
+  const canFollow = needsShape(avatar, { ...garment, flat: false }) && !(shaped && !shaped.image);
   const x = useSharedValue(fit.x);
   const y = useSharedValue(fit.y);
   const k = useSharedValue(fit.k);
@@ -67,7 +72,7 @@ export function FitLayer({ width, height, avatar, garment, ink, onDone, onOpen }
       <GestureDetector gesture={Gesture.Simultaneous(drag, pinch)}>
         <View testID="fit" style={StyleSheet.absoluteFill}>
           <Animated.View style={[styles.piece, { width: w, height: tall, borderColor: ink }, style]}>
-            <Worn image={garment.image} height={tall} />
+            <Worn image={shown.image} height={tall} />
           </Animated.View>
         </View>
       </GestureDetector>
@@ -77,6 +82,21 @@ export function FitLayer({ width, height, avatar, garment, ink, onDone, onOpen }
           <Tap accessibilityLabel={t('fitReset')} fade onPress={() => settle(NONE)} style={styles.size}><Icon name="undo" size={21} color={C.ink} weight={1.9} /></Tap>
           <Tap accessibilityLabel={t('bigger')} fade onPress={() => settle({ ...fit, k: fit.k * 1.05 })} style={styles.size}><Icon name="plus" size={22} color={C.ink} weight={2} /></Tap>
         </Glass>
+        {canFollow && (
+          <View style={styles.follow}>
+            <Chip
+              testID="fit-follow"
+              label={t('followsBody')}
+              on={!garment.flat}
+              bg="#FFFFFF"
+              onPress={() => {
+                haptic.tick();
+                useStore.getState().updateGarment(garment.id, { flat: garment.flat ? undefined : true });
+                settle(NONE);
+              }}
+            />
+          </View>
+        )}
         <View style={styles.row}>
           <Button kind="white" label={t('seePiece')} onPress={onOpen} style={styles.flex} />
           <Button
@@ -101,6 +121,7 @@ const styles = StyleSheet.create({
   tools: { position: 'absolute', left: 16, right: 16, bottom: 12, gap: 10 },
   sizes: { flexDirection: 'row', alignSelf: 'center', height: 48, paddingHorizontal: 6 },
   size: { width: 58, height: 48, alignItems: 'center', justifyContent: 'center' },
+  follow: { alignSelf: 'center' },
   row: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
   flex: { flex: 1 },
 });

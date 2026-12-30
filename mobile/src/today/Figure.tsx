@@ -9,6 +9,7 @@ import { DRAW_ORDER } from '@/lib/layout';
 import { imageSource } from '@/lib/media';
 import { useStore } from '@/lib/store';
 import { byCategory } from '@/lib/style';
+import { useDressed } from '@/lib/tailor';
 import type { Avatar, Category, Garment, Made } from '@/lib/types';
 import { Carousel, type Rect } from '@/room/Carousel';
 
@@ -47,7 +48,7 @@ export function figureOf(width: number, height: number, avatar: Avatar) {
 /** The person, and the clothes on them: a finger on the chest changes the top, on the legs the trousers, on the feet the shoes. */
 export function Figure({ width, height, avatar, ink, made, drawing, spin, without, onSwipe, onTap, onHold }: Props) {
   const outfit = useStore((s) => s.outfit);
-  const garments = useStore((s) => s.garments);
+  const garments = useDressed();
   const words = useWords();
   const rows = useMemo(() => byCategory(Object.values(garments).sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1))), [garments]);
   const held = useSharedValue(0);

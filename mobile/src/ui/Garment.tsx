@@ -7,6 +7,7 @@ import { spotOf } from '@/lib/body';
 import { compose, DRAW_ORDER, FRAME_RATIO } from '@/lib/layout';
 import { imageSource } from '@/lib/media';
 import { madeKey, useStore } from '@/lib/store';
+import { onBody } from '@/lib/tailor';
 import type { Outfit, Wardrobe } from '@/lib/types';
 
 export function GarmentImage({ image, label, style }: { image: string; label?: string; style?: StyleProp<ImageStyle> }) {
@@ -55,6 +56,7 @@ function Laid({ outfit, wardrobe, width }: { outfit: Outfit; wardrobe: Wardrobe;
 /** An outfit on the person, or on its own when there is no photo of them yet. As wide as asked, `FRAME_RATIO` times as tall. */
 export function OutfitView({ outfit, wardrobe, width, label }: { outfit: Outfit; wardrobe: Wardrobe; width: number; label?: string }) {
   const avatar = useStore((s) => s.avatar);
+  const shaped = useStore((s) => s.shaped);
   const key = avatar ? madeKey(avatar.id, outfit, wardrobe) : '';
   const made = useStore((s) => s.made[key]);
   const height = width * FRAME_RATIO;
@@ -66,7 +68,8 @@ export function OutfitView({ outfit, wardrobe, width, label }: { outfit: Outfit;
     <View accessible={!!label} accessibilityLabel={label} style={{ width, height, alignItems: 'center' }}>
       <Image source={imageSource(person.image)} contentFit="fill" cachePolicy="memory-disk" style={{ width: tall * person.ratio, height: tall, borderRadius: person.cut ? 0 : 10 }} />
       {!made &&
-        pieces.map((g) => {
+        pieces.map((piece) => {
+          const g = onBody(piece, avatar, shaped[piece.id]);
           const s = spotOf(g, avatar.body);
           const middle = width / 2 + (avatar.body.axis - avatar.ratio / 2) * tall;
           return (

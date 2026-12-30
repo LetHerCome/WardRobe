@@ -71,6 +71,25 @@ internal class Cutout(private val context: Context) {
     return describe(trimmed.image) + mapOf("box" to trimmed.box)
   }
 
+  /** How see-through a picture is, in [w] by [h] cells. */
+  fun outline(input: Uri, w: Int, h: Int): Map<String, Any> {
+    val image = load(input, 1200)
+    // Four times as fine, then averaged: a sleeve's gap must not get lost between two cells.
+    val fine = IntArray(w * h * 16)
+    Bitmap.createScaledBitmap(image, w * 4, h * 4, true).getPixels(fine, 0, w * 4, 0, 0, w * 4, h * 4)
+    val mask = IntArray(w * h)
+    for (y in 0 until h * 4) for (x in 0 until w * 4) mask[y / 4 * w + x / 4] += fine[y * w * 4 + x] ushr 24
+    return mapOf("width" to image.width, "height" to image.height, "mask" to mask.map { it / 16 })
+  }
+
+  fun joints(input: Uri): List<Double> {
+    val image = load(input, 1200)
+    return orNull("joints") { Eyes(context).joints(image) } ?: emptyList()
+  }
+
+  fun bend(input: Uri, output: File, bend: BendRecord) =
+    write(Bender.bend(load(input, 1200), bend.width, bend.height, bend.points.toDoubleArray(), bend.triangles.toIntArray()), output)
+
   // Models ----------------------------------------------------------------------
 
   /**

@@ -29,6 +29,13 @@ struct SceneRecord: Record {
   @Field var sprites: [SpriteRecord] = []
 }
 
+struct BendRecord: Record {
+  @Field var width: Int = 0
+  @Field var height: Int = 0
+  @Field var points: [Double] = []
+  @Field var triangles: [Int] = []
+}
+
 final class StudioError: Exception, @unchecked Sendable {
   private let text: String
 
@@ -57,6 +64,18 @@ public class StudioModule: Module {
 
     AsyncFunction("edit") { (input: URL, output: URL, mode: String, points: [Double], width: Double) -> [String: Any] in
       try Cutout.edit(input: input, output: output, keep: mode == "keep", points: points, width: width)
+    }.runOnQueue(queue)
+
+    AsyncFunction("outline") { (input: URL, w: Int, h: Int) -> [String: Any] in
+      try Cutout.outline(input: input, w: w, h: h)
+    }.runOnQueue(queue)
+
+    AsyncFunction("joints") { (input: URL) -> [Double] in
+      try Cutout.joints(input: input)
+    }.runOnQueue(queue)
+
+    AsyncFunction("bend") { (input: URL, output: URL, bend: BendRecord) in
+      try Cutout.bend(input: input, output: output, bend: bend)
     }.runOnQueue(queue)
 
     AsyncFunction("renderVideo") { (scene: SceneRecord, output: URL) in

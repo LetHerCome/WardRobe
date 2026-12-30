@@ -12,6 +12,7 @@ import { photosLeftBehind } from '@/lib/photos';
 import { startPremium } from '@/lib/premium';
 import { onReminderTap, planReminders } from '@/lib/reminders';
 import { picturesOf, useDisk, useStore } from '@/lib/store';
+import { useTailoring } from '@/lib/tailor';
 import { AboveHost } from '@/ui/Above';
 import { Arrive } from '@/ui/Arrive';
 import { Button } from '@/ui/Button';
@@ -126,6 +127,7 @@ export default function RootLayout() {
   const welcomed = useStore((s) => s.welcomed);
   const path = usePathname();
   useReminders(ready && !unreadable && welcomed);
+  useTailoring(ready && !unreadable);
 
   const open = ready && (looked || unreadable);
   useEffect(() => {

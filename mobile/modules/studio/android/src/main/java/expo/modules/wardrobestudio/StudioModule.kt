@@ -47,6 +47,13 @@ class SceneRecord : Record {
   @Field val sprites: List<SpriteRecord> = emptyList()
 }
 
+class BendRecord : Record {
+  @Field val width: Int = 0
+  @Field val height: Int = 0
+  @Field val points: List<Double> = emptyList()
+  @Field val triangles: List<Int> = emptyList()
+}
+
 class StudioException(message: String, cause: Throwable? = null) : CodedException(message, cause)
 
 class StudioModule : Module() {
@@ -70,6 +77,18 @@ class StudioModule : Module() {
 
     AsyncFunction("edit") Coroutine { input: String, output: String, mode: String, points: List<Double>, width: Double ->
       heavy { Cutout(context).edit(Uri.parse(input), fileOf(output), mode == "keep", points, width) }
+    }
+
+    AsyncFunction("outline") Coroutine { input: String, w: Int, h: Int ->
+      heavy { Cutout(context).outline(Uri.parse(input), w, h) }
+    }
+
+    AsyncFunction("joints") Coroutine { input: String ->
+      heavy { Cutout(context).joints(Uri.parse(input)) }
+    }
+
+    AsyncFunction("bend") Coroutine { input: String, output: String, bend: BendRecord ->
+      heavy { Cutout(context).bend(Uri.parse(input), fileOf(output), bend) }
     }
 
     AsyncFunction("renderVideo") Coroutine { scene: SceneRecord, output: String ->

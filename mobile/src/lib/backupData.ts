@@ -38,6 +38,7 @@ export function parseBackup(json: string, known: (sample: string) => boolean): B
       ...(g.favorite === true ? { favorite: true } : {}),
       ...(isNumbers(g.worn, ['x', 'y', 'w', 'h']) ? { worn: g.worn } : {}),
       ...(isNumbers(g.fit, ['x', 'y', 'k']) ? { fit: g.fit } : {}),
+      ...(g.flat === true ? { flat: true } : {}),
       createdAt: typeof g.createdAt === 'number' ? g.createdAt : Date.now(),
     };
   }

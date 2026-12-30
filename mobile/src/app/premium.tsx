@@ -12,6 +12,7 @@ import { PERSON } from '@/lib/layout';
 import { buildReel, HEIGHT, WIDTH } from '@/lib/reel';
 import { useStore } from '@/lib/store';
 import { seeded, shuffle } from '@/lib/style';
+import { useDressed } from '@/lib/tailor';
 import type { Outfit } from '@/lib/types';
 import { Button, RoundButton } from '@/ui/Button';
 import { Clock } from '@/ui/Clock';
@@ -125,9 +126,11 @@ const GOLD = '#D9B98A';
 /** Themselves on a runway, in their own clothes: what Premium makes, not a stock picture of it. */
 function useShow() {
   const { t } = useWords();
-  const garments = useStore((s) => s.garments);
-  const looks = useStore((s) => s.looks);
   const avatar = useStore((s) => s.avatar);
+  const plain = useStore((s) => s.garments);
+  const dressed = useDressed();
+  const garments = avatar?.cut ? dressed : plain;
+  const looks = useStore((s) => s.looks);
   return useMemo(() => {
     const outfits: Outfit[] = looks.slice(0, 5).map((l) => l.outfit);
     const items = Object.values(garments);

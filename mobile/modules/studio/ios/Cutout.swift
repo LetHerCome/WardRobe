@@ -55,6 +55,61 @@ enum Cutout {
     return describe(trimmed.image).merging(["box": trimmed.box]) { a, _ in a }
   }
 
+  /// How see-through a picture is, in `w` by `h` cells.
+  static func outline(input: URL, w: Int, h: Int) throws -> [String: Any] {
+    let image = try load(input, maxSide: maxSide)
+    // Four times as fine, then averaged: a sleeve's gap must not get lost between two cells.
+    let fine = rgba(image, width: w * 4, height: h * 4)
+    var mask = [Int](repeating: 0, count: w * h)
+    for y in 0..<(h * 4) {
+      for x in 0..<(w * 4) { mask[y / 4 * w + x / 4] += Int(fine[(y * w * 4 + x) * 4 + 3]) }
+    }
+    return ["width": image.width, "height": image.height, "mask": mask.map { $0 / 16 }]
+  }
+
+  /// Shoulders, elbows, wrists, hips, knees and ankles, left and right of each: x, y and how sure. Empty when not found.
+  static func joints(input: URL) throws -> [Double] {
+    let person = try load(input, maxSide: maxSide)
+    let (w, h) = (CGFloat(person.width), CGFloat(person.height))
+    // On white, with some air around: nothing is see-through to the phone's eyes.
+    let side = max(w, h) * 1.2
+    let place = CGRect(x: (side - w) / 2, y: (side - h) / 2, width: w, height: h)
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    format.opaque = true
+    let square = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { renderer in
+      UIColor.white.setFill()
+      renderer.fill(CGRect(x: 0, y: 0, width: side, height: side))
+      UIImage(cgImage: person).draw(in: place)
+    }
+    guard let picture = square.cgImage else { return [] }
+    let request = VNDetectHumanBodyPoseRequest()
+    do {
+      try VNImageRequestHandler(cgImage: picture).perform([request])
+    } catch {
+      // The simulator has no eyes. The outline alone gives a good guess.
+      NSLog("WardrobeStudio joints: %@", error.localizedDescription)
+      return []
+    }
+    guard let body = request.results?.first, let points = try? body.recognizedPoints(.all) else { return [] }
+    let wanted: [VNHumanBodyPoseObservation.JointName] = [
+      .leftShoulder, .rightShoulder, .leftElbow, .rightElbow, .leftWrist, .rightWrist,
+      .leftHip, .rightHip, .leftKnee, .rightKnee, .leftAnkle, .rightAnkle,
+    ]
+    return wanted.flatMap { name -> [Double] in
+      guard let p = points[name], p.confidence > 0 else { return [0, 0, 0] }
+      // Vision counts from the bottom.
+      let x = (p.location.x * side - place.minX) / w
+      let y = ((1 - p.location.y) * side - place.minY) / h
+      return [Double(x), Double(y), Double(p.confidence)]
+    }
+  }
+
+  static func bend(input: URL, output: URL, bend: BendRecord) throws {
+    let photo = try load(input, maxSide: maxSide)
+    try write(Bender.bend(photo, width: bend.width, height: bend.height, points: bend.points, triangles: bend.triangles), to: output)
+  }
+
   // MARK: - Vision
 
   private static func cut(_ photo: CGImage, person: Bool) -> CGImage? {
@@ -153,7 +208,7 @@ enum Cutout {
     return c.makeImage() ?? image
   }
 
-  private static func rgba(_ image: CGImage, width: Int, height: Int) -> [UInt8] {
+  static func rgba(_ image: CGImage, width: Int, height: Int) -> [UInt8] {
     var data = [UInt8](repeating: 0, count: width * height * 4)
     data.withUnsafeMutableBytes { bytes in
       let c = CGContext(

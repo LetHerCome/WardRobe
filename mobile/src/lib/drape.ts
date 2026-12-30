@@ -381,16 +381,17 @@ class Net {
 
   constructor(private g: Grid, private step = 2) {}
 
-  add(spread: Spread, wanted: (x: number, y: number) => boolean) {
+  /** `mine` tells, cell by cell, what this piece is made of: a square on the border of two pieces is cut in smaller ones. */
+  add(spread: Spread, wanted: (x: number, y: number) => boolean, mine?: (c: number, r: number) => boolean) {
     const { g, step } = this;
     const [cols, lines] = [Math.ceil(g.w / step), Math.ceil(g.h / step)];
     const known = new Map<number, number>();
-    const corner = (c: number, l: number) => {
-      const key = l * (cols + 1) + c;
+    const corner = (c: number, r: number) => {
+      const key = r * (g.w + 1) + c;
       let n = known.get(key);
       if (n === undefined) {
         n = this.points.length / 5;
-        const [u, v] = [Math.min(1, (c * step) / g.w), Math.min(1, (l * step) / g.h)];
+        const [u, v] = [c / g.w, r / g.h];
         const [x, y, light] = spread(u * g.ratio, v);
         this.points.push(u, v, x, y, light);
         known.set(key, n);
@@ -404,8 +405,15 @@ class Net {
         on = x >= 0 && y >= 0 && x < g.w && y < g.h && g.a[y * g.w + x]! > 8;
       }
       if (!on || !wanted(((c + 0.5) * step * g.ratio) / g.w, ((l + 0.5) * step) / g.h)) continue;
-      const [a, b, d, e] = [corner(c, l), corner(c + 1, l), corner(c, l + 1), corner(c + 1, l + 1)];
-      this.triangles.push(a, b, d, b, e, d);
+      const [x0, y0, x1, y1] = [c * step, l * step, Math.min(g.w, (c + 1) * step), Math.min(g.h, (l + 1) * step)];
+      const square = (fx: number, fy: number, tx: number, ty: number) => {
+        const [a, b, d, e] = [corner(fx, fy), corner(tx, fy), corner(fx, ty), corner(tx, ty)];
+        this.triangles.push(a, b, d, b, e, d);
+      };
+      const cells: [number, number][] = [];
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (!mine || mine(x, y)) cells.push([x, y]);
+      if (cells.length === (x1 - x0) * (y1 - y0)) square(x0, y0, x1, y1);
+      else for (const [x, y] of cells) square(x, y, x + 1, y + 1);
     }
   }
 
@@ -507,8 +515,8 @@ function upper(g: Grid, slot: 'top' | 'outer' | 'dress', f: Frame, body: Body): 
       // Cloth lies on the outside of an arm, and what is too much hangs under it.
       const rest = skin + Math.max(0, own * s * 0.9 - skin) * (out ? 0.25 : 0.6);
       // The armhole stands upright: a raised arm shows all of it, one along the body only its edge.
-      const up = Math.abs(go.way[0]) * hole * s;
-      const to = mix(Math.max(rest, up), rest, smooth(0, 0.3, t / reach));
+      const up = Math.abs(go.way[0]) * hole * s * (out ? 0.85 : 0.7);
+      const to = mix(Math.max(rest, up), rest, smooth(0, 0.4, t / reach));
       const u = Math.min(1.15, Math.abs(d) / own);
       const off = Math.sign(d) * u * to;
       return [go.at[0] - go.way[1] * off, go.at[1] + go.way[0] * off, 1 - 0.17 * smooth(0.45, 1.1, u)];
@@ -527,29 +535,34 @@ function upper(g: Grid, slot: 'top' | 'outer' | 'dress', f: Frame, body: Body): 
     const b = arm[k](x, y);
     return [mix(a[0], b[0], w), mix(a[1], b[1], w), mix(1 - (1 - a[2]) * (1 - w), b[2], w)];
   };
-  /** What a small square is part of. On a border it is part of both; a soft edge goes with what is next to it. */
-  const holds = (x: number, y: number, sleeve: boolean) => {
-    const [c, r] = [Math.floor((x / g.ratio) * g.w), Math.floor(y * g.h)];
-    let any = false;
-    for (const more of [0, 1]) {
-      for (let i = r - 1 - more; i <= r + more; i++) for (let j = c - 1 - more; j <= c + more; j++) {
-        if (i < 0 || j < 0 || i >= g.h || j >= g.w || g.a[i * g.w + j]! <= ON) continue;
-        any = true;
-        if (!!cloth.loose[i * g.w + j] === sleeve) return true;
+  /** Sleeve (1), body (0) or nothing (-1). An empty cell goes with what is next to it: cloth has a soft edge. */
+  const part = (c: number, r: number) => {
+    const on = (j: number, i: number) => i >= 0 && j >= 0 && i < g.h && j < g.w && g.a[i * g.w + j]! > ON;
+    if (on(c, r)) return cloth.loose[r * g.w + c]!;
+    for (const d of [1, 2]) {
+      let found = -1;
+      for (let i = r - d; i <= r + d; i++) for (let j = c - d; j <= c + d; j++) {
+        // Next to both, it goes with the body, which is drawn on top.
+        if (on(j, i)) found = found === 0 ? 0 : cloth.loose[i * g.w + j]!;
       }
-      if (any) return false;
+      if (found >= 0) return found;
     }
-    return false;
+    return -1;
   };
+  /** Sleeve and body share two rows where they are sewn together, so no gap shows. */
+  const isSleeve = (c: number, r: number) => part(c, r) === 1 || (part(c, r) === 0 && part(c, r + 1) + part(c, r + 2) > 0 && g.a[r * g.w + c]! > ON);
+  const isBody = (c: number, r: number) => part(c, r) === 0 || (part(c, r) === 1 && r > 1 && (part(c, r - 1) === 0 || part(c, r - 2) === 0) && g.a[r * g.w + c]! > ON);
   const outer = (x: number, y: number) => {
     const { k, off } = side(x, y);
     return y < cloth.armpit[k] + 3 / g.h && off > Math.abs(sleeves[k]!.root[0] - cloth.middle[0]!);
   };
   // Sleeves first: with the arms down the body covers the cloth that gathers in the armpit.
   const net = new Net(g);
-  for (const k of [0, 1] as const) net.add(arm[k], (x, y) => side(x, y).k === k && y > cloth.armpit[k] - 1 / g.h && holds(x, y, true));
-  net.add(whole, (x, y) => outer(x, y) && holds(x, y, false));
-  net.add(torso, (x, y) => !outer(x, y) && holds(x, y, false));
+  for (const k of [0, 1] as const) net.add(arm[k], (x, y) => side(x, y).k === k && y > cloth.armpit[k] - 3 / g.h, isSleeve);
+  net.add(whole, (x, y) => outer(x, y), (c, r) => (r + 1) / g.h < cloth.armpit[side(((c + 0.5) / g.w) * g.ratio, 0).k] + 2.2 / g.h && isBody(c, r));
+  // Under the armpits, what is further out than the body is a crumb of the sleeve's edge.
+  const near = (x: number, y: number) => { const { k, off, half } = side(x, y); return y < cloth.armpit[k] || off < half * 1.15; };
+  net.add(torso, (x, y) => !outer(x, y) && near(x, y), isBody);
   return net.done(body.axis);
 }
 

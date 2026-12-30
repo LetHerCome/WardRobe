@@ -6,7 +6,7 @@ import { useStore } from './store';
 import type { Avatar, Garment, Shaped, Wardrobe } from './types';
 
 /** Raised when shaping gets better, so that clothes are shaped again. */
-const CUT = 1;
+const CUT = 2;
 const SHAPES: ReadonlySet<Garment['category']> = new Set(['top', 'bottom', 'dress', 'outer', 'shoes']);
 
 /** Names a garment's photo on one person. */

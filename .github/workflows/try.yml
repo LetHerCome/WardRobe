@@ -1,4 +1,4 @@
-# Temporary: shows what the last iPhone walk saw.
+# Temporary: shows what the last Android walk saw.
 name: Try
 on:
   push:
@@ -8,17 +8,18 @@ permissions:
   actions: read
 jobs:
   try:
-    name: try (ios)
+    name: try (android)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null
-      - run: gh run download 52735308401 -R ${{ github.repository }} -n walk-ios -D walk
+      - run: gh run download 52744575278 -R ${{ github.repository }} -n walk-android -D walk
       - name: Show it
         run: |
           find walk -name '*.png' | sort
-          find walk -name '*.png' | while read f; do
+          find walk -name '*.png' | grep -E '(19-worn|20-found|21-dressed|99-last)' | while read f; do
             convert "$f" -resize 400x -quality 70 s.jpg && echo "PICTURE $(basename "$f" .png | tr -c 'A-Za-z0-9\n' _) $(base64 -w0 s.jpg)"
           done
+          grep -E 'WardrobeStudio|Could not|ReactNativeJS' walk/log.txt | cut -c1-300 | tail -40
